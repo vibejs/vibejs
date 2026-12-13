@@ -271,6 +271,85 @@ async function problem(r: Running): Promise<Record<string, unknown>> {
   return Object(await res.json());
 }
 
+const ENTRY = 'ui/src/entry-server.ts';
+const page = (r: Running, path: string, headers: Record<string, string> = {}) =>
+  fetch(new URL(path, r.url), { headers: { accept: 'text/html', ...headers } });
+const failures = (r: Running) => log(r).filter((entry) => entry.code === 'VIBE9412');
+
+describe('pages', () => {
+  it('renders navigations with ui/src/entry-server.ts and serves the SPA page when it fails', async () => {
+    const r = await start(
+      app((at) =>
+        writeFileSync(
+          join(at, ENTRY),
+          `export async function render({ url, template, fetch, request }) {
+  if (url === '/boom') throw new Error('boom');
+  if (url === '/text') throw 'text';
+  if (url === '/empty') return {};
+  const api = await (await fetch('/api/health')).text();
+  const body = \`<body><p>\${url} \${api} \${request.headers.get('cookie')}</p>\`;
+  if (url === '/plain') return { html: 'plain', headers: { 'content-type': 'text/plain' } };
+  return { html: template.replace('<body>', body), status: 201, headers: { 'x-page': '1' } };
+}
+`,
+        ),
+      ),
+    );
+    const res = await page(r, '/todos?x=1', { cookie: 'sid=1' });
+    expect(res.status).toBe(201);
+    expect(res.headers.get('x-page')).toBe('1');
+    expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await res.text();
+    expect(html).toContain('<p>/todos?x=1 ok sid=1</p>');
+    expect(html).toContain('/@vite/client');
+    expect(html).toContain('<script type="module" src="/src/main.ts">');
+    const plain = await page(r, '/plain');
+    expect([plain.status, plain.headers.get('content-type'), await plain.text()]).toEqual([
+      200,
+      'text/plain',
+      'plain',
+    ]);
+
+    // Not navigations: an asset, and a request that does not accept HTML.
+    expect(await (await page(r, '/src/main.ts')).text()).toContain('fixture');
+    expect(await text(r, '/')).not.toContain('<p>');
+
+    for (const path of ['/boom', '/text', '/empty']) {
+      const spa = await page(r, path);
+      expect(spa.status).toBe(200);
+      expect(await spa.text()).toContain('<script type="module" src="/src/main.ts">');
+    }
+    expect(failures(r).map((entry) => [entry.file, entry.msg])).toEqual([
+      [ENTRY, expect.stringMatching(/^Rendering \/boom on the server failed.*: boom$/)],
+      [ENTRY, expect.stringMatching(/: text$/)],
+      [ENTRY, expect.stringMatching(/: render\(\) returned no html string$/)],
+    ]);
+
+    // An edit is in the next render, and a module without render falls back too.
+    writeFileSync(join(r.root, ENTRY), 'export const other = 1;\n');
+    await vi.waitFor(async () => {
+      expect(await (await page(r, '/')).text()).not.toContain('<p>');
+      expect(failures(r).at(-1)?.msg).toMatch(/: render is not exported$/);
+    }, WAIT);
+  });
+
+  it('fails the render while the backend is broken', async () => {
+    const r = await start(
+      app((at) => {
+        writeFileSync(
+          join(at, ENTRY),
+          "export const render = async ({ fetch }) => ({ html: await (await fetch('/api/health')).text() });\n",
+        );
+        edit(at, APP_MODULE, "return 'ok';", "return 'ok'; }}");
+      }),
+    );
+    expect(await (await page(r, '/')).text()).toContain('/src/main.ts');
+    expect(failures(r)).toEqual([
+      expect.objectContaining({ msg: expect.stringContaining('The backend failed to start') }),
+    ]);
+  });
+});
+
 describe('a broken backend', () => {
   it('answers 503 with VIBE8203, is listed by errors, and recovers when fixed', async () => {
     const r = await start();

@@ -1,8 +1,9 @@
+import type { IncomingMessage } from 'node:http';
 import { Logger as ServerLogger } from '@usevibejs/server';
 import { createLogger } from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 import type { DevLog, LogEntry } from './log.ts';
-import { serverLogger, viteLogger } from './plugin.ts';
+import { isPageRequest, pageFetch, serverLogger, viteLogger } from './plugin.ts';
 
 const ROOT = '/project';
 
@@ -121,5 +122,49 @@ describe('serverLogger', () => {
       { level: 'error', source: 'server', msg: 'nested', code: 'VIBE9101', stack: error.stack },
       { level: 'error', source: 'server', msg: 'not a code', code: undefined, stack: undefined },
     ]);
+  });
+});
+
+describe('pageFetch', () => {
+  it('calls the backend with the page credentials and refuses another origin', async () => {
+    const seen: Request[] = [];
+    const handle = async (req: Request) => {
+      seen.push(req);
+      return new Response(await req.text());
+    };
+    const page = new Request('http://localhost:5173/page', {
+      headers: { cookie: 'sid=1', authorization: 'Bearer page' },
+    });
+    const call = pageFetch(page, handle);
+    await call('/api/a', { headers: { authorization: 'Bearer own' } });
+    const res = await call(
+      new Request('http://localhost:5173/api/b', { method: 'POST', body: 'hi' }),
+    );
+    expect(await res.text()).toBe('hi');
+    expect(
+      seen.map((req) => [req.url, req.headers.get('cookie'), req.headers.get('authorization')]),
+    ).toEqual([
+      ['http://localhost:5173/api/a', 'sid=1', 'Bearer own'],
+      ['http://localhost:5173/api/b', 'sid=1', 'Bearer page'],
+    ]);
+    await expect(call('https://elsewhere.test/')).rejects.toThrow("leaves the app's origin");
+    await pageFetch(new Request('http://localhost:5173/'), handle)('/api/c');
+    expect(seen.at(-1)?.headers.has('cookie')).toBe(false);
+  });
+});
+
+/** A request with only the fields `isPageRequest` reads. */
+function nodeRequest(method: string, accept?: string): IncomingMessage {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only method and headers are read
+  return { method, headers: { accept } } as IncomingMessage;
+}
+
+describe('isPageRequest', () => {
+  it('takes GETs that accept HTML and do not name an asset', () => {
+    expect(isPageRequest(nodeRequest('GET', 'text/html'), '/a/b')).toBe(true);
+    expect(isPageRequest(nodeRequest('GET', 'text/html'), '/a/B.HTML')).toBe(true);
+    expect(isPageRequest(nodeRequest('GET', 'text/html'), '/src/main.ts')).toBe(false);
+    expect(isPageRequest(nodeRequest('POST', 'text/html'), '/')).toBe(false);
+    expect(isPageRequest(nodeRequest('GET'), '/')).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import type { ServerResponse } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
@@ -101,6 +102,46 @@ function sendProblem(res: ServerResponse, e: VibeError): void {
   res.end(JSON.stringify({ ...body, requestId: randomUUID() }));
 }
 
+/** The UI's server entry, as `vibejs build` bundles it into ui/dist-server. */
+const ENTRY_SERVER = 'ui/src/entry-server.ts';
+
+/** True for a page navigation: a GET that accepts HTML, whose last segment has no extension or is `.html`. */
+export function isPageRequest(req: IncomingMessage, path: string): boolean {
+  if (req.method !== 'GET' || !(req.headers.accept ?? '').includes('text/html')) return false;
+  const last = path.slice(path.lastIndexOf('/') + 1);
+  return !last.includes('.') || last.toLowerCase().endsWith('.html');
+}
+
+/** The Fetch API request of a Node request; the body is not read, as pages are GETs. */
+function webRequest(req: IncomingMessage): Request {
+  const headers = new Headers();
+  for (let i = 0; i < req.rawHeaders.length; i += 2)
+    headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
+  return new Request(new URL(req.url!, `http://${req.headers.host}`), { headers });
+}
+
+/**
+ * The render's `fetch`, as `@usevibejs/server` builds it in production: the page's origin, the
+ * page's `cookie` and `authorization` when the call has none, and no other origin (VIBE9413 there).
+ */
+export function pageFetch(
+  page: Request,
+  handle: (req: Request) => Promise<Response>,
+): typeof fetch {
+  const { origin } = new URL(page.url);
+  return async (input, init) => {
+    const first = new Request(input instanceof Request ? input : new URL(input, origin), init);
+    if (new URL(first.url).origin !== origin)
+      throw new Error(`The render fetch to ${first.url} leaves the app's origin.`);
+    const headers = new Headers(first.headers);
+    for (const name of ['cookie', 'authorization']) {
+      const value = page.headers.get(name);
+      if (value !== null && !headers.has(name)) headers.set(name, value);
+    }
+    return handle(new Request(first, { headers }));
+  };
+}
+
 export type DevPlugin = Plugin & {
   /** The API base path once the first start settles; `undefined` when it failed. */
   api(): Promise<string | undefined>;
@@ -109,7 +150,8 @@ export type DevPlugin = Plugin & {
 /**
  * Serves `/__vibejs/health` and runs the backend of `server/src/app.module.ts` through Vite's SSR
  * module runner, mounted at its `appOptions.basePath`. It restarts the backend when a file it
- * loaded (or, after a failed start, any file under `server/` or `contracts/`) changes.
+ * loaded (or, after a failed start, any file under `server/` or `contracts/`) changes. When
+ * `ui/src/entry-server.ts` exists, page navigations are rendered by its `render` export.
  */
 export function vibejsDev(o: {
   root: string;
@@ -117,6 +159,8 @@ export function vibejsDev(o: {
   onRestart(ms: number, ok: boolean): void;
 }): DevPlugin {
   let runner: ReturnType<typeof createServerModuleRunner>;
+  /** Loads the UI's server entry; its cache is dropped on every file change. */
+  let pages: ReturnType<typeof createServerModuleRunner>;
   let app: Server.App | undefined;
   let handler: NodeHttp1Handler;
   let failure: VibeError | undefined;
@@ -161,6 +205,13 @@ export function vibejsDev(o: {
     }
   }
 
+  /** The running backend's `fetch`: it waits for a start and fails while the backend is broken. */
+  async function backend(call: Request): Promise<Response> {
+    await ready;
+    if (!app) throw failure!;
+    return app.fetch(call);
+  }
+
   return {
     name: 'vibejs:dev',
     apply: 'serve',
@@ -170,6 +221,49 @@ export function vibejsDev(o: {
     },
     configureServer(server) {
       runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
+      pages = createServerModuleRunner(server.environments.ssr, { hmr: false });
+
+      /** Renders a page with the UI's server entry; a failure is logged and the SPA page is served. */
+      async function renderPage(req: IncomingMessage, res: ServerResponse, next: () => void) {
+        const request = webRequest(req);
+        try {
+          const html = await readFile(join(o.root, 'ui/index.html'), 'utf8');
+          const template = await server.transformIndexHtml(req.url!, html);
+          const mod: { render?: unknown } = await pages.import(`/src/entry-server.ts`);
+          if (typeof mod.render !== 'function') throw new TypeError('render is not exported');
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checked to be a function above
+          const render = mod.render as (ctx: object) => Promise<Partial<Record<string, unknown>>>;
+          const result = await render({
+            url: req.url!,
+            request,
+            fetch: pageFetch(request, backend),
+            template,
+          });
+          // oxlint-disable-next-line typescript/no-unnecessary-condition -- the entry is untyped
+          if (typeof result?.html !== 'string')
+            throw new TypeError('render() returned no html string');
+          res.statusCode = typeof result.status === 'number' ? result.status : 200;
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- passed to Headers, which validates it
+          const headers = new Headers(result.headers as ConstructorParameters<typeof Headers>[0]);
+          for (const [name, value] of headers) res.setHeader(name, value);
+          if (!res.hasHeader('content-type'))
+            res.setHeader('content-type', 'text/html; charset=utf-8');
+          res.end(result.html);
+        } catch (error) {
+          const e = error instanceof Error ? error : new Error(String(error));
+          server.ssrFixStacktrace(e);
+          const path = req.url!.split('?', 1)[0];
+          o.log.write({
+            level: 'error',
+            source: 'vibejs',
+            msg: `Rendering ${path} on the server failed, so the page was sent without server HTML: ${e.message}`,
+            code: 'VIBE9412',
+            file: ENTRY_SERVER,
+            stack: e.stack,
+          });
+          next();
+        }
+      }
       const env = join(o.root, 'server/.env');
       if (existsSync(env)) process.loadEnvFile(env);
       // Not before: the module runner never answers when listening fails.
@@ -180,6 +274,8 @@ export function vibejsDev(o: {
       server.watcher.add([join(o.root, 'server'), join(o.root, 'contracts')]);
       server.watcher.on('all', (event, file) => {
         if (event !== 'add' && event !== 'change' && event !== 'unlink') return;
+        // The next page render loads the UI afresh; the browser keeps its own hot updates.
+        pages.clearCache();
         const loaded = server.environments.ssr.moduleGraph.getModulesByFile(normalizePath(file));
         if (!loaded && !(failure && /^(?:server|contracts)\//.test(rel(o.root, file)))) return;
         // Debounced: only the last change of a 50 ms burst restarts.
@@ -204,6 +300,8 @@ export function vibejsDev(o: {
         } else if (path === basePath || path.startsWith(`${basePath}/`)) {
           // The full URL goes to the backend: its router expects the base path.
           void ready.then(() => (failure ? sendProblem(res, failure) : handler(req, res)));
+        } else if (isPageRequest(req, path) && existsSync(join(o.root, ENTRY_SERVER))) {
+          void renderPage(req, res, next);
         } else next();
       });
     },
@@ -220,6 +318,7 @@ export function vibejsDev(o: {
       await ready;
       await app?.close();
       await runner.close();
+      await pages.close();
     },
   };
 }
