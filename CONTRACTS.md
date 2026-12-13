@@ -208,7 +208,7 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
 ```
 - **Exit codes:** 0 ok, 1 failure, 2 usage or config error.
 - **Agent mode:** chosen by std-env `detectAgent()` or `VIBEJS_AGENT=1`. Output is a single JSON object (NDJSON for `dev`), never prompts, and is capped.
-- **Commands (v0.1):** `dev`, `build`, `check`, `generate|g resource|component|page`, `explain`, `docs`, `errors`, `logs`, `agents sync`, `routes`, `di`, `components`, `request <METHOD> <path>`, `mcp`. Every command is a pure `run(input, ctx)` handler returning one `JsonEnvelope`.
+- **Commands (v0.1):** `dev`, `build`, `check`, `generate|g resource|component|page|ssr`, `explain`, `docs`, `errors`, `logs`, `agents sync`, `routes`, `di`, `components`, `request <METHOD> <path>`, `mcp`. Every command is a pure `run(input, ctx)` handler returning one `JsonEnvelope`.
 - **`check` enrichment:** VIBE codes come from the catalog. A small static map also enriches `TS1241` on `@Handle` (docs `server/handlers`; fix: "the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`").
 - **User-app coverage:** `check` reports coverage per file. Below 100% is the warning VIBE8302, not a failure. The template's `vitest.config.ts` contains a commented one-line `thresholds: { 100: true, perFile: true }` opt-in.
 - **MCP (`vibejs mcp`, stdio, `@modelcontextprotocol/server` v2):** discovers the running dev server via `.vibejs/dev.lock`. Tools, in this deterministic order, each wrapping the matching `--json` command: `get_errors`, `get_logs`, `get_routes`, `get_di_graph`, `get_component_tree`, `check`, `request`, `explain`; plus docs search over the bundled docs. `--read-only` registers only non-mutating tools.

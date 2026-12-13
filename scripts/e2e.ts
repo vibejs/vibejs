@@ -310,6 +310,28 @@ async function todo() {
   }
 }
 
+/** The npm app after `vibejs g ssr`: still clean, and its built server renders the home page. */
+async function ssr(app: string) {
+  const vibejs = (...args: string[]) => must(run('npx', ['--no', 'vibejs', ...args], app));
+  const [generated] = json(vibejs('g', 'ssr', '--json'));
+  ok(generated.ok, 'g ssr');
+  clean(vibejs('check', '--json'));
+  vibejs('build', '--json');
+  const server = spawn(process.execPath, ['server/dist/main.js'], {
+    cwd: app,
+    env: { ...env, PORT: '0' },
+  });
+  let output = '';
+  server.stdout.setEncoding('utf8').on('data', (s: string) => (output += s));
+  try {
+    const url = await until('the server URL', () => /"url":"(http:[^"]+)"/.exec(output)?.[1]);
+    const html = await (await fetch(url, { headers: { accept: 'text/html' } })).text();
+    ok(html.includes('vibe.js</h1>') && html.includes('type="module"'), `server HTML: ${html}`);
+  } finally {
+    server.kill();
+  }
+}
+
 try {
   step('build');
   must(run('pnpm', ['build'], ROOT));
@@ -330,6 +352,9 @@ try {
   scaffold(app, 'npm');
   installNpm(app, tarballs);
   clean(must(run('npx', ['--no', 'vibejs', 'check', '--json'], app)));
+
+  step('server rendering');
+  await ssr(app);
 
   if (browsers) {
     step('examples/todo');

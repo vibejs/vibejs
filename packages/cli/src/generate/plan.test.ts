@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isVibeError } from '@usevibejs/errors';
 import { describe, expect, it } from 'vitest';
-import { fixName, names, plan, type FileOp, type GeneratorKind } from './plan.ts';
+import { fixName, hydrateMain, names, plan, type FileOp } from './plan.ts';
 import { files } from './templates.ts';
 
 const TEMPLATE = new URL('../../../create-vibejs/templates/fullstack/', import.meta.url);
@@ -119,7 +119,7 @@ describe('plan on the template', () => {
   });
 
   it('always returns the content of create and update ops', () => {
-    for (const kind of ['resource', 'component', 'page'] as GeneratorKind[]) {
+    for (const kind of ['resource', 'component', 'page'] as const) {
       const n = names(kind, kind === 'resource' ? 'users' : 'Users');
       for (const op of plan(kind, n, template)) expect(op).toHaveProperty('content');
     }
@@ -179,5 +179,76 @@ describe('plan on a generated project', () => {
       instruction:
         "Register `{ path: '/users', component: () => import('./pages/UsersPage.vibe') }` in `ui/src/routes.ts` by hand: add `{ path: '/users', component: () => import('./pages/UsersPage.vibe') }` to the `defineRoutes([...])` array.",
     });
+  });
+});
+
+describe('ssr', () => {
+  const n = { name: 'ssr', singular: 'ssr' };
+
+  it('creates the server entry and its test and hydrates the template main.ts', () => {
+    const ops = plan('ssr', n, template);
+    expect(shape(ops)).toEqual([
+      { op: 'create', path: 'ui/src/entry-server.ts' },
+      { op: 'create', path: 'ui/src/entry-server.test.ts' },
+      { op: 'update', path: 'ui/src/main.ts', reason: 'hydrate' },
+    ]);
+    expect(ops[2]).toHaveProperty(
+      'content',
+      `import { createApp, hydrateAsync } from '@usevibejs/ui';
+import { createRouter, createWebHistory } from '@usevibejs/ui/router';
+import App from './App.vibe';
+import { API, createApi } from './api.ts';
+import { routes } from './routes.ts';
+
+const router = createRouter({ history: createWebHistory(), routes });
+
+// Types route names and params in every router API, RouterLink included.
+declare module '@usevibejs/ui/router' {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+const app = createApp(App).use(router).provide(API, createApi());
+
+// The server HTML is hydrated; a page served without it, after a failed render, mounts.
+if (document.querySelector('#app')?.hasChildNodes()) await hydrateAsync(app, '#app');
+else app.mount('#app');
+`,
+    );
+  });
+
+  it('keeps a chain over several lines and skips a main.ts that hydrates already', () => {
+    const chained = `import { createApp } from '@usevibejs/ui';
+
+createApp(App)
+  .use(router)
+  .mount('#app');
+`;
+    expect(hydrateMain(chained)).toMatchObject({
+      op: 'update',
+      content: expect.stringContaining('const app = createApp(App)\n  .use(router);\n'),
+    });
+    expect(hydrateMain("await hydrateAsync(app, '#app');\n")).toEqual({
+      op: 'skip',
+      path: 'ui/src/main.ts',
+      reason: 'registered',
+    });
+  });
+
+  it('gives a VIBE8402 manual op when main.ts is missing or has no plain mount', () => {
+    for (const text of [
+      undefined,
+      "import { createApp } from '@usevibejs/ui';\nmount(app);\n",
+      "createApp(App).mount('#app');\n",
+      "import { createApp } from '@usevibejs/ui';\nconst app = 1;\ncreateApp(App).mount('#app');\n",
+    ]) {
+      expect(hydrateMain(text)).toEqual({
+        op: 'manual',
+        path: 'ui/src/main.ts',
+        code: 'VIBE8402',
+        instruction: expect.stringContaining("hydrateAsync(app, '#app')"),
+      });
+    }
   });
 });
