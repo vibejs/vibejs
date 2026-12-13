@@ -23,7 +23,14 @@ import {
 import { HttpError, problem, renderError } from './errors.ts';
 import { createPipeline } from './pipeline.ts';
 import { createRouter, handlerName } from './router.ts';
-import { isStaticPath, openStatic, serveStatic, type StaticOptions } from './static.ts';
+import {
+  isPageRequest,
+  isStaticPath,
+  openStatic,
+  renderPage,
+  serveStatic,
+  type StaticOptions,
+} from './static.ts';
 
 export interface AppOptions {
   /** The path prefix of every route, such as `/api`; default `''`. */
@@ -45,8 +52,8 @@ export interface AppOptions {
   /** Validates handler results against the route's response schema; default `true`. */
   readonly validateResponses?: boolean;
   /**
-   * Serves files for GET requests outside `basePath`. `vibejs dev` serves the UI itself and ignores
-   * this option.
+   * Serves files for GET requests outside `basePath`, and with `render` renders page requests from
+   * the UI's server entry. `vibejs dev` serves the UI itself and ignores this option.
    */
   readonly static?: StaticOptions;
 }
@@ -224,6 +231,8 @@ export async function createApp(
     try {
       const url = new URL(req.url);
       if (files && req.method === 'GET' && isStaticPath(url.pathname, basePath)) {
+        if (files.render && isPageRequest(req, url.pathname))
+          return await renderPage(files.render, req, fetch, log);
         const served = await serveStatic(files, url.pathname);
         if (served) return served;
       }

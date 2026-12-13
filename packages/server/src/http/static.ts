@@ -1,6 +1,34 @@
 import { realpath, readFile, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { vibeError } from '../errors.gen.ts';
+import type { Logger } from '../logger.ts';
+
+/** What the UI's `entry-server.ts` receives for one request (`RenderContext` of `@usevibejs/ui/server`). */
+interface RenderContext {
+  readonly url: string;
+  readonly request: Request;
+  readonly fetch: typeof fetch;
+  readonly template: string;
+}
+
+/** What `render` returns for one request (`RenderResult` of `@usevibejs/ui/server`). */
+interface RenderResult {
+  readonly html: string;
+  readonly status?: number;
+  readonly headers?: ConstructorParameters<typeof Headers>[0];
+}
+
+/** The `render` export of the UI's `entry-server.ts`. */
+type RenderFunction = (ctx: RenderContext) => Promise<RenderResult>;
+
+/** Server rendering of page requests from the UI's server entry. */
+export interface RenderOptions {
+  /** The built server entry, such as `ui/dist-server/entry-server.js`. Keep it outside `root`. */
+  readonly entry: string;
+  /** The HTML document passed to `render`; default `<root>/index.html`. */
+  readonly template?: string;
+}
 
 /** Files served for GET requests outside `basePath`. */
 export interface StaticOptions {
@@ -8,12 +36,15 @@ export interface StaticOptions {
   readonly root: string;
   /** Serve `index.html` when the path misses a file. */
   readonly spa?: boolean;
+  /** Render page requests with the UI's server entry instead of serving `index.html`. */
+  readonly render?: RenderOptions;
 }
 
 /** A checked static root. `root` is absolute and real. */
 export interface StaticRoot {
   readonly root: string;
   readonly spa: boolean;
+  readonly render?: { readonly fn: RenderFunction; readonly template: string };
 }
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -90,7 +121,95 @@ export async function openStatic(options: StaticOptions): Promise<StaticRoot> {
     throw error;
   }
   if (!(await stat(root)).isDirectory()) throw vibeError('VIBE9407', { root: requested });
-  return { root, spa: options.spa === true };
+  const spa = options.spa === true;
+  return options.render
+    ? { root, spa, render: await openRender(root, options.render) }
+    : { root, spa };
+}
+
+/** Imports the server entry and reads the template once. Throws VIBE9409, VIBE9410 or VIBE9411. */
+async function openRender(root: string, options: RenderOptions): Promise<StaticRoot['render']> {
+  const { entry } = options;
+  let mod: { readonly render?: unknown };
+  try {
+    mod = await import(/* @vite-ignore */ pathToFileURL(resolve(entry)).href);
+  } catch (error) {
+    if (errnoCode(error) === 'ERR_MODULE_NOT_FOUND')
+      throw vibeError('VIBE9409', { entry }, { cause: error });
+    throw error;
+  }
+  if (typeof mod.render !== 'function') throw vibeError('VIBE9410', { entry });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry's export is checked to be a function
+  const fn = mod.render as RenderFunction;
+  const file = options.template ?? join(root, 'index.html');
+  try {
+    return { fn, template: await readFile(file, 'utf8') };
+  } catch (error) {
+    if (isMissingPath(error)) throw vibeError('VIBE9411', { template: file }, { cause: error });
+    throw error;
+  }
+}
+
+/**
+ * True for a page request the render answers: it accepts HTML and its last segment has no
+ * extension or ends in `.html`. Assets such as `/assets/app.js` stay files.
+ */
+export function isPageRequest(req: Request, pathname: string): boolean {
+  if (!(req.headers.get('accept') ?? '').includes('text/html')) return false;
+  const last = pathname.slice(pathname.lastIndexOf('/') + 1);
+  return !last.includes('.') || last.toLowerCase().endsWith('.html');
+}
+
+/**
+ * A `fetch` for the server entry that calls the app in process. A relative URL resolves against
+ * the page's origin, the page's `cookie` and `authorization` headers are added when the call has
+ * none, and another origin is refused with VIBE9413 so credentials never leave the app.
+ */
+export function inProcessFetch(
+  page: Request,
+  handle: (req: Request) => Promise<Response>,
+): typeof fetch {
+  const { origin } = new URL(page.url);
+  return async (input, init) => {
+    const first = new Request(input instanceof Request ? input : new URL(input, origin), init);
+    if (new URL(first.url).origin !== origin) throw vibeError('VIBE9413', { url: first.url });
+    const headers = new Headers(first.headers);
+    for (const name of ['cookie', 'authorization']) {
+      const value = page.headers.get(name);
+      if (value !== null && !headers.has(name)) headers.set(name, value);
+    }
+    return handle(new Request(first, { headers }));
+  };
+}
+
+/**
+ * The rendered page. A render that throws or returns no `html` string is logged as VIBE9412 and
+ * answered with the template, which the browser renders as a SPA.
+ */
+export async function renderPage(
+  render: NonNullable<StaticRoot['render']>,
+  req: Request,
+  handle: (req: Request) => Promise<Response>,
+  log: Logger,
+): Promise<Response> {
+  const url = new URL(req.url);
+  try {
+    const result = await render.fn({
+      url: url.pathname + url.search,
+      request: req,
+      fetch: inProcessFetch(req, handle),
+      template: render.template,
+    });
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the entry is untyped JavaScript
+    if (typeof result?.html !== 'string') throw new TypeError('render() returned no html string');
+    const headers = new Headers(result.headers);
+    if (!headers.has('content-type')) headers.set('content-type', TYPES.html);
+    return new Response(result.html, { status: result.status ?? 200, headers });
+  } catch (error) {
+    const { message, code } = vibeError('VIBE9412', { path: url.pathname });
+    log.error(message, { code, cause: error });
+    return new Response(render.template, { headers: { 'content-type': TYPES.html } });
+  }
 }
 
 /**

@@ -82,3 +82,57 @@ A static file is read only from inside `static.root`. A request whose path leave
 ### Fix
 
 - Request a path inside the site, such as `/` or `/assets/index.js`.
+
+## VIBE9409: Render entry not found
+
+> The render entry {entry} does not exist.
+
+`static.render.entry` is the server entry of the UI that `vibejs build` writes when `ui/src/entry-server.ts` exists. A relative path is resolved from the process directory. The application is not created when the file is missing.
+
+### Fix
+
+- Run `vibejs build` before starting the server, so {entry} exists.
+- Pass `ui/dist-server/entry-server.js`, or leave `render` out to serve the UI as files.
+
+## VIBE9410: Render entry has no render function
+
+> The render entry {entry} does not export a render function.
+
+`VibeFactory.create()` calls the `render` export of `static.render.entry` for each page request. The module has no such function, so the application is not created.
+
+### Fix
+
+- Export `render` from `ui/src/entry-server.ts`, typed as `Render` from `@usevibejs/ui/server`.
+
+## VIBE9411: Render template not found
+
+> The render template {template} does not exist.
+
+`render()` receives the app's HTML document, `<root>/index.html` unless `static.render.template` names another file. The application is not created when the file is missing.
+
+### Fix
+
+- Build the UI before starting the server, so `index.html` is in the static root.
+- Pass the path of the built HTML document as `template`.
+
+## VIBE9412: Page render failed
+
+> Rendering {path} on the server failed, so the page was sent without server HTML.
+
+The `render` export of the server entry threw or did not return an `html` string. The error is logged under this code with its cause, and the page is answered with the template, which the browser renders as before.
+
+### Fix
+
+- Read the logged cause and fix the render of {path}.
+- Return an object whose `html` is the string of `renderToStringAsync()`.
+
+## VIBE9413: Render fetch to another origin
+
+> The render fetch to {url} leaves the app's origin.
+
+The `fetch` that `render()` receives calls the app itself and adds the page's `cookie` and `authorization` headers, so it refuses another origin. The render fails and is logged as VIBE9412.
+
+### Fix
+
+- Call the app's own API with a relative URL, such as `/api/todos`.
+- Use the global `fetch` for another service; it does not forward the page's credentials.

@@ -32,15 +32,19 @@ export const appOptions: AppOptions = { basePath: '/api' };
 `server/src/main.ts` is the production entry. It creates the application, closes it on `SIGTERM` and `SIGINT`, and listens:
 
 ```ts
+import { existsSync } from 'node:fs';
 import { Module, VibeFactory, type AppOptions } from '@usevibejs/server';
 declare const process: { env: Record<string, string | undefined> };
 @Module({})
 class AppModule {}
 const appOptions: AppOptions = { basePath: '/api' };
 // ---cut---
+// `vibejs build` writes the UI's server entry when ui/src/entry-server.ts exists.
+const entry = 'ui/dist-server/entry-server.js';
+
 const app = await VibeFactory.create(AppModule, {
   ...appOptions,
-  static: { root: 'ui/dist', spa: true },
+  static: { root: 'ui/dist', spa: true, ...(existsSync(entry) && { render: { entry } }) },
 });
 app.enableShutdownHooks();
 await app.listen(Number(process.env.PORT ?? 3000));
@@ -76,9 +80,27 @@ console.log(modules.map((m) => m.path));
 
 ## Deploying
 
-`vibejs build` writes the UI to `ui/dist` and the server to `server/dist/main.js`. With `static` set, as in the production entry above, one process serves both. `node server/dist/main.js` reads `PORT`, answers the API under `basePath`, and serves GET requests outside that prefix from `static.root`. A relative root, such as `ui/dist`, is resolved from the process directory. `spa: true` responds with `index.html` when the path misses a file, so a client route such as `/users` loads the app.
+`vibejs build` writes the UI to `ui/dist`, the UI's server entry to `ui/dist-server` when `ui/src/entry-server.ts` exists, and the server to `server/dist/main.js`. With `static` set, as in the production entry above, one process serves both. `node server/dist/main.js` reads `PORT`, answers the API under `basePath`, and serves GET requests outside that prefix from `static.root`. A relative root, such as `ui/dist`, is resolved from the process directory. `spa: true` responds with `index.html` when the path misses a file, so a client route such as `/users` loads the app.
 
 `static.root` must exist ([VIBE9406](/errors/VIBE9406)) and be a directory ([VIBE9407](/errors/VIBE9407)). A path that leaves the directory, including through a symbolic link, is rejected ([VIBE9408](/errors/VIBE9408)). `app.fetch` serves the files, so `listen()` and a Worker that exports `fetch` do the same thing.
+
+### Server rendering
+
+With `static.render`, a page request is rendered by the UI's server entry instead of answered with `index.html`. `vibejs build` writes that entry to `ui/dist-server/entry-server.js` when `ui/src/entry-server.ts` exists, outside the served `ui/dist`.
+
+```ts
+import type { StaticOptions } from '@usevibejs/server';
+// ---cut---
+const files: StaticOptions = {
+  root: 'ui/dist',
+  spa: true,
+  render: { entry: 'ui/dist-server/entry-server.js' },
+};
+```
+
+A page request is a GET outside `basePath` whose `Accept` header includes `text/html` and whose last path segment has no extension or ends in `.html`. Other requests, such as `/assets/app.js`, are served as files. The entry's `render(ctx)` receives the request path and search as `url`, the request, the built `index.html` as `template`, and a `fetch` that calls the app in process: a relative URL resolves against the page's origin, the page's `cookie` and `authorization` headers are added when the call has none, and another origin is refused ([VIBE9413](/errors/VIBE9413)). It returns `{ html, status?, headers? }`.
+
+The entry is imported and the template read once, when the app is created: a missing entry is [VIBE9409](/errors/VIBE9409), an entry without a `render` function [VIBE9410](/errors/VIBE9410), and a missing template [VIBE9411](/errors/VIBE9411). A render that throws or returns no `html` string is logged as [VIBE9412](/errors/VIBE9412) and the page is answered with the template, which the browser renders as before.
 
 `vibejs dev` does not read `static`. It serves the UI itself and mounts the API at `basePath`.
 
