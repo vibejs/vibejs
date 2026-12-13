@@ -1,7 +1,8 @@
 import { createClient, type Client, type ClientOptions } from '@usevibejs/contract';
 import type { InjectionKey } from '@usevibejs/ui';
+import type * as v from 'valibot';
 import { health } from '../../contracts/src/health.contract.ts';
-import { todos } from '../../contracts/src/todos.contract.ts';
+import { todos, type Todo } from '../../contracts/src/todos.contract.ts';
 
 /** Every contract of the app. */
 const contracts = { todos, health };
@@ -12,7 +13,7 @@ export type Api = Client<typeof contracts>;
 export const API: InjectionKey<Api> = Symbol('api');
 
 /** The todos of a successful `GET /api/todos`. */
-export type Todos = Extract<Awaited<ReturnType<Api['todos']['list']>>, { ok: true }>['data'];
+export type Todos = v.InferOutput<typeof Todo>[];
 
 /**
  * The todo list the server rendered: provided by the server entry and, read back from the
