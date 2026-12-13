@@ -100,6 +100,27 @@ An app attaches to a container once. `hydrate()` and `hydrateAsync()` do not att
 - Embed state with `renderToStringAsync()`.
 - Leave the `#vibe-state` script as that render wrote it.
 
+## VIBE5311: Render container not found
+
+> The template has no element that matches {container}.
+
+`renderToStringAsync()` mounts the app into the `container` element of `template`, as `hydrate()` does in the browser. The template has no such element, so this error is thrown in every build.
+
+### Fix
+
+- Add the element to the template, such as `<div id="app"></div>` in `index.html`.
+- Pass the selector the client mounts into as `container`.
+
+## VIBE5312: Render container is not unique
+
+> {count} template elements match {container}, but the app mounts into one.
+
+`renderToStringAsync()` mounts the app into the one `container` element of `template`. More than one element matches the selector, so this error is thrown in every build.
+
+### Fix
+
+- Use a selector that matches one element, such as an id.
+
 ## VIBE5305: Unmount before mount
 
 > app.unmount() was called on an app that is not mounted.

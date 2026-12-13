@@ -158,11 +158,6 @@ export function vibe(): Plugin {
         const error = vibeError('VIBE4903', { file: rel(file) });
         fail(this, [toDiagnostic(error, rel(file), start, start)], code, file, id);
       }
-      if (this.environment.config.consumer === 'server') {
-        const start = { offset: 0, line: 1, column: 1 };
-        const error = vibeError('VIBE4901', { file: rel(file) });
-        fail(this, [toDiagnostic(error, rel(file), start, start)], code, file, id);
-      }
 
       if (m.index !== undefined) {
         const entry = cache.get(file)!;
@@ -191,7 +186,8 @@ export function vibe(): Plugin {
       let out = result.code;
       for (const { index, lang } of result.styles)
         out += `import ${JSON.stringify(`${file}?vibe&type=style&index=${index}&lang.${lang}`)}\n`;
-      if (hot) {
+      // A server environment renders the same output; only the browser takes hot updates.
+      if (hot && this.environment.config.consumer !== 'server') {
         const rerenderOnly =
           prev !== undefined &&
           prev.template?.content !== descriptor.template?.content &&

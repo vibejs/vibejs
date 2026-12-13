@@ -2,16 +2,15 @@
 
 These codes come from the `vibe()` Vite plugin of `@usevibejs/compiler/vite`.
 
-## VIBE4901: Component imported on the server
+## VIBE4901: Component imported on the server (retired)
 
 > `{file}` is imported by server code, but `.vibe` components run only in the browser.
 
-vibe.js renders components on the client. A server environment, such as server-side rendering or a Node test environment, cannot load a `.vibe` file.
+Retired: the `vibe()` plugin now compiles `.vibe` files for server environments too, with the same output the browser runs, so server-side rendering and the dev module runner can load them. No current version throws this code.
 
 ### Fix
 
-- Import `.vibe` files only from client code.
-- Run component tests in a DOM environment such as jsdom, happy-dom or browser mode.
+- Update `@usevibejs/compiler` and `@usevibejs/ui` to the same current version.
 
 ## VIBE4902: Package version mismatch
 

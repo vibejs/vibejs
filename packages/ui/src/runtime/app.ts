@@ -76,7 +76,7 @@ const unsupported = (api: string) => (): never => {
 };
 
 /** The element that `selector` matches; VIBE5303 when none does. */
-function query(selector: string): Element {
+export function query(selector: string): Element {
   const el = document.querySelector(selector);
   if (!el) throw vibeError('VIBE5303', { target: selector });
   return el;

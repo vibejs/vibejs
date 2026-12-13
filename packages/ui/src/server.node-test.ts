@@ -73,3 +73,50 @@ describe('renderToStringAsync without a document', () => {
     expect(typeof document).toBe('undefined');
   });
 });
+
+describe('renderToStringAsync into a template', () => {
+  const TEMPLATE =
+    '<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>App</title>' +
+    '<link rel="stylesheet" href="/assets/app.css"><script type="module" src="/assets/main.js"></script>' +
+    '</head><body><div id="app"></div><footer>static</footer></body></html>';
+
+  test('keeps the document, mounts into #app, and writes head records and state before the module script', async () => {
+    const html = await renderToStringAsync(createApp(page()).use(createHead()), {
+      template: TEMPLATE,
+      state: { text: 'a & b </script>' },
+    });
+    expect(html).toBe(
+      '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>App</title>' +
+        '<link rel="stylesheet" href="/assets/app.css">' +
+        '<script id="vibe-state" type="application/json">{"text":"a & b \\u003c/script>"}</script>' +
+        '<script type="module" src="/assets/main.js"></script>' +
+        // linkedom escapes only quotes in attribute values.
+        '<title data-vibe-head="">Hello</title><meta content="Hi & you" name="description" data-vibe-head="">' +
+        '</head><body><div id="app"><p>a&lt;b</p></div><footer>static</footer></body></html>',
+    );
+    expect(typeof document).toBe('undefined');
+  });
+
+  test('appends the state to a head without scripts and mounts into another container', async () => {
+    const html = await renderToStringAsync(createApp(page()), {
+      template: '<html><head><title>T</title></head><body><main class="root"></main></body></html>',
+      container: '.root',
+      state: 1,
+    });
+    expect(html).toBe(
+      '<!DOCTYPE html><html><head><title>T</title><title data-vibe-head="">Hello</title>' +
+        '<meta content="Hi & you" name="description" data-vibe-head="">' +
+        '<script id="vibe-state" type="application/json">1</script></head>' +
+        '<body><main class="root"><p>a&lt;b</p></main></body></html>',
+    );
+  });
+
+  test('renders the route of the request with a memory history that starts there', async () => {
+    const router = createRouter({
+      history: createMemoryHistory('', '/b?x=1'),
+      routes: [{ path: '/a' }, { path: '/b' }],
+    });
+    await renderToStringAsync(createApp(page()).use(router), { template: TEMPLATE });
+    expect(router.currentRoute.value.fullPath).toBe('/b?x=1');
+  });
+});

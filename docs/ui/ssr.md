@@ -35,7 +35,40 @@ declare const state: { queries: unknown[] };
 const html = await renderToStringAsync(createApp(App).use(router), { state });
 ```
 
-`hydrate()` attaches a new app to the nodes that string already contains. The same nodes stay when the client render matches. A different tag or text throws [VIBE5307](/errors/VIBE5307) and the container is left as it was. `mount()` still replaces its container. `hydrateAsync()` waits for the same first navigation, then hydrates, so a routed page matches the server HTML.
+## Render into the app's document
+
+Pass the app's own `index.html` as `template`. The app mounts into the one `container` element (default `#app`), the `useHead()` records and the state go into its head, and the whole document is returned, so its charset, `lang`, styles and module script stay. The state script is written before the first script of the head. A template without the element throws [VIBE5311](/errors/VIBE5311); a selector that matches more than one element throws [VIBE5312](/errors/VIBE5312).
+
+On the server, start a memory history at the request location. The client hydrates the same element.
+
+```ts
+import { createApp, type Component } from '@usevibejs/ui';
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from '@usevibejs/ui/router';
+import { renderToStringAsync } from '@usevibejs/ui/server';
+
+declare const App: Component;
+declare const routes: RouteRecordRaw[];
+declare const template: string;
+declare const url: string;
+
+const router = createRouter({ history: createMemoryHistory('', url), routes });
+const html = await renderToStringAsync(createApp(App).use(router), { template });
+```
+
+```ts
+import { createApp, hydrateAsync, type Component } from '@usevibejs/ui';
+import { createRouter, createWebHistory, type RouteRecordRaw } from '@usevibejs/ui/router';
+
+declare const App: Component;
+declare const routes: RouteRecordRaw[];
+
+const router = createRouter({ history: createWebHistory(), routes });
+await hydrateAsync(createApp(App).use(router), '#app');
+```
+
+## Hydrate
+
+`hydrate()` attaches a new app to the nodes that string already contains. The same nodes stay when the client render matches. A different tag or text throws [VIBE5307](/errors/VIBE5307) and the container is left as it was. `mount()` still replaces its container. `hydrateAsync()` waits for the same first navigation, then hydrates, so a routed page matches the server HTML. Both take an element or a selector, as `mount()` does.
 
 ```ts
 import { createApp, hydrate, type Component } from '@usevibejs/ui';

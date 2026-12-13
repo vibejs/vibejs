@@ -181,6 +181,33 @@ describe('renderToStringAsync', () => {
     expect(readServerState(doc)).toEqual({ query: { user: 'a<b' } });
   });
 
+  test('renders into a template beside the page document and leaves that document as it was', async () => {
+    const head = document.head.innerHTML;
+    const html = await renderToStringAsync(createApp(page()).use(createHead()), {
+      template:
+        '<html lang="en"><head><script src="/m.js"></script></head><body><div id="app"></div></body></html>',
+      state: 1,
+    });
+    expect(html).toBe(
+      '<!DOCTYPE html><html lang="en"><head><script type="application/json" id="vibe-state">1</script>' +
+        '<script src="/m.js"></script><title data-vibe-head="">Hello</title>' +
+        '<meta data-vibe-head="" name="description" content="Hi &amp; you"></head>' +
+        '<body><div id="app"><p>a&lt;b</p></div></body></html>',
+    );
+    expect(document.head.innerHTML).toBe(head);
+    expect(document.querySelector('#app')).toBeNull();
+  });
+
+  test('throws VIBE5311 and VIBE5312 for a container that is missing or not unique', async () => {
+    const missing = renderToStringAsync(createApp(page()), { template: '<body></body>' });
+    await expect(missing).rejects.toMatchObject({ code: 'VIBE5311' });
+    const twice = renderToStringAsync(createApp(page()), {
+      template: '<body><i class="a"></i><i class="a"></i></body>',
+      container: '.a',
+    });
+    await expect(twice).rejects.toMatchObject({ code: 'VIBE5312' });
+  });
+
   test('throws VIBE5309 when state is a cycle or not JSON', async () => {
     const cycle: Record<string, unknown> = {};
     cycle.self = cycle;
