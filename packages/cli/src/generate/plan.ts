@@ -9,8 +9,8 @@ import {
 } from './register.ts';
 import { files, pageRoute } from './templates.ts';
 
-export type GeneratorKind = 'resource' | 'component' | 'page';
-export const KINDS: readonly GeneratorKind[] = ['resource', 'component', 'page'];
+export type GeneratorKind = 'resource' | 'component' | 'page' | 'ssr';
+export const KINDS: readonly GeneratorKind[] = ['resource', 'component', 'page', 'ssr'];
 
 export type FileOp =
   | { op: 'create'; path: string; content?: string }
@@ -32,7 +32,7 @@ const RESERVED = new Set(
   with yield`.split(/\s+/),
 );
 
-const PATTERN: Record<GeneratorKind, [RegExp, string, string]> = {
+const PATTERN: Record<Exclude<GeneratorKind, 'ssr'>, [RegExp, string, string]> = {
   resource: [/^[a-z][A-Za-z0-9]*$/, 'a camelCase identifier such as `users`', 'users'],
   component: [/^[A-Z][A-Za-z0-9]*$/, 'a PascalCase identifier such as `UserCard`', 'UserCard'],
   page: [/^[A-Z][A-Za-z0-9]*$/, 'a PascalCase identifier such as `Users`', 'Users'],
@@ -43,7 +43,7 @@ const singularOf = (name: string) =>
   name.replace(/(?:ies|(?<=[xz]|ch|sh|ss)es|(?<!s)s)$/, (end) => (end === 'ies' ? 'y' : ''));
 
 /** Reserved words and names the generated code uses itself, so a generated file would not compile. */
-const TAKEN: Record<GeneratorKind, Set<string>> = {
+const TAKEN: Record<Exclude<GeneratorKind, 'ssr'>, Set<string>> = {
   resource: new Set([
     ...RESERVED,
     ...`app arguments client contracts createClient ctx defineContract del eval expect get inject it
@@ -56,7 +56,11 @@ const TAKEN: Record<GeneratorKind, Set<string>> = {
 const TAKEN_SINGULAR = new Set(['controller', 'ctx', 'handle']);
 
 /** The `expected` text of VIBE8403 when `word` is not a valid `kind` name. */
-function invalid(kind: GeneratorKind, word: string, taken = TAKEN[kind]): string | undefined {
+function invalid(
+  kind: Exclude<GeneratorKind, 'ssr'>,
+  word: string,
+  taken = TAKEN[kind],
+): string | undefined {
   const [pattern, expected, example] = PATTERN[kind];
   if (!pattern.test(word)) return expected;
   if (taken.has(word))
@@ -64,11 +68,11 @@ function invalid(kind: GeneratorKind, word: string, taken = TAKEN[kind]): string
   return undefined;
 }
 
-const valid = (kind: GeneratorKind, name: string) =>
+const valid = (kind: Exclude<GeneratorKind, 'ssr'>, name: string) =>
   !invalid(kind, name) && (kind !== 'resource' || !invalid(kind, singularOf(name), TAKEN_SINGULAR));
 
 /** A valid name close to `name`: `my-thing` → `myThing`, `userCard` → `UserCard`. */
-export function fixName(kind: GeneratorKind, name: string): string {
+export function fixName(kind: Exclude<GeneratorKind, 'ssr'>, name: string): string {
   const words = name.replace(/^[^A-Za-z]+/, '').split(/[^A-Za-z0-9]+/);
   const camel = words.map((w, i) => (i ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join('');
   const fixed =
@@ -79,7 +83,7 @@ export function fixName(kind: GeneratorKind, name: string): string {
 }
 
 /** The names of a `kind` called `name`; throws VIBE8403 for an invalid name. `singular` is for resources only. */
-export function names(kind: GeneratorKind, name: string, singular?: string): Names {
+export function names(kind: Exclude<GeneratorKind, 'ssr'>, name: string, singular?: string): Names {
   const fail = (value: string, expected: string) =>
     vibeError('VIBE8403', { name: value, kind, expected });
   const expected = invalid(kind, name);
@@ -97,7 +101,7 @@ export function names(kind: GeneratorKind, name: string, singular?: string): Nam
 
 /** Where each kind registers its code, and what it adds. */
 function targets(kind: GeneratorKind, { name }: Names): [path: string, Target][] {
-  if (kind === 'component') return [];
+  if (kind === 'component' || kind === 'ssr') return [];
   if (kind === 'page') {
     const { path } = pageRoute(name);
     const element = `{ path: '${path}', component: () => import('./pages/${name}.vibe') }`;
@@ -146,6 +150,7 @@ export function plan(
       ? { op: 'skip', path, reason: 'identical' }
       : { op: 'conflict', path };
   });
+  if (kind === 'ssr') ops.push(hydrateMain(read(MAIN)));
   for (const [path, target] of targets(kind, n)) {
     const text = read(path);
     const r = text === undefined ? { manual: target.instruction } : register(text, target);
@@ -160,4 +165,37 @@ export function plan(
     }
   }
   return ops;
+}
+
+const MAIN = 'ui/src/main.ts';
+const UI_IMPORT = /^import \{ ([^}]*) \} from '@usevibejs\/ui';$/m;
+/** The statement that mounts the app: `createApp(...)...mount('#app');`, chained over lines or not. */
+const MOUNT = /^(createApp\([\s\S]*?)\s*\.mount\('#app'\);$/m;
+
+/**
+ * Turns the client entry from mounting into hydrating: the server HTML is hydrated, and a page
+ * served without it (a render that failed) mounts as before.
+ */
+export function hydrateMain(text: string | undefined): FileOp {
+  if (text?.includes('hydrateAsync(')) return { op: 'skip', path: MAIN, reason: 'registered' };
+  const mount = text === undefined ? null : MOUNT.exec(text);
+  const ui = text === undefined ? null : UI_IMPORT.exec(text);
+  if (!text || !mount || !ui || /\bconst app\b/.test(text)) {
+    const instruction =
+      "replace `.mount('#app')` with `hydrateAsync(app, '#app')` when `#app` has child nodes";
+    const { message } = envelopeError(
+      vibeError('VIBE8402', { what: 'hydrateAsync', path: MAIN, instruction }),
+    );
+    return { op: 'manual', path: MAIN, code: 'VIBE8402', instruction: message };
+  }
+  const imported = [...ui[1].split(', '), 'hydrateAsync'].toSorted().join(', ');
+  const content = text.replace(ui[0], `import { ${imported} } from '@usevibejs/ui';`).replace(
+    mount[0],
+    `const app = ${mount[1]};
+
+// The server HTML is hydrated; a page served without it, after a failed render, mounts.
+if (document.querySelector('#app')?.hasChildNodes()) await hydrateAsync(app, '#app');
+else app.mount('#app');`,
+  );
+  return { op: 'update', path: MAIN, reason: 'hydrate', content };
 }

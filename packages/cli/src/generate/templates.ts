@@ -217,6 +217,39 @@ it('shows the ${title} page at ${path}', async () => {
   };
 }
 
+function ssr(): Record<string, string> {
+  return {
+    'ui/src/entry-server.ts': `import { createApp } from '@usevibejs/ui';
+import { createMemoryHistory, createRouter } from '@usevibejs/ui/router';
+import { renderToStringAsync, type Render } from '@usevibejs/ui/server';
+import App from './App.vibe';
+import { API, createApi } from './api.ts';
+import { routes } from './routes.ts';
+
+/** Renders one page request on the server. \`vibejs build\` bundles it into ui/dist-server. */
+export const render: Render = async ({ url, template, fetch }) => {
+  const router = createRouter({ history: createMemoryHistory('', url), routes });
+  const app = createApp(App).use(router).provide(API, createApi(fetch));
+  return { html: await renderToStringAsync(app, { template }) };
+};
+`,
+    'ui/src/entry-server.test.ts': `import { expect, it } from 'vitest';
+import { render } from './entry-server.ts';
+
+it('renders the page of the request into the template', async () => {
+  const { html } = await render({
+    url: '/',
+    request: new Request('http://localhost/'),
+    fetch: async () => Response.json({ status: 'ok' }),
+    template: '<html><head></head><body><div id="app"></div></body></html>',
+  });
+  expect(html).toContain('<div id="app">');
+  expect(html).not.toContain('<div id="app"></div>');
+});
+`,
+  };
+}
+
 /** The files `vibejs generate` writes, by project-relative POSIX path. */
 export const files = (kind: GeneratorKind, n: Names): Record<string, string> =>
-  ({ resource, component, page })[kind](n);
+  ({ resource, component, page, ssr })[kind](n);

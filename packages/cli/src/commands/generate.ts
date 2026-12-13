@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { isVibeError } from '@usevibejs/errors';
 import type { CommandDef } from '../command.ts';
 import { vibeError } from '../errors.gen.ts';
-import { fixName, KINDS, names, plan, type FileOp } from '../generate/plan.ts';
+import { fixName, KINDS, names, plan, type FileOp, type Names } from '../generate/plan.ts';
 import { files } from '../generate/templates.ts';
 import { envelopeError, type JsonEnvelope } from '../output.ts';
 import { findRoot } from '../project.ts';
@@ -28,14 +28,16 @@ function readOrUndefined(path: string): string | undefined {
 export const generate: CommandDef<GenerateResult> = {
   name: 'generate',
   aliases: ['g'],
-  summary: 'Add a resource, a component or a page with its tests, and register it.',
+  summary:
+    'Add a resource, a component or a page with its tests and register it, or render the UI on the server (ssr).',
   usage:
-    'vibejs generate <resource|component|page> <name> [--dry-run] [--force] [--singular <word>]',
+    'vibejs generate <resource|component|page> <name> [--dry-run] [--force] [--singular <word>] | vibejs generate ssr [--dry-run] [--force]',
   examples: [
     'vibejs generate resource users --dry-run',
     'vibejs g resource people --singular person --dry-run',
     'vibejs g component UserCard --dry-run',
     'vibejs g page Users --dry-run',
+    'vibejs g ssr --dry-run',
   ],
   options: {
     'dry-run': {
@@ -58,9 +60,10 @@ export const generate: CommandDef<GenerateResult> = {
       values: [...KINDS],
       example: 'vibejs generate resource users',
     },
-    { name: 'name', required: true, example: 'vibejs generate resource users' },
+    // Every kind but ssr needs it; run() checks.
+    { name: 'name', required: false, example: 'vibejs generate resource users' },
   ],
-  async run({ values, positionals: [kind, name] }, ctx) {
+  async run({ values, positionals: [kind, name = ''] }, ctx) {
     const dryRun = values['dry-run'] === true;
     const result: GenerateResult = {
       ok: true,
@@ -83,15 +86,22 @@ export const generate: CommandDef<GenerateResult> = {
     if (!k) return failed(vibeError('VIBE8004', { name: kind }), ['vibejs generate --help']);
     const root = findRoot(ctx.cwd);
     if (!root) return failed(vibeError('VIBE8001', { cwd: ctx.cwd }));
+    if (k !== 'ssr' && name === '') {
+      const example = `vibejs generate ${k} ${fixName(k, '')}`;
+      const e = vibeError('VIBE8003', { name: 'name', command: 'generate' });
+      return { ...failed(e, [example]), error: envelopeError(e, [{ name: 'name', example }]) };
+    }
     const singular = typeof values.singular === 'string' ? values.singular : undefined;
-    let n;
-    try {
-      n = names(k, name, singular);
-    } catch (error) {
-      if (!isVibeError(error)) throw error;
-      const fixed = [`vibejs generate ${k} ${fixName(k, name)}`];
-      if (singular && k === 'resource') fixed[0] += ` --singular ${fixName(k, singular)}`;
-      return failed(error, fixed);
+    let n: Names = { name: 'ssr', singular: 'ssr' };
+    if (k !== 'ssr') {
+      try {
+        n = names(k, name, singular);
+      } catch (error) {
+        if (!isVibeError(error)) throw error;
+        const fixed = [`vibejs generate ${k} ${fixName(k, name)}`];
+        if (singular && k === 'resource') fixed[0] += ` --singular ${fixName(k, singular)}`;
+        return failed(error, fixed);
+      }
     }
     let ops = plan(k, n, (path) => readOrUndefined(join(root, path)));
     const conflicts = ops.filter((o) => o.op === 'conflict').map((o) => o.path);

@@ -64,7 +64,7 @@ it('answers g and generate without input with the same VIBE8003 object listing t
     command: 'generate',
     error: {
       code: 'VIBE8003',
-      missing: [{ name: 'kind', values: ['resource', 'component', 'page'] }],
+      missing: [{ name: 'kind', values: ['resource', 'component', 'page', 'ssr'] }],
     },
   });
   expect(vibejs('generate')).toEqual(g);
@@ -75,8 +75,8 @@ it('answers g and generate without input with the same VIBE8003 object listing t
         name: 'generate',
         aliases: ['g'],
         positionals: [
-          { name: 'kind', required: true, values: ['resource', 'component', 'page'] },
-          { name: 'name', required: true },
+          { name: 'kind', required: true, values: ['resource', 'component', 'page', 'ssr'] },
+          { name: 'name', required: false },
         ],
       },
     ],

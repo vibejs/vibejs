@@ -163,6 +163,29 @@ it('uses --singular for the resource names', async () => {
   expect(contract).toMatchObject({ content: expect.stringContaining('PERSON_NOT_FOUND: 404') });
 });
 
+it('renders on the server with g ssr, then only skips', async () => {
+  const r = await run(['ssr']);
+  expect(r).toMatchObject({ ok: true, kind: 'ssr', name: '', dryRun: false });
+  expect(r.ops.map((o) => `${o.op} ${o.path}`)).toEqual([
+    'create ui/src/entry-server.ts',
+    'create ui/src/entry-server.test.ts',
+    'update ui/src/main.ts',
+  ]);
+  expect(readFileSync(join(root, 'ui/src/main.ts'), 'utf8')).toContain("hydrateAsync(app, '#app')");
+  const again = await run(['ssr', 'ignored']);
+  expect(again.ops.map((o) => o.op)).toEqual(['skip', 'skip', 'skip']);
+});
+
+it('needs a name for every kind but ssr, with VIBE8003', async () => {
+  const r = await run(['page']);
+  expect(r).toMatchObject({
+    ok: false,
+    next: ['vibejs generate page Users'],
+    error: { code: 'VIBE8003', missing: [{ name: 'name', example: 'vibejs generate page Users' }] },
+  });
+  expect(exitCode(r)).toBe(2);
+});
+
 it('needs a project and a known kind', async () => {
   const outside = await run(['resource', 'users'], {}, { cwd: tmpdir() });
   expect(outside).toMatchObject({ ok: false, error: { code: 'VIBE8001' } });
@@ -192,7 +215,7 @@ it('answers vibejs g without input with VIBE8003 listing the kinds', async () =>
     command: 'generate',
     error: {
       code: 'VIBE8003',
-      missing: [{ name: 'kind', values: ['resource', 'component', 'page'] }],
+      missing: [{ name: 'kind', values: ['resource', 'component', 'page', 'ssr'] }],
     },
   });
 });

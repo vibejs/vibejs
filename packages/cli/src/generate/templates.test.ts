@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { format } from 'oxfmt';
 import { expect, it } from 'vitest';
-import { names, type GeneratorKind } from './plan.ts';
+import { hydrateMain, names, type GeneratorKind } from './plan.ts';
 import { files, hyphenate, pageRoute } from './templates.ts';
 
 const config = JSON.parse(
@@ -11,7 +11,7 @@ const config = JSON.parse(
   ),
 );
 
-const CASES: [GeneratorKind, string, string?][] = [
+const CASES: [Exclude<GeneratorKind, 'ssr'>, string, string?][] = [
   ['resource', 'users'],
   ['resource', 'blogPosts'],
   ['resource', 'people', 'person'],
@@ -38,6 +38,20 @@ it.each([
   ['page', 'Users'],
 ] as const)('snapshots the files of %s %s', (kind, name) => {
   expect(files(kind, names(kind, name))).toMatchSnapshot();
+});
+
+it('writes the ssr entry and its test unchanged by oxfmt with the template config', async () => {
+  for (const [path, content] of Object.entries(files('ssr', { name: 'ssr', singular: 'ssr' }))) {
+    const r = await format(path, content, config);
+    expect({ path, errors: r.errors, code: r.code }).toEqual({ path, errors: [], code: content });
+  }
+  const main = readFileSync(
+    new URL('../../../create-vibejs/templates/fullstack/ui/src/main.ts', import.meta.url),
+    'utf8',
+  );
+  const op = hydrateMain(main);
+  const content = 'content' in op ? op.content! : '';
+  expect((await format('main.ts', content, config)).code).toBe(content);
 });
 
 it('hyphenates names for paths and CSS classes', () => {

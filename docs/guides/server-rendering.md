@@ -7,6 +7,8 @@ description: Render pages on the server with ui/src/entry-server.ts, hydrate the
 
 An app renders its pages on the server when `ui/src/entry-server.ts` exists. Without that file it stays a single-page app, and nothing below changes how it builds or runs.
 
+`vibejs g ssr` turns a project made from the template into one: it writes `ui/src/entry-server.ts` with its test and changes `ui/src/main.ts` to hydrate. Run it again and it only skips; a `main.ts` it cannot change is reported with [VIBE8402](/errors/VIBE8402) and the change to make by hand.
+
 ## The server entry
 
 `entry-server.ts` exports one `render` function. It receives the request path and search as `url`, the request, the app's HTML document as `template`, and a `fetch` that calls the app's own API in process. It returns the HTML of the page.
@@ -34,7 +36,7 @@ The `fetch` resolves a relative URL such as `/api/todos` against the page's orig
 
 ## Hydrating in the browser
 
-`ui/src/main.ts` stays the client entry. It hydrates the same element instead of mounting into it, so the browser keeps the server's nodes:
+`ui/src/main.ts` stays the client entry. It hydrates the same element instead of mounting into it, so the browser keeps the server's nodes. A page served without server HTML, after a failed render, has an empty `#app` and mounts as before:
 
 ```ts
 import { createApp, hydrateAsync, type Component } from '@usevibejs/ui';
@@ -44,7 +46,10 @@ declare const App: Component;
 declare const routes: RouteRecordRaw[];
 // ---cut---
 const router = createRouter({ history: createWebHistory(), routes });
-await hydrateAsync(createApp(App).use(router), '#app');
+const app = createApp(App).use(router);
+
+if (document.querySelector('#app')?.hasChildNodes()) await hydrateAsync(app, '#app');
+else app.mount('#app');
 ```
 
 A page whose browser render differs from the server HTML throws [VIBE5307](/errors/VIBE5307) and keeps the server nodes.
