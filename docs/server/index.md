@@ -89,7 +89,13 @@ console.log(modules.map((m) => m.path));
 With `static.render`, a page request is rendered by the UI's server entry instead of answered with `index.html`. `vibejs build` writes that entry to `ui/dist-server/entry-server.js` when `ui/src/entry-server.ts` exists, outside the served `ui/dist`.
 
 ```ts
-static: { root: 'ui/dist', spa: true, render: { entry: 'ui/dist-server/entry-server.js' } },
+import type { StaticOptions } from '@usevibejs/server';
+// ---cut---
+const files: StaticOptions = {
+  root: 'ui/dist',
+  spa: true,
+  render: { entry: 'ui/dist-server/entry-server.js' },
+};
 ```
 
 A page request is a GET outside `basePath` whose `Accept` header includes `text/html` and whose last path segment has no extension or ends in `.html`. Other requests, such as `/assets/app.js`, are served as files. The entry's `render(ctx)` receives the request path and search as `url`, the request, the built `index.html` as `template`, and a `fetch` that calls the app in process: a relative URL resolves against the page's origin, the page's `cookie` and `authorization` headers are added when the call has none, and another origin is refused ([VIBE9413](/errors/VIBE9413)). It returns `{ html, status?, headers? }`.
