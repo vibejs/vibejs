@@ -17,7 +17,7 @@ return { view, text, extra, expanded }
 const _t0 = _template("Expanded")
 const _t1 = _template("Collapsed")
 const _t2 = _template("<em>Empty</em>")
-const _t3 = _template("<div><!><!><!></div>")
+const _t3 = _template("<div><!----><!----><!----></div>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n7 = _t3()
   const _n8 = _child(_n7)

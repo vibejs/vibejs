@@ -10,13 +10,11 @@ const files = globSync('**/output*.ts', { cwd: root });
 // The codegen emits `_template(<JSON string>[, "svg" | "math"])`.
 const call = /_template\(("(?:[^"\\]|\\.)*")(?:, "(svg|math)")?\)/g;
 
-/** `html` in the serializer's spelling: the codegen's short `<!>` and bare `attr` are equivalent. */
+/** `html` in the serializer's spelling: the codegen's bare `attr` is equivalent. */
 const serialized = (html: string): string =>
-  html
-    .replaceAll('<!>', '<!---->')
-    .replaceAll(/<[a-z][^\s/>]*(?:\s+[^\s=>]+(?:="[^"]*")?)*>/gi, (tag) =>
-      tag.replaceAll(/(\s[^\s=>]+)(="[^"]*")?/g, (_, name: string, value = '=""') => name + value),
-    );
+  html.replaceAll(/<[a-z][^\s/>]*(?:\s+[^\s=>]+(?:="[^"]*")?)*>/gi, (tag) =>
+    tag.replaceAll(/(\s[^\s=>]+)(="[^"]*")?/g, (_, name: string, value = '=""') => name + value),
+  );
 
 it('finds templates in the fixtures', () => {
   expect(files.length).toBeGreaterThan(0);

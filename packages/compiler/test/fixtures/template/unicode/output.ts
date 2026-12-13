@@ -10,7 +10,7 @@ return { label, items }
 }
 const _t0 = _template("<p title=\"😀\"> </p>")
 const _t1 = _template("<li> </li>")
-const _t2 = _template("<ul><!></ul>")
+const _t2 = _template("<ul><!----></ul>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n1 = _t0()
   const _n0 = _txt(_n1)

@@ -15,9 +15,9 @@ const visible = computed(() => __props.todos.filter((t) => t.text.includes(filte
 
 return { emit, filter, visible }
 }
-const _t0 = _template("<ul data-vb-0a1b2c3d><!></ul>")
+const _t0 = _template("<ul data-vb-0a1b2c3d><!----></ul>")
 const _t1 = _template("<p class=\"empty\" data-vb-0a1b2c3d>Nothing to do</p>")
-const _t2 = _template("<section class=\"todos\" data-vb-0a1b2c3d><h2 data-vb-0a1b2c3d> </h2><input placeholder=\"Filter\" data-vb-0a1b2c3d><!></section>")
+const _t2 = _template("<section class=\"todos\" data-vb-0a1b2c3d><h2 data-vb-0a1b2c3d> </h2><input placeholder=\"Filter\" data-vb-0a1b2c3d><!----></section>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n8 = _t2()
   const _n6 = _txt(_child(_n8))

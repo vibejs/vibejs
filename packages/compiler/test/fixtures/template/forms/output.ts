@@ -11,7 +11,7 @@ function submit() {}
 return { form, field, tags, submit }
 }
 const _t0 = _template("<span> </span>")
-const _t1 = _template("<form><input><textarea></textarea><label><input type=\"checkbox\"> Agree</label><input type=\"radio\" value=\"a\"><select><option>One</option></select><p></p><div></div><!></form>")
+const _t1 = _template("<form><input><textarea></textarea><label><input type=\"checkbox\"> Agree</label><input type=\"radio\" value=\"a\"><select><option>One</option></select><p></p><div></div><!----></form>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n0 = _t1()
   const _n4 = _child(_n0)

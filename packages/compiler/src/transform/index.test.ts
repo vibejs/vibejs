@@ -119,7 +119,7 @@ const cases: [string, string, string, string][] = [
     'component references',
     '<div><Local /><Form.Input /><Other /><Aliased /><List /></div>',
     '',
-    't0 = <div><!><!><!><!><!></div>\nn5 = t0\nn6 = n5.child\nn7 = n6.next\nn8 = n7.next\nn9 = n8.next\nn10 = n9.next\nn0 = component $setup.Local in n5 before n6\nn1 = component Form.Input in n5 before n7\nn2 = component $props.Other in n5 before n8\nn3 = component $props.Slot in n5 before n9\nn4 = component _sfc in n5 before n10\nreturn n5\nABI child createComponent insert next template',
+    't0 = <div><!----><!----><!----><!----><!----></div>\nn5 = t0\nn6 = n5.child\nn7 = n6.next\nn8 = n7.next\nn9 = n8.next\nn10 = n9.next\nn0 = component $setup.Local in n5 before n6\nn1 = component Form.Input in n5 before n7\nn2 = component $props.Other in n5 before n8\nn3 = component $props.Slot in n5 before n9\nn4 = component _sfc in n5 before n10\nreturn n5\nABI child createComponent insert next template',
   ],
   [
     'dynamic component',
@@ -179,19 +179,19 @@ const cases: [string, string, string, string][] = [
     'svg namespace of a branch template',
     '<svg><g v-if="text"><circle /></g></svg>',
     '',
-    't0 (svg) = <g><circle></circle></g>\nt1 (svg) = <svg><!></svg>\nn2 = t1\nn3 = n2.child\nn1 = if in n2 before n3\n  if $setup.text\n    n0 = t0\n    return n0\nreturn n2\nABI child createIf insert template',
+    't0 (svg) = <g><circle></circle></g>\nt1 (svg) = <svg><!----></svg>\nn2 = t1\nn3 = n2.child\nn1 = if in n2 before n3\n  if $setup.text\n    n0 = t0\n    return n0\nreturn n2\nABI child createIf insert template',
   ],
   [
     'table nesting split',
     '<table><tr><td>{{ text }}</td></tr></table>',
     '',
-    't0 = <tr><td> </td></tr>\nt1 = <table><!></table>\nn2 = t1\nn3 = n2.child\nn1 = t0\nn0 = n1.child.txt\neffect setText(n0, _toDisplayString($setup.text))\ninsert n1 into n2 before n3\nreturn n2\nABI child insert renderEffect setText template toDisplayString txt',
+    't0 = <tr><td> </td></tr>\nt1 = <table><!----></table>\nn2 = t1\nn3 = n2.child\nn1 = t0\nn0 = n1.child.txt\neffect setText(n0, _toDisplayString($setup.text))\ninsert n1 into n2 before n3\nreturn n2\nABI child insert renderEffect setText template toDisplayString txt',
   ],
   [
     'p and a nesting splits',
     '<p><div></div></p><a><a></a></a>',
     '',
-    't0 = <div></div>\nt1 = <p><!></p>\nt2 = <a></a>\nt3 = <a><!></a>\nn1 = t1\nn2 = n1.child\nn0 = t0\ninsert n0 into n1 before n2\nn4 = t3\nn5 = n4.child\nn3 = t2\ninsert n3 into n4 before n5\nreturn n1, n4\nABI child insert template',
+    't0 = <div></div>\nt1 = <p><!----></p>\nt2 = <a></a>\nt3 = <a><!----></a>\nn1 = t1\nn2 = n1.child\nn0 = t0\ninsert n0 into n1 before n2\nn4 = t3\nn5 = n4.child\nn3 = t2\ninsert n3 into n4 before n5\nreturn n1, n4\nABI child insert template',
   ],
   [
     'multiple roots',
@@ -203,7 +203,7 @@ const cases: [string, string, string, string][] = [
     'scope attribute, never on components',
     '<div class="x"><Item /></div>',
     '<style scoped>.x{}</style>',
-    't0 = <div class="x" data-vb-0a1b2c3d><!></div>\nn1 = t0\nn2 = n1.child\nn0 = component Item in n1 before n2\nreturn n1\nABI child createComponent insert template',
+    't0 = <div class="x" data-vb-0a1b2c3d><!----></div>\nn1 = t0\nn2 = n1.child\nn0 = component Item in n1 before n2\nreturn n1\nABI child createComponent insert template',
   ],
   [
     'leading newline of pre',

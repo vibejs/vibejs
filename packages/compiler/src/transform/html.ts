@@ -29,9 +29,10 @@ const escape = (s: string, chars: RegExp): string => s.replace(chars, (c) => ESC
 const TEXT = /[&<>\u00a0]/g;
 const ATTR = /[&"\u00a0]/g;
 
-/** The HTML of `node`: explicit end tags except on HTML void elements, `<!>` for an anchor. */
+/** The HTML of `node`: explicit end tags except on HTML void elements, `<!---->` for an anchor. */
 export function serialize(node: HNode): string {
-  if (node.kind === 'anchor') return '<!>';
+  // The full empty comment: linkedom, which renders on the server, drops the short `<!>`.
+  if (node.kind === 'anchor') return '<!---->';
   if (node.kind === 'text') return escape(node.text, TEXT);
   const attrs = node.attrs.map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${escape(v, ATTR)}"`));
   const open = `<${node.tag}${attrs.join('')}>`;

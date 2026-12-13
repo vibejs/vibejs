@@ -11,7 +11,7 @@ const version = ref(1)
 return { color, attrs, name, version }
 }
 const _t0 = _template("<section><h1> </h1></section>")
-const _t1 = _template("<main><svg></svg><p>styled</p><div></div><!></main>")
+const _t1 = _template("<main><svg></svg><p>styled</p><div></div><!----></main>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n6 = _t1()
   const _n3 = _child(_n6)

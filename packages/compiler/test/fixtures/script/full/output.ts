@@ -38,7 +38,7 @@ __ctx.expose({ pick, items: __props.items });
 return { emit, slots, query, queryModifiers, checked, get clicks() { return clicks }, set clicks(v) { clicks = v }, label, list, input, pick }
 }
 const _t0 = _template("<li> </li>")
-const _t1 = _template("<ul><!></ul>")
+const _t1 = _template("<ul><!----></ul>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n0 = _t1()
   const _n4 = _child(_n0)

@@ -14,7 +14,7 @@ const emit = __ctx.emit;
 return { count, emit }
 }
 const _t0 = _template(" ")
-const _t1 = _template("<ul><!></ul>")
+const _t1 = _template("<ul><!----></ul>")
 const _t2 = _template("<p> </p>")
 const _t3 = _template("<h1> </h1>")
 function _render($setup: any, $props: any, $ctx: any) {
