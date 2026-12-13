@@ -29,6 +29,8 @@ const MESSAGES = {
   VIBE5308: ["hydrate() received an app that is already mounted.","Call `hydrate()` with a new app from `createApp()`.","Do not call `mount()` before `hydrate()`."],
   VIBE5309: ["The state passed to renderToStringAsync() cannot be written as JSON.","Pass a JSON value: plain objects, arrays, strings, numbers, booleans, or `null`.","Omit `state` when the page has nothing to embed."],
   VIBE5310: ["The server state in the document is not valid JSON.","Embed state with `renderToStringAsync()`.","Leave the `#vibe-state` script as that render wrote it."],
+  VIBE5311: ["The template has no element that matches {container}.","Add the element to the template, such as `<div id=\"app\"></div>` in `index.html`.","Pass the selector the client mounts into as `container`."],
+  VIBE5312: ["{count} template elements match {container}, but the app mounts into one.","Use a selector that matches one element, such as an id."],
   VIBE5401: ["v-for cannot iterate over a value of type {type}, so it rendered nothing.","Pass an array, an iterable, a string, a plain object or a non-negative integer to `v-for`.","Use `v-if` to skip the list while its source is not ready, or default the source to `[]`."],
   VIBE5402: ["Two items of a v-for have the key {key}.","Key each item by a value that is unique within the list, such as its id.","Remove the duplicate items from the source before rendering it."],
   VIBE5501: ["Hot module replacement found no record for the component {id}, so the page was reloaded.","Save the file again, or reload the page, to load the component with its record.","Load the `.vibe` module through the vibe.js Vite plugin, which adds the registration to each component in development."],

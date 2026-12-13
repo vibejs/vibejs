@@ -28,7 +28,7 @@ Package rules:
 |---|---|
 | 0001–0999 | errors, repo scripts |
 | 1000–4899 | compiler: 10xx SFC, 11xx HTML, 12xx expression, 20–29xx template, 30–33xx script, 40xx style |
-| 4900–4999 | compiler/vite: 4901 SSR consumer, 4902 version lock |
+| 4900–4999 | compiler/vite: 4901 SSR consumer (retired), 4902 version lock |
 | 5000–5899 | ui runtime: 50 reactivity, 51 scheduler, 52 components, 53 app, 54 DOM, 55 HMR |
 | 5900–5999 | ui/tooling type contract (defined together with language-tools) |
 | 6000–6999 | language-tools (60xx mapper/codegen), VS Code extension (61xx) |

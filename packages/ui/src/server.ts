@@ -24,8 +24,10 @@ const DOM_GLOBALS = [
 ] as const;
 
 interface Session {
-  /** The element `mount()` fills. Its children are the document body. */
+  /** The element `mount()` fills when there is no template. Its children are the document body. */
   root: Element;
+  /** The document a template was parsed into; the installed document when there is no template. */
+  doc: Document;
   /** Drops the temporary document or the detached host. */
   close(): void;
 }
@@ -55,11 +57,14 @@ function serialize(root: Element): string {
 }
 
 /** Renders into the document that is already installed, without leaving nodes behind. */
-function openHere(): Session {
-  const root = document.createElement('div');
+function openHere(template: string | undefined): Session {
+  const doc =
+    template === undefined ? document : new DOMParser().parseFromString(template, 'text/html');
+  const root = template === undefined ? document.createElement('div') : doc.body;
   const head = document.head.innerHTML;
   return {
     root,
+    doc,
     close() {
       root.remove();
       document.head.innerHTML = head;
@@ -68,8 +73,8 @@ function openHere(): Session {
 }
 
 /** Installs a document for a process that has none, and removes it afterwards. */
-function openLinkedom(): Session {
-  const window = parseHTML(SHELL);
+function openLinkedom(html: string): Session {
+  const window = parseHTML(html);
   const previous = new Map<string, PropertyDescriptor | undefined>();
   for (const key of DOM_GLOBALS) {
     previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
@@ -83,6 +88,7 @@ function openLinkedom(): Session {
   }
   return {
     root: window.document.body,
+    doc: window.document,
     close() {
       for (const key of DOM_GLOBALS) {
         const descriptor = previous.get(key);
@@ -100,7 +106,41 @@ export interface ServerRenderOptions {
    * Pass the object from `@usevibejs/query`'s `dehydrate()`. A value JSON cannot write is VIBE5309.
    */
   state?: unknown;
+  /**
+   * The app's own HTML document, such as the built `index.html`. The app mounts into its
+   * `container`, `useHead()` records and the state go into its head, and the whole document is
+   * returned, so its charset, `lang`, styles and module script stay. Without it, the app fills the
+   * body of an empty document.
+   */
+  template?: string;
+  /**
+   * The selector of the one template element the app mounts into, as `hydrate()` later does in the
+   * browser. Default `'#app'`. Used only with `template`. No match is VIBE5311, more than one VIBE5312.
+   */
+  container?: string;
 }
+
+/** What `entry-server.ts` receives for one request. */
+export interface RenderContext {
+  /** The path and search of the request. */
+  readonly url: string;
+  /** The incoming request. */
+  readonly request: Request;
+  /** Calls the app's own server in process: pass it to the API client. */
+  readonly fetch: typeof fetch;
+  /** The app's HTML document, for `ServerRenderOptions.template`. */
+  readonly template: string;
+}
+
+/** What `entry-server.ts` returns for one request. */
+export interface RenderResult {
+  readonly html: string;
+  readonly status?: number;
+  readonly headers?: HeadersInit;
+}
+
+/** The `render` export of `entry-server.ts`. */
+export type Render = (ctx: RenderContext) => Promise<RenderResult>;
 
 /** JSON for the head script, with `<` escaped so the value cannot close the script element. */
 function stateJson(state: unknown): string {
@@ -121,13 +161,45 @@ function withState(html: string, state: unknown): string {
   return html.replace('<head>', `<head>${tag}`);
 }
 
+/** The one element of `doc` that `selector` matches. */
+function containerOf(doc: Document, selector: string): Element {
+  const found = doc.querySelectorAll(selector);
+  if (found.length === 0) throw vibeError('VIBE5311', { container: selector });
+  if (found.length > 1) throw vibeError('VIBE5312', { container: selector, count: found.length });
+  return found[0];
+}
+
+/** The template document with the head records and the state script in its head. */
+function documentHtml(doc: Document, state: unknown): string {
+  // A page that already has a document wrote the records into that document's head.
+  for (const node of document.head.querySelectorAll(`[${HEAD_ATTR}]`))
+    if (node.ownerDocument !== doc) doc.head.append(doc.importNode(node, true));
+  if (state !== undefined) {
+    const script = doc.createElement('script');
+    script.setAttribute('type', 'application/json');
+    script.setAttribute('id', SERVER_STATE_ID);
+    script.textContent = stateJson(state);
+    // Before the module script, so the state is in the DOM when the client entry runs.
+    doc.head.insertBefore(script, doc.head.querySelector('script'));
+  }
+  return `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
+}
+
 /** Mounts `app` and returns the document. The caller has already waited for the router. */
-function renderDocument(app: App, state?: unknown): string {
+function renderDocument(app: App, options: ServerRenderOptions = {}): string {
   if (isAppMounted(app)) throw vibeError('VIBE5306');
-  const session = typeof document === 'undefined' ? openLinkedom() : openHere();
+  const { template, state } = options;
+  const session =
+    typeof document === 'undefined' ? openLinkedom(template ?? SHELL) : openHere(template);
   try {
-    app.mount(session.root);
-    const html = withState(serialize(session.root), state);
+    if (template === undefined) {
+      app.mount(session.root);
+      const html = withState(serialize(session.root), state);
+      app.unmount();
+      return html;
+    }
+    app.mount(containerOf(session.doc, options.container ?? '#app'));
+    const html = documentHtml(session.doc, state);
     app.unmount();
     return html;
   } finally {
@@ -148,7 +220,8 @@ export function renderToString(app: App): string {
 /**
  * Mounts `app` after its router finishes the first navigation, then returns one HTML document.
  * An app with no router renders the same tree as `renderToString()`. `options.state` is embedded
- * as JSON for `readServerState()`. There is no streamed HTML. The app cannot be mounted again
+ * as JSON for `readServerState()`, and `options.template` renders into the app's own document.
+ * There is no streamed HTML. The app cannot be mounted again
  * (VIBE5306).
  */
 export async function renderToStringAsync(
@@ -157,5 +230,5 @@ export async function renderToStringAsync(
 ): Promise<string> {
   if (isAppMounted(app)) throw vibeError('VIBE5306');
   await waitForInstalledRouter(app);
-  return renderDocument(app, options?.state);
+  return renderDocument(app, options);
 }

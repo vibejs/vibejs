@@ -7,10 +7,13 @@ type Listener = Parameters<RouterHistory['listen']>[0];
 const normalizeBase = (base: string): string =>
   ('/' + base).replace(/^\/+/, '/').replace(/\/+$/, '');
 
-/** A history kept in memory: for tests and for environments without a URL bar. */
-export function createMemoryHistory(base = ''): RouterHistory {
+/**
+ * A history kept in memory: for tests and for environments without a URL bar. `initial` is the
+ * first location, without the base: a server render passes the request's path and search.
+ */
+export function createMemoryHistory(base = '', initial = '/'): RouterHistory {
   const listeners = new Set<Listener>();
-  let entries = ['/'];
+  let entries = [initial];
   let index = 0;
   base = normalizeBase(base);
   return {

@@ -110,6 +110,19 @@ describe('hydrate', () => {
     expect(host.textContent).toBe('home');
   });
 
+  test('hydrateAsync takes the selector of the template container the server filled', async () => {
+    const html = await renderToStringAsync(homeApp(), {
+      template: '<html><head></head><body><div id="app"></div></body></html>',
+    });
+    const host = new DOMParser().parseFromString(html, 'text/html').querySelector('#app')!;
+    document.body.append(document.importNode(host, true));
+    const node = document.querySelector('#app p');
+    await hydrateAsync(homeApp(), '#app');
+    expect(document.querySelector('#app p')).toBe(node);
+    expect(thrownCode(() => hydrate(homeApp(), '#none'))).toBe('VIBE5303');
+    document.querySelector('#app')!.remove();
+  });
+
   test('hydrateAsync throws VIBE5307 and keeps the server text', async () => {
     const router = createRouter({
       history: createMemoryHistory(),

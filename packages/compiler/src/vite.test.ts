@@ -238,16 +238,18 @@ describe('vibe() style modules', () => {
 });
 
 describe('vibe() environments', () => {
-  it('rejects .vibe modules in a server environment with VIBE4901', async () => {
+  it('compiles .vibe modules for a server environment with the client render and no hot updates', async () => {
     const ssr = server.environments.ssr;
-    for (const url of ['/src/App.vibe', `/src/App.vibe${style(0)}`]) {
-      await expect(ssr.transformRequest(url)).rejects.toMatchObject({
-        code: 'VIBE4901',
-        plugin: 'vibejs',
-        loc: { file: `${fixture}/src/App.vibe`, line: 1, column: 1 },
-        diagnostics: [{ code: 'VIBE4901', file: 'src/App.vibe' }],
-      });
-    }
+    const client = (await server.environments.client.transformRequest('/src/App.vibe'))!.code;
+    const { code } = (await ssr.transformRequest('/src/App.vibe'))!;
+    expect(code).toContain('__file: "src/App.vibe"');
+    expect(code).not.toContain('import.meta.hot');
+    expect(client).toContain('import.meta.hot');
+    // The scoped id is the same, so the server markup carries the attributes the client expects.
+    const scope = `__scopeId: "data-vb-${devId('src/App.vibe')}"`;
+    expect(client).toContain(scope);
+    expect(code).toContain(scope);
+    expect((await ssr.transformRequest(`/src/App.vibe${style(0)}`))!.code).toBeDefined();
     expect((await ssr.transformRequest('/src/main.ts'))!.code).toContain('createApp');
   });
 
