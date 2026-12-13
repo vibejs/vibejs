@@ -12,7 +12,9 @@ import type { OnModuleInit } from '../module/lifecycle.ts';
 import { inspect, VibeFactory } from './app.ts';
 import {
   errnoCode,
+  inProcessFetch,
   isMissingPath,
+  isPageRequest,
   isStaticPath,
   mediaType,
   openStatic,
@@ -243,5 +245,141 @@ describe('serveStatic', () => {
     expect(lines.find((line) => line.code === 'VIBE9408')?.msg).toContain(
       'escapes the static root',
     );
+  });
+});
+
+/** A UI root with `index.html` and an asset, and a server entry outside it with `source`. */
+async function renderApp(source: string) {
+  const dir = await temp();
+  const root = join(dir, 'dist');
+  await mkdir(root);
+  await writeFile(join(root, 'index.html'), '<div id="app"></div>');
+  await writeFile(join(root, 'app.js'), 'asset');
+  const entry = join(dir, 'entry-server.mjs');
+  await writeFile(entry, source);
+  const { lines, logger } = captureLog('debug');
+  const app = await VibeFactory.create(AppModule, {
+    logger,
+    basePath: '/api',
+    static: { root, spa: true, render: { entry } },
+  });
+  return { app, lines, dir };
+}
+
+const page = { headers: { accept: 'text/html,application/xhtml+xml' } };
+
+/** The VIBE code a promise rejects with, or the error itself when it has none. */
+const code = async (promise: Promise<unknown>) =>
+  promise.then(
+    () => undefined,
+    (error: unknown) => (isVibeError(error) ? error.code : error),
+  );
+
+describe('render', () => {
+  it('renders page requests with the entry and keeps assets and the API as they are', async () => {
+    const { app } = await renderApp(`
+      export async function render({ url, template, fetch, request }) {
+        const health = await (await fetch('/api/health')).json();
+        return {
+          html: [template, url, health.status, request.method].join('|'),
+          status: 201,
+          headers: { 'x-rendered': '1' },
+        };
+      }`);
+    const res = await app.request('/todos/1?x=1', page);
+    expect(res.status).toBe(201);
+    expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(res.headers.get('x-rendered')).toBe('1');
+    expect(await res.text()).toBe('<div id="app"></div>|/todos/1?x=1|ok|GET');
+    expect((await app.request('/index.html', page)).status).toBe(201);
+    expect(await (await app.request('/app.js', page)).text()).toBe('asset');
+    expect(await (await app.request('/')).text()).toBe('<div id="app"></div>');
+    expect(await (await app.request('/api/health', page)).json()).toEqual({ status: 'ok' });
+    await app.close();
+  });
+
+  it('answers the template and logs VIBE9412 when the render throws or returns no html', async () => {
+    const { app, lines } = await renderApp(`
+      export async function render({ url, fetch }) {
+        if (url === '/empty') return { headers: { 'content-type': 'text/plain' } };
+        if (url === '/away') await fetch('https://elsewhere.test/');
+        throw new Error('boom');
+      }`);
+    for (const path of ['/boom', '/empty', '/away']) {
+      const res = await app.request(path, page);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(await res.text()).toBe('<div id="app"></div>');
+    }
+    const failures = lines.filter((line) => line.code === 'VIBE9412');
+    expect(failures.map((line) => String(line.msg).split('\n')[0])).toEqual(
+      ['/boom', '/empty', '/away'].map(
+        (path) =>
+          `[VIBE9412] Rendering ${path} on the server failed, so the page was sent without server HTML.`,
+      ),
+    );
+    await app.close();
+  });
+
+  it('keeps a content type the render sets', async () => {
+    const { app } = await renderApp(`
+      export const render = async () => ({ html: 'x', headers: { 'content-type': 'text/html' } });`);
+    expect((await app.request('/', page)).headers.get('content-type')).toBe('text/html');
+    await app.close();
+  });
+
+  it('throws VIBE9409, VIBE9410 and VIBE9411 for an entry or template it cannot use', async () => {
+    const dir = await temp();
+    await writeFile(join(dir, 'index.html'), 'x');
+    await writeFile(join(dir, 'none.mjs'), 'export const other = 1;');
+    await writeFile(join(dir, 'ok.mjs'), 'export const render = async () => ({ html: "" });');
+    await writeFile(join(dir, 'broken.mjs'), 'export const = ;');
+    await mkdir(join(dir, 'folder.html'));
+    const open = (entry: string, template?: string) =>
+      openStatic({ root: dir, render: { entry: join(dir, entry), ...(template && { template }) } });
+    expect(await code(open('missing.mjs'))).toBe('VIBE9409');
+    expect(await code(open('none.mjs'))).toBe('VIBE9410');
+    expect(await code(open('ok.mjs', join(dir, 'missing.html')))).toBe('VIBE9411');
+    // A module that does not load for another reason is rethrown as it is.
+    expect(await code(open('broken.mjs'))).toBeInstanceOf(Error);
+    expect(await code(open('ok.mjs', join(dir, 'folder.html')))).toMatchObject({ code: 'EISDIR' });
+    const opened = await open('ok.mjs');
+    expect(opened.render?.template).toBe('x');
+  });
+
+  it('detects page requests by Accept and extension', () => {
+    const html = new Request('http://localhost/', page);
+    expect(isPageRequest(html, '/')).toBe(true);
+    expect(isPageRequest(html, '/a/b')).toBe(true);
+    expect(isPageRequest(html, '/a/B.HTML')).toBe(true);
+    expect(isPageRequest(html, '/a/app.js')).toBe(false);
+    expect(isPageRequest(new Request('http://localhost/'), '/')).toBe(false);
+  });
+
+  it('fetches in process with the page credentials and refuses another origin with VIBE9413', async () => {
+    const seen: Request[] = [];
+    const handle = async (req: Request) => {
+      seen.push(req);
+      return new Response(await req.text());
+    };
+    const pageReq = new Request('https://app.test/page', {
+      headers: { cookie: 'sid=1', authorization: 'Bearer page' },
+    });
+    const call = inProcessFetch(pageReq, handle);
+    await call('/api/a');
+    await call(new URL('https://app.test/api/b'), { headers: { authorization: 'Bearer own' } });
+    const body = await call(new Request('https://app.test/api/c', { method: 'POST', body: 'hi' }));
+    expect(await body.text()).toBe('hi');
+    expect(
+      seen.map((req) => [req.url, req.headers.get('cookie'), req.headers.get('authorization')]),
+    ).toEqual([
+      ['https://app.test/api/a', 'sid=1', 'Bearer page'],
+      ['https://app.test/api/b', 'sid=1', 'Bearer own'],
+      ['https://app.test/api/c', 'sid=1', 'Bearer page'],
+    ]);
+    await expect(call('https://evil.test/')).rejects.toMatchObject({ code: 'VIBE9413' });
+    const bare = inProcessFetch(new Request('https://app.test/'), handle);
+    await bare('/api/d');
+    expect(seen.at(-1)?.headers.has('cookie')).toBe(false);
   });
 });

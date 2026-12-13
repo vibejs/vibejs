@@ -53,6 +53,32 @@ it('builds the UI into ui/dist and the server into server/dist/main.js', async (
   );
 });
 
+it('builds the UI server entry into ui/dist-server when ui/src/entry-server.ts exists', async () => {
+  const root = app((at) =>
+    writeFileSync(
+      join(at, 'ui/src/entry-server.ts'),
+      'export const render = async () => ({ html: "<p>ssr</p>" });\n',
+    ),
+  );
+  const r = await run(root);
+  expect(r).toMatchObject({
+    ok: true,
+    uiServer: { entry: 'ui/dist-server/entry-server.js', ms: expect.any(Number) },
+  });
+  expect(JSON.stringify(Object.keys(r))).toMatchInlineSnapshot(
+    `"["ok","command","version","ui","uiServer","server"]"`,
+  );
+  expect(existsSync(join(root, 'ui/dist-server/entry-server.js'))).toBe(true);
+  expect(existsSync(join(root, 'ui/dist/entry-server.js'))).toBe(false);
+  expect(build.human(r)).toMatch(
+    /^Built ui\/dist in \d+ ms, ui\/dist-server in \d+ ms, and server\/dist\/main\.js in \d+ ms\.$/,
+  );
+
+  writeFileSync(join(root, 'ui/src/entry-server.ts'), 'export const = ;\n');
+  const failed = await run(root);
+  expect(failed.error!.message).toMatch(/^Building the ui-server failed: /);
+});
+
 it('prints Vite info output in human mode', async () => {
   expect((await run(app(), false)).ok).toBe(true);
 });

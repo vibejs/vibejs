@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { InlineConfig, Rollup } from 'vite';
@@ -8,6 +9,8 @@ import { fullstackRoot } from '../project.ts';
 
 export interface BuildResult extends JsonEnvelope {
   ui?: { outDir: 'ui/dist'; ms: number };
+  /** Present when `ui/src/entry-server.ts` exists: the UI's server entry, outside `ui/dist`. */
+  uiServer?: { entry: 'ui/dist-server/entry-server.js'; ms: number };
   server?: { entry: 'server/dist/main.js'; ms: number };
 }
 
@@ -26,7 +29,8 @@ export function buildReason(root: string, error: unknown): string {
 
 export const build: CommandDef<BuildResult> = {
   name: 'build',
-  summary: 'Build the UI into ui/dist and the server into server/dist/main.js.',
+  summary:
+    'Build the UI into ui/dist (and ui/dist-server when ui/src/entry-server.ts exists) and the server into server/dist/main.js.',
   usage: 'vibejs build',
   examples: ['vibejs build'],
   options: {},
@@ -37,8 +41,26 @@ export const build: CommandDef<BuildResult> = {
     if (typeof root !== 'string') return { ...base, ok: false, error: envelopeError(root) };
     // Vite prints info lines on stdout, which carries only the JSON object for agents.
     const logLevel = values.json === true || ctx.agent.active ? 'warn' : 'info';
-    const parts: ['ui' | 'server', InlineConfig][] = [
+    const parts: ['ui' | 'ui-server' | 'server', InlineConfig][] = [
       ['ui', { root: `${root}/ui`, logLevel }],
+      // The server bundle stays outside ui/dist, so the static server never serves it.
+      ...(existsSync(`${root}/ui/src/entry-server.ts`)
+        ? [
+            [
+              'ui-server',
+              {
+                root: `${root}/ui`,
+                logLevel,
+                build: {
+                  ssr: 'src/entry-server.ts',
+                  outDir: 'dist-server',
+                  emptyOutDir: true,
+                  target: 'node24',
+                },
+              },
+            ] as ['ui-server', InlineConfig],
+          ]
+        : []),
       [
         'server',
         {
@@ -51,7 +73,7 @@ export const build: CommandDef<BuildResult> = {
     ];
     // Loaded here, so the other commands start without Vite.
     const { build: viteBuild } = await import('vite');
-    const ms: number[] = [];
+    const ms: Partial<Record<(typeof parts)[number][0], number>> = {};
     for (const [part, config] of parts) {
       const at = ctx.now();
       try {
@@ -60,13 +82,17 @@ export const build: CommandDef<BuildResult> = {
         const e = vibeError('VIBE8304', { part, reason: buildReason(root, error) });
         return { ...base, ok: false, next: ['vibejs build'], error: envelopeError(e) };
       }
-      ms.push(Math.round(ctx.now() - at));
+      ms[part] = Math.round(ctx.now() - at);
     }
     return {
       ...base,
-      ui: { outDir: 'ui/dist', ms: ms[0] },
-      server: { entry: 'server/dist/main.js', ms: ms[1] },
+      ui: { outDir: 'ui/dist', ms: ms.ui! },
+      ...(ms['ui-server'] !== undefined && {
+        uiServer: { entry: 'ui/dist-server/entry-server.js' as const, ms: ms['ui-server'] },
+      }),
+      server: { entry: 'server/dist/main.js', ms: ms.server! },
     };
   },
-  human: (r) => `Built ui/dist in ${r.ui!.ms} ms and server/dist/main.js in ${r.server!.ms} ms.`,
+  human: (r) =>
+    `Built ui/dist in ${r.ui!.ms} ms${r.uiServer ? `, ui/dist-server in ${r.uiServer.ms} ms,` : ''} and server/dist/main.js in ${r.server!.ms} ms.`,
 };
