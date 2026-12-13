@@ -58,7 +58,7 @@ jobs:
       # The matrix Node comes from setup-node, set up after pnpm/setup so it comes
       # first on PATH. Tests run with that node directly, because pnpm scripts use
       # the devEngines runtime pinned in the lockfile.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
       - name: Assert Node ${{ matrix.node }}
@@ -78,7 +78,7 @@ jobs:
           cache: true
       # The npm install test needs the npm of a supported Node; the runner's default npm 10
       # cannot resolve the template's `$typescript` override.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: pnpm exec playwright install --with-deps chromium
@@ -101,7 +101,7 @@ jobs:
           cache: true
       # The npm app needs the npm of a supported Node; the runner's default npm 10 cannot
       # resolve the template's `$typescript` override.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - if: matrix.args == ''
@@ -130,7 +130,7 @@ jobs:
       - run: node scripts/use-ts-next.ts
       - run: pnpm install --no-frozen-lockfile
       # As in `integration`: the npm install test needs the npm of a supported Node.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: pnpm exec playwright install --with-deps chromium
