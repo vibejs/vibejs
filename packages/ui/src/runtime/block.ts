@@ -1,6 +1,14 @@
 import { setActiveSub } from '../reactivity/core.ts';
 import { activeEffectScope, EffectScopeImpl } from '../reactivity/effectScope.ts';
 import type { EffectScope } from '../reactivity/effectScope.ts';
+import {
+  claimHydrationNode,
+  enterHydrationRange,
+  exitHydrationRange,
+  isHydrating,
+  isMarkingRanges,
+  rangeMarkers,
+} from './hydrateState.ts';
 import { callHooks, ComponentInstance } from './instance.ts';
 import { renderEffect } from './renderEffect.ts';
 import { queuePostFlushCb } from './scheduler.ts';
@@ -17,8 +25,25 @@ export type Block = Node | Fragment | ComponentInstance | Block[];
  */
 export class Fragment {
   nodes: Block = [];
-  readonly anchor: Comment = document.createComment('');
+  /** Hydration replaces it with the server's comment once the first content is claimed. */
+  anchor: Comment = document.createComment('');
   scope?: EffectScope;
+}
+
+/** While hydrating, makes the server comment after the content just claimed `frag`'s anchor. */
+export function claimFragmentAnchor(frag: Fragment): void {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- claimed by its node name
+  const anchor = claimHydrationNode('#comment') as Comment | undefined;
+  if (anchor) frag.anchor = anchor;
+}
+
+/**
+ * Hydration: the next block is inserted into `parent` before `anchor` (at the end without one),
+ * so its content is claimed from the server range there. Codegen calls it right before it
+ * creates each block it inserts; it does nothing outside hydration.
+ */
+export function enter(parent: ParentNode, anchor: Node | null = null): void {
+  if (isHydrating()) enterHydrationRange(parent, anchor);
 }
 
 /** A fragment whose content is swapped as a whole: `v-if`, `:key`, a slot or a dynamic component. */
@@ -35,15 +60,33 @@ export class SwitchFragment extends Fragment {
  * of the components it holds.
  */
 export function insert(b: Block, parent: ParentNode, anchor: Node | null = null): void {
-  if (b instanceof Node) parent.insertBefore(b, anchor);
-  else if (Array.isArray(b)) for (const item of b) insert(item, parent, anchor);
+  if (isHydrating()) {
+    insertBlock(b, parent, anchor);
+    exitHydrationRange();
+  } else if (isMarkingRanges()) {
+    // A server render marks where inserted content starts and ends, so hydration can find it.
+    const [open, close] = rangeMarkers();
+    parent.insertBefore(open, anchor);
+    insertBlock(b, parent, anchor);
+    parent.insertBefore(close, anchor);
+  } else insertBlock(b, parent, anchor);
+}
+
+/**
+ * `insert` without range markers, for the runtime's own moves. While hydrating, the nodes are
+ * already in place, so only components mount.
+ */
+export function insertBlock(b: Block, parent: ParentNode, anchor: Node | null = null): void {
+  if (b instanceof Node) {
+    if (!isHydrating()) parent.insertBefore(b, anchor);
+  } else if (Array.isArray(b)) for (const item of b) insertBlock(item, parent, anchor);
   else if (b instanceof Fragment) {
-    insert(b.nodes, parent, anchor);
-    parent.insertBefore(b.anchor, anchor);
-  } else if (b.isMounted) insert(b.block, parent, anchor);
+    insertBlock(b.nodes, parent, anchor);
+    if (!isHydrating()) parent.insertBefore(b.anchor, anchor);
+  } else if (b.isMounted) insertBlock(b.block, parent, anchor);
   else {
     callHooks(b, 'beforeMount');
-    insert(b.block, parent, anchor);
+    insertBlock(b.block, parent, anchor);
     b.isMounted = true;
     queuePostFlushCb(() => {
       if (!b.isUnmounted) callHooks(b, 'mounted');
@@ -108,6 +151,7 @@ export function createSwitch<T>(
   renderEffect(() => {
     const value = get();
     if (!first && Object.is(value, current)) return;
+    const initial = first;
     first = false;
     current = value;
     frag.scope?.stop();
@@ -120,8 +164,12 @@ export function createSwitch<T>(
           return nodes;
         })
       : [undefined, []];
+    if (initial && isHydrating()) {
+      claimFragmentAnchor(frag);
+      return;
+    }
     const parent = frag.anchor.parentNode;
-    if (parent) insert(frag.nodes, parent, frag.anchor);
+    if (parent) insertBlock(frag.nodes, parent, frag.anchor);
   });
   return frag;
 }

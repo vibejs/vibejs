@@ -6,6 +6,7 @@ import { parseHTML } from 'linkedom';
 import { vibeError } from './errors.gen.ts';
 import { isAppMounted, type App } from './runtime/app.ts';
 import { waitForInstalledRouter } from './router/router.ts';
+import { markRanges } from './runtime/hydrateState.ts';
 import { SERVER_STATE_ID } from './runtime/serverState.ts';
 
 const SHELL = '<!DOCTYPE html><html><head></head><body></body></html>';
@@ -186,6 +187,16 @@ function documentHtml(doc: Document, state: unknown): string {
 }
 
 /** Mounts `app` and returns the document. The caller has already waited for the router. */
+/** Mounts `app` with range markers around inserted content, which `hydrate()` reads. */
+function mountMarked(app: App, container: Element): void {
+  markRanges(true);
+  try {
+    app.mount(container);
+  } finally {
+    markRanges(false);
+  }
+}
+
 function renderDocument(app: App, options: ServerRenderOptions = {}): string {
   if (isAppMounted(app)) throw vibeError('VIBE5306');
   const { template, state } = options;
@@ -193,12 +204,12 @@ function renderDocument(app: App, options: ServerRenderOptions = {}): string {
     typeof document === 'undefined' ? openLinkedom(template ?? SHELL) : openHere(template);
   try {
     if (template === undefined) {
-      app.mount(session.root);
+      mountMarked(app, session.root);
       const html = withState(serialize(session.root), state);
       app.unmount();
       return html;
     }
-    app.mount(containerOf(session.doc, options.container ?? '#app'));
+    mountMarked(app, containerOf(session.doc, options.container ?? '#app'));
     const html = documentHtml(session.doc, state);
     app.unmount();
     return html;

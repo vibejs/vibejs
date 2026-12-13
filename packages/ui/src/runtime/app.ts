@@ -6,7 +6,7 @@ import { EffectScopeImpl } from '../reactivity/effectScope.ts';
 import { proxyRefs } from '../reactivity/ref.ts';
 import { isFunction } from '../shared.ts';
 import { warn } from '../warn.ts';
-import { insert, removeNodes } from './block.ts';
+import { insertBlock, removeNodes } from './block.ts';
 import { createRootComponent } from './component.ts';
 import { isHydrating } from './hydrateState.ts';
 import type { InjectionKey } from './inject.ts';
@@ -144,7 +144,7 @@ export function createApp(root: Component, rootProps: Record<string, unknown> | 
       const render = (): ComponentInstance => {
         rootScope = scope.run(() => new EffectScopeImpl())!;
         const created = rootScope.run(() => createRootComponent(root, props, context))!;
-        insert(created, el);
+        insertBlock(created, el);
         flushPostFlushCbs();
         return created;
       };

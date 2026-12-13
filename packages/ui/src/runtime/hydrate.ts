@@ -2,7 +2,12 @@
 import { vibeError } from '../errors.gen.ts';
 import { waitForInstalledRouter } from '../router/router.ts';
 import { isAppMounted, query, type App } from './app.ts';
-import { hydrationFailed, startHydration, stopHydration } from './hydrateState.ts';
+import {
+  hydrationComplete,
+  hydrationFailed,
+  startHydration,
+  stopHydration,
+} from './hydrateState.ts';
 
 /**
  * Mounts `app` onto the nodes already in `container`. The server nodes stay when the client
@@ -17,7 +22,7 @@ export function hydrate(app: App, target: Element | string): Record<string, unkn
   startHydration(container);
   try {
     const exposed = app.mount(container);
-    if (hydrationFailed()) {
+    if (hydrationFailed() || !hydrationComplete()) {
       app.unmount();
       container.innerHTML = html;
       throw vibeError('VIBE5307');

@@ -1,4 +1,4 @@
-import { applyTextModel as _applyTextModel, child as _child, createComponent as _createComponent, createFor as _createFor, createIf as _createIf, insert as _insert, next as _next, nthChild as _nthChild, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from '@usevibejs/ui/internal'
+import { applyTextModel as _applyTextModel, child as _child, createComponent as _createComponent, createFor as _createFor, createIf as _createIf, enter as _enter, insert as _insert, next as _next, nthChild as _nthChild, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from '@usevibejs/ui/internal'
 import { ref, computed } from '@usevibejs/ui'
 import TodoItem from './TodoItem.vibe'
 import type { Todo } from './types'
@@ -25,9 +25,11 @@ function _render($setup: any, $props: any, $ctx: any) {
   const _n9 = _next(_n7)
   _renderEffect(() => _setText(_n6, _toDisplayString($props.title) + " (" + _toDisplayString($setup.visible.length) + ")"), "template/todo-list/input.vibe:12:9")
   _applyTextModel(_n7, () => $setup.filter, ($event) => { $setup.filter = $event }, { trim: true })
+  _enter(_n8, _n9)
   const _n4 = _createIf(() => $setup.visible.length, () => {
     const _n2 = _t0()
     const _n3 = _child(_n2)
+    _enter(_n2, _n3)
     const _n1 = _createFor(() => $setup.visible, (_for0) => {
       const _n0 = _createComponent(TodoItem, {
         todo: () => { const todo = _for0.value; return todo },

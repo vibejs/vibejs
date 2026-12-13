@@ -6,6 +6,7 @@ import {
   createComponent,
   createFor,
   createIf,
+  enter,
   insert,
   next,
   renderEffect,
@@ -54,12 +55,14 @@ export const List: ComponentDef = {
       (v) => ($setup.filter = v as string),
       { trim: true },
     );
+    enter(n0, a0);
     insert(
       createIf(
         () => !$setup.shown.length,
         () => t1(),
         () => {
           const n3 = t2() as Element;
+          enter(n3);
           insert(
             createFor<Entry>(
               () => $setup.shown,

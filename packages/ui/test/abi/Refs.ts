@@ -5,6 +5,7 @@ import {
   createComponent,
   createFor,
   createIf,
+  enter,
   insert,
   next,
   renderEffect,
@@ -49,6 +50,7 @@ export const Refs: ComponentDef = {
     const a1 = next(a0);
     const n1 = next(a1) as Element;
     const n2 = next(n1) as Element;
+    enter(n0, a0);
     insert(
       createIf(
         () => $setup.show,
@@ -61,9 +63,11 @@ export const Refs: ComponentDef = {
       n0,
       a0,
     );
+    enter(n0, a1);
     const c0 = createComponent(Counter);
     setRef(c0, 'counter');
     insert(c0, n0, a1);
+    enter(n1);
     insert(
       createFor(
         () => $setup.items,

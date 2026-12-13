@@ -132,9 +132,20 @@ export function generate(
     const inner = `${ind}  `;
     const refs = b.returns.map((r) => `_n${r}`);
     const ret = refs.length === 1 ? refs[0] : `[${refs.join(', ')}]`;
+    // A split-off subtree is created by its `tpl` op and inserted later by an `insert` op.
+    const split = new Map(
+      b.ops.flatMap((op) => (op.op === 'insert' ? [[op.id, op] as const] : [])),
+    );
+    // Hydration claims an inserted block's content from where it goes, so codegen names that
+    // place right before it creates the block.
+    const enter = (op: Op): Code => {
+      const at = op.op === 'tpl' ? split.get(op.id) : op.op === 'block' ? op : undefined;
+      if (at?.parent == null) return [];
+      return [`_enter(_n${at.parent}, _n${at.anchor})`, `\n${inner}`];
+    };
     return [
       '{',
-      ...b.ops.flatMap((op) => [`\n${inner}`, ...emit(op, inner)]),
+      ...b.ops.flatMap((op) => [`\n${inner}`, ...enter(op), ...emit(op, inner)]),
       `\n${inner}return ${ret}\n${ind}}`,
     ];
   }

@@ -12,6 +12,7 @@ import {
 import {
   child,
   createComponent,
+  enter,
   insert,
   next,
   on,
@@ -55,6 +56,7 @@ export const Lifecycle: ComponentDef = {
     const a0 = next(n1);
     on(n1, 'click', () => $setup.count++);
     renderEffect(() => setText(x1, toDisplayString($setup.count)));
+    enter(n0, a0);
     insert(createComponent(Leaf, { log: () => $props.log, count: () => $setup.count }), n0, a0);
     return n0;
   },

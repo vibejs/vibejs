@@ -6,7 +6,7 @@ import type { Block } from './runtime/block.ts';
 
 export type { Slot } from './component.ts';
 export type { Block, Fragment } from './runtime/block.ts';
-export { createIf, createKeyed, insert } from './runtime/block.ts';
+export { createIf, createKeyed, enter, insert } from './runtime/block.ts';
 export { createComponent, createDynamicComponent } from './runtime/component.ts';
 export {
   child,

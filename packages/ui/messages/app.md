@@ -60,12 +60,14 @@ A plugin is a function or an object with an `install` function, and `app.use()` 
 
 > The HTML already in the container does not match what the client rendered.
 
-`hydrate()` reuses the nodes a server render put in the container. When a tag or a text is different, the client does not rebuild the tree. The container is left as it was, and this error is thrown in every build.
+`hydrate()` reuses the nodes a server render put in the container. When a tag or a text is different, or a node is missing or left over, the client does not rebuild the tree. The container is left as it was, and this error is thrown in every build.
 
 ### Fix
 
 - Render the same app with `renderToString()` and hydrate that HTML.
 - Pass the element that contains the server markup, not an empty element.
+- Keep the `<!--[-->` and `<!--]-->` comments of the server HTML; they mark where each block's nodes are.
+- Recompile components with this version: compiled output from before nested hydration cannot hydrate.
 
 ## VIBE5308: Hydrate of a mounted app
 

@@ -22,6 +22,7 @@ test('exports exactly the ABI v1 helpers of C3 and hmr', () => {
       'on',
       'withModifiers',
       'withKeys',
+      'enter',
       'insert',
       'createIf',
       'createKeyed',

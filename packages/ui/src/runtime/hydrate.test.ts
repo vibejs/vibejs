@@ -1,16 +1,27 @@
 import { isVibeError } from '@usevibejs/errors';
 import { describe, expect, test } from 'vitest';
+import { Card } from '../../test/abi/Card.ts';
+import { List } from '../../test/abi/List.ts';
+import { Provide } from '../../test/abi/Provide.ts';
 import { thrownCode } from '../../test/codes.ts';
 import type { ComponentDef } from '../internal.ts';
 import { ref } from '../reactivity/ref.ts';
-import { createApp } from './app.ts';
-import { setText, template, txt } from './dom.ts';
-import { renderToStringAsync } from '../server.ts';
+import { createApp, type App } from './app.ts';
+import { enter, insert } from './block.ts';
+import { createComponent } from './component.ts';
+import { child, nthChild, setText, template, txt } from './dom.ts';
+import { renderToString, renderToStringAsync } from '../server.ts';
 import { hydrate, hydrateAsync } from './hydrate.ts';
-import { RouterView } from '../router/components.ts';
+import { RouterLink, RouterView } from '../router/components.ts';
 import { createMemoryHistory } from '../router/history.ts';
 import { createRouter } from '../router/router.ts';
-import { claimHydrationNode, hydrationFailed, stopHydration } from './hydrateState.ts';
+import {
+  claimHydrationNode,
+  enterHydrationRange,
+  hydrationFailed,
+  startHydration,
+  stopHydration,
+} from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
 import { nextTick } from './scheduler.ts';
 
@@ -161,5 +172,177 @@ describe('hydrate', () => {
     expect(hydrationFailed()).toBe(true);
     stopHydration();
     expect(hydrationFailed()).toBe(false);
+  });
+});
+
+/** The body of a server-rendered document. */
+const bodyOf = (html: string): string =>
+  html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
+
+/** A host filled with what the server renders for `make()`. */
+function serverHost(make: () => App): HTMLDivElement {
+  const host = document.createElement('div');
+  host.innerHTML = bodyOf(renderToString(make()));
+  return host;
+}
+
+/** Every node under `host`, in document order. */
+const nodesOf = (host: Node): Node[] => {
+  const nodes: Node[] = [];
+  const walker = document.createTreeWalker(host);
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+};
+
+const entries = [
+  { id: 1, label: 'one', done: false },
+  { id: 2, label: 'two', done: true },
+];
+
+const listApp = (): App => createApp(List, { title: 'Todo', items: entries });
+
+describe('hydrate nested blocks', () => {
+  test('marks where inserted content starts and ends in the server HTML', () => {
+    const host = serverHost(() => createApp(List, { title: 'Todo', items: entries }));
+    expect(host.querySelector('section')!.innerHTML).toMatch(
+      /^<h2>Todo<\/h2><input><!--\[--><ul><!--\[--><li/,
+    );
+  });
+
+  test('keeps every server node of a v-if, a v-for and child components', async () => {
+    const host = serverHost(() => createApp(List, { title: 'Todo', items: entries }));
+    const before = nodesOf(host);
+    hydrate(createApp(List, { title: 'Todo', items: entries }), host);
+    expect(nodesOf(host)).toEqual(before);
+    expect(nodesOf(host).every((node, i) => node === before[i])).toBe(true);
+    const input = host.querySelector('input')!;
+    input.value = 'none';
+    input.dispatchEvent(new Event('input'));
+    await nextTick();
+    expect(host.querySelector('ul')).toBeNull();
+    expect(host.textContent).toContain('Nothing');
+    input.value = 'tw';
+    input.dispatchEvent(new Event('input'));
+    await nextTick();
+    expect([...host.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['1. two']);
+  });
+
+  test('keeps the server nodes of slots, their fallback text and sibling components', () => {
+    const card = serverHost(() => createApp(Card));
+    const text = card.querySelector('header')!.firstChild!.nextSibling;
+    hydrate(createApp(Card), card);
+    expect(card.querySelector('header')!.firstChild!.nextSibling).toBe(text);
+    const provide = serverHost(() => createApp(Provide));
+    const before = nodesOf(provide);
+    hydrate(createApp(Provide), provide);
+    expect(nodesOf(provide).every((node, i) => node === before[i])).toBe(true);
+  });
+
+  test('keeps the link of a routed page and follows it', async () => {
+    const nav = template('<nav><!----></nav>');
+    const label = template('<span>B</span>');
+    const page: ComponentDef = {
+      render: () => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the template root is an element
+        const n0 = nav() as Element;
+        const a0 = child(n0);
+        enter(n0, a0);
+        insert(createComponent(RouterLink, { to: () => '/b' }, { default: () => label() }), n0, a0);
+        return n0;
+      },
+    };
+    const make = () =>
+      createApp(RouterView).use(
+        createRouter({
+          history: createMemoryHistory(),
+          routes: [
+            { path: '/', component: page },
+            { path: '/b', component: paragraph(() => 'b') },
+          ],
+        }),
+      );
+    const host = document.createElement('div');
+    host.innerHTML = bodyOf(await renderToStringAsync(make()));
+    const link = host.querySelector('a');
+    await hydrateAsync(make(), host);
+    expect(host.querySelector('a')).toBe(link);
+    link!.click();
+    await new Promise((done) => setTimeout(done));
+    expect(host.textContent).toBe('b');
+  });
+
+  test('creates the text node the server wrote nothing for', () => {
+    const word = template(' ');
+    const para = template('<p> </p>');
+    const def: ComponentDef = {
+      render: () => {
+        const n0 = word();
+        const n1 = para();
+        const x1 = txt(n1);
+        renderEffect(() => setText(n0, ''));
+        renderEffect(() => setText(x1, ''));
+        return [n0, n1];
+      },
+    };
+    const host = serverHost(() => createApp(def));
+    expect(host.innerHTML).toBe('<p></p>');
+    hydrate(createApp(def), host);
+    expect(host.innerHTML).toBe('<p></p>');
+    expect(host.firstChild).toBeInstanceOf(Text);
+    expect(host.querySelector('p')!.firstChild).toBeInstanceOf(Text);
+  });
+
+  test('claims the comment of a component that failed on the server too', () => {
+    const failing: ComponentDef = {
+      render: () => {
+        throw new Error('boom');
+      },
+    };
+    const make = () => {
+      const app = createApp(failing);
+      app.config.errorHandler = () => {};
+      return app;
+    };
+    const host = serverHost(make);
+    const comment = host.firstChild;
+    hydrate(make(), host);
+    expect(host.firstChild).toBe(comment);
+    host.innerHTML = '<p>other</p>';
+    expect(thrownCode(() => hydrate(make(), host))).toBe('VIBE5307');
+  });
+
+  test('throws VIBE5307 when the server range of a block is missing or has more nodes', () => {
+    const make = listApp;
+    const html = serverHost(make).innerHTML;
+    const host = document.createElement('div');
+    host.innerHTML = html.replaceAll('<!--[-->', '').replaceAll('<!--]-->', '');
+    expect(thrownCode(() => hydrate(make(), host))).toBe('VIBE5307');
+    host.innerHTML = html.replace('<!--]--><!----></section>', '<i></i><!--]--><!----></section>');
+    expect(thrownCode(() => hydrate(make(), host))).toBe('VIBE5307');
+    host.innerHTML = `${html}<p>extra</p>`;
+    expect(thrownCode(() => hydrate(make(), host))).toBe('VIBE5307');
+  });
+});
+
+describe('hydration ranges', () => {
+  test('the walkers step over nested and unterminated ranges', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<p><!--[--><!--[--><i></i><!--]--><!--]--><b></b><!--[--><u></u></p>';
+    const p = host.firstChild!;
+    startHydration(host);
+    expect(child(p).nodeName).toBe('B');
+    expect(nthChild(p, 0).nodeName).toBe('B');
+    expect(nthChild(p, 1)).toBeNull();
+    stopHydration();
+  });
+
+  test('a block claims the outer range around a nested one', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<!--[--><!--[--><i></i><!--]--><!--]--><!---->';
+    startHydration(host);
+    enterHydrationRange(host, host.lastChild);
+    expect(claimHydrationNode('#comment')).toBe(host.childNodes[1]);
+    expect(hydrationFailed()).toBe(false);
+    stopHydration();
   });
 });

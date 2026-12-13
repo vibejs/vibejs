@@ -1,4 +1,4 @@
-import { child as _child, createFor as _createFor, insert as _insert, on as _on, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from '@usevibejs/ui/internal'
+import { child as _child, createFor as _createFor, enter as _enter, insert as _insert, on as _on, renderEffect as _renderEffect, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt } from '@usevibejs/ui/internal'
 import { ref } from '@usevibejs/ui'
 function _setup(__props: any, __ctx: any) {
 
@@ -17,6 +17,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   _renderEffect(() => _setText(_n0, "😀 " + _toDisplayString($setup.label) + " 🚀 " + _toDisplayString($setup.label.length)))
   const _n5 = _t2()
   const _n6 = _child(_n5)
+  _enter(_n5, _n6)
   const _n4 = _createFor(() => $setup.items, (_for0) => {
     const _n2 = _t1()
     const _n3 = _txt(_n2)

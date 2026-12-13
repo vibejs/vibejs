@@ -3,6 +3,7 @@ import { provide, ref } from '@usevibejs/ui';
 import {
   child,
   createComponent,
+  enter,
   insert,
   next,
   on,
@@ -28,7 +29,9 @@ export const Provide: ComponentDef = {
     const a0 = next(n1);
     const a1 = next(a0);
     on(n1, 'click', () => ($setup.theme = $setup.theme === 'dark' ? 'light' : 'dark'));
+    enter(n0, a0);
     insert(createComponent(Consumer), n0, a0);
+    enter(n0, a1);
     insert(createComponent(Consumer), n0, a1);
     return n0;
   },

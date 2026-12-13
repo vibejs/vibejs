@@ -9,13 +9,14 @@ import { warn } from '../warn.ts';
 import {
   createSwitch,
   firstNode,
-  insert,
+  insertBlock,
   removeNodes,
   SwitchFragment,
   type Block,
 } from './block.ts';
 import { setDynamicProps } from './dom.ts';
 import { handleError } from './errorHandling.ts';
+import { claimHydrationNode, isHydrating } from './hydrateState.ts';
 import {
   callHooks,
   ComponentInstance,
@@ -118,7 +119,9 @@ function renderComponent(instance: ComponentInstance): void {
     try {
       instance.block = instance.def.render(instance.setupState, instance.props, instance.ctx);
     } catch (err) {
-      instance.block = document.createComment('');
+      // The server wrote the same empty comment for a render that failed there too.
+      instance.block =
+        (isHydrating() && claimHydrationNode('#comment')) || document.createComment('');
       handleError(err, instance, 'render effect');
       return;
     }
@@ -141,7 +144,7 @@ export function rerenderComponent(instance: ComponentInstance): void {
   }
   instance.renderScope?.stop();
   untracked(() => withInstance(instance, () => renderComponent(instance)));
-  insert(instance.block, anchor.parentNode, anchor);
+  insertBlock(instance.block, anchor.parentNode, anchor);
   removeNodes(old);
 }
 

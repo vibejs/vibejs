@@ -5,7 +5,7 @@ import type { IntrinsicElementAttributes, ReservedProps } from '../dom-types.ts'
 import { vibeError } from '../errors.gen.ts';
 import type { ComponentDef } from '../internal.ts';
 import { computed } from '../reactivity/computed.ts';
-import { insert } from '../runtime/block.ts';
+import { enter, insert } from '../runtime/block.ts';
 import { createDynamicComponent } from '../runtime/component.ts';
 import { setAttr, setClass, template } from '../runtime/dom.ts';
 import { on } from '../runtime/events.ts';
@@ -92,6 +92,7 @@ export const RouterLink = {
       setAttr(a, 'aria-current', $setup.isExactActive ? ($props.ariaCurrentValue ?? 'page') : null),
     );
     on(a, 'click', (e) => navigate(e as MouseEvent));
+    enter(a);
     insert(createSlot('default'), a);
     return a;
   },
