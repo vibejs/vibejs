@@ -4,6 +4,8 @@
   "categories": { "correctness": "error", "suspicious": "error" },
   "options": { "typeAware": true },
   "rules": {
+    // `void x.value` reads a reactive getter so an effect tracks it; the read is the point.
+    "typescript/no-meaningless-void-operator": "off",
     "eslint/no-underscore-dangle": [
       "error",
       {
@@ -188,6 +190,11 @@
           }
         ]
       }
+    },
+    {
+      // Type tests assert with `// @ts-expect-error` above a bare `expectTypeOf(x)`.
+      "files": ["**/*.test-d.ts"],
+      "rules": { "vitest/valid-expect": "off" }
     },
     {
       "files": ["packages/cli/src/**", "scripts/**", "docs/scripts/**", "packages/ui/src/warn.ts"],

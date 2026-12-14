@@ -41,6 +41,7 @@ builder.overrideProvider(Clock).useValue('now');
 // @ts-expect-error a string is not a number
 builder.overrideProvider(Port).useValue('80');
 // @ts-expect-error a Clock is not a Store
+// oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the mistake under test
 builder.overrideProvider(Store).useValue(new Clock());
 
 // useClass takes a class without constructor parameters and a compatible instance.

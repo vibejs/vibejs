@@ -126,7 +126,7 @@ describe('vibe() main module', () => {
     for (const id of ids) {
       // The hooks are called directly, so the module id reaches the plugin as written.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- vibe() defines both hooks as plain functions
-      const plugin = vibe() as {
+      const plugin = vibe() as unknown as {
         configResolved: (config: object) => void;
         transform: (this: object, code: string, id: string) => Promise<{ code: string }>;
       };
