@@ -3,6 +3,7 @@ import { ref } from '@usevibejs/ui';
 import {
   child,
   createComponent,
+  enter,
   insert,
   next,
   on,
@@ -34,6 +35,7 @@ export const Hmr: ComponentDef = {
     const x1 = txt(n1);
     const a1 = next(n1);
     on(n1, 'click', () => $setup.count++);
+    enter(n0, a1);
     insert(createComponent(Badge), n0, a1);
     renderEffect(() => setText(x1, toDisplayString($setup.count)));
     return n0;

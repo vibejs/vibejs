@@ -11,7 +11,14 @@
 import { isRef, toRaw } from '../reactivity/dep.ts';
 import { hyphenate, isFunction, isObject, toText } from '../shared.ts';
 import { on } from './events.ts';
-import { claimHydrationNode, isHydrating, noteHydrationMismatch } from './hydrateState.ts';
+import {
+  claimHydrationNode,
+  claimText,
+  hydratingChild,
+  hydratingNext,
+  isHydrating,
+  noteHydrationMismatch,
+} from './hydrateState.ts';
 
 /**
  * Returns a factory of the node that `html` parses to. `html` has exactly one root and parses
@@ -34,19 +41,25 @@ export function template(html: string, ns?: 'svg' | 'math'): () => Node {
   };
 }
 
-/** The first child of `n`. Codegen walks a cloned template with `child`, `next` and `nthChild`. */
+/**
+ * The first child of `n`. Codegen walks a cloned template with `child`, `next` and `nthChild`;
+ * while hydrating, they step over the content the server inserted, so the walk is the same.
+ */
 export function child(n: Node): Node {
-  return n.firstChild!;
+  return (isHydrating() ? hydratingChild(n) : n.firstChild)!;
 }
 
 /** The next sibling of `n`. */
 export function next(n: Node): Node {
-  return n.nextSibling!;
+  return (isHydrating() ? hydratingNext(n) : n.nextSibling)!;
 }
 
 /** The child of `n` at index `i`, for a node far from its previous sibling. */
 export function nthChild(n: Node, i: number): Node {
-  return n.childNodes[i];
+  if (!isHydrating()) return n.childNodes[i];
+  let c = hydratingChild(n);
+  for (; i > 0; i--) c = hydratingNext(c!);
+  return c!;
 }
 
 /**
@@ -54,6 +67,7 @@ export function nthChild(n: Node, i: number): Node {
  * for each interpolation, so `<p>{{ a }}</p>` is `<p> </p>` and `txt(p)` is its text node.
  */
 export function txt(el: Node): Text {
+  if (isHydrating()) return claimText(el);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- codegen emits a text node here
   return el.firstChild as Text;
 }

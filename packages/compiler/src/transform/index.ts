@@ -1058,10 +1058,10 @@ function collectAbi(block: BlockIR, abi: Set<string>): void {
         call(op.call);
         break;
       case 'insert':
-        abi.add('insert');
+        abi.add('enter').add('insert');
         break;
       case 'block': {
-        if (op.parent !== null) abi.add('insert');
+        if (op.parent !== null) abi.add('enter').add('insert');
         const m = op.make;
         if (m.k === 'if') {
           abi.add('createIf');

@@ -22,6 +22,7 @@ const C3 = [
   'on',
   'withModifiers',
   'withKeys',
+  'enter',
   'insert',
   'createIf',
   'createKeyed',

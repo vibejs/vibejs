@@ -17,9 +17,9 @@ const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track
 function model(html: string): MNode[] {
   const top: MNode = { tag: '#root', attrs: '', text: null, children: [], parent: null };
   let current = top;
-  for (const [token] of html.matchAll(/<!>|<\/[^>]+>|<[^>]+>|[^<]+/g)) {
+  for (const [token] of html.matchAll(/<!---->|<\/[^>]+>|<[^>]+>|[^<]+/g)) {
     if (token.startsWith('</')) current = current.parent!;
-    else if (token === '<!>') {
+    else if (token === '<!---->') {
       current.children.push({
         tag: '#comment',
         attrs: '',
@@ -81,7 +81,7 @@ function check(root: RootIR): string[] {
       if (op.parent !== null) {
         used.add(op.parent).add(op.anchor!);
         const anchor = nodes.get(op.anchor!)!;
-        if (anchor.tag !== '#comment') problems.push(`anchor n${op.anchor} is not <!>`);
+        if (anchor.tag !== '#comment') problems.push(`anchor n${op.anchor} is not <!---->`);
         if (anchor.parent !== nodes.get(op.parent))
           problems.push(`n${op.anchor} not in n${op.parent}`);
       }
@@ -131,9 +131,9 @@ describe('node paths', () => {
 
 describe('nesting split', () => {
   it.each([
-    ['<table><tr></tr></table>', ['<tr></tr>', '<table><!></table>']],
-    ['<p><div></div></p>', ['<div></div>', '<p><!></p>']],
-    ['<a><a></a></a>', ['<a></a>', '<a><!></a>']],
+    ['<table><tr></tr></table>', ['<tr></tr>', '<table><!----></table>']],
+    ['<p><div></div></p>', ['<div></div>', '<p><!----></p>']],
+    ['<a><a></a></a>', ['<a></a>', '<a><!----></a>']],
     // The HTML parser keeps a <div> in a <ul>, so it is not split.
     ['<ul><div></div></ul>', ['<ul><div></div></ul>']],
   ])('%s', (template, html) => {
@@ -150,7 +150,7 @@ describe('templates', () => {
     const root = ir('<svg><g v-if="text"></g></svg><math></math><p></p>text');
     expect(root.templates).toStrictEqual([
       { html: '<g></g>', ns: 'svg' },
-      { html: '<svg><!></svg>', ns: 'svg' },
+      { html: '<svg><!----></svg>', ns: 'svg' },
       { html: '<math></math>', ns: 'math' },
       { html: '<p></p>' },
       { html: 'text' },

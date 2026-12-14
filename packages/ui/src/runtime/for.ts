@@ -9,7 +9,16 @@ import { wrapperFor } from '../reactivity/reactive.ts';
 import { shallowRef, type ShallowRef } from '../reactivity/ref.ts';
 import { isObject } from '../shared.ts';
 import { warn } from '../warn.ts';
-import { build, firstNode, Fragment, insert, removeNodes, type Block } from './block.ts';
+import {
+  build,
+  claimFragmentAnchor,
+  firstNode,
+  Fragment,
+  insertBlock,
+  removeNodes,
+  type Block,
+} from './block.ts';
+import { isHydrating } from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
 
 interface Item {
@@ -61,6 +70,7 @@ export function createFor<T>(
   const withKey = render.length > 1;
   const withIndex = render.length > 2;
   let items: Item[] = [];
+  let first = true;
 
   renderEffect(() => {
     const [values, objectKeys] = entries(src());
@@ -98,7 +108,7 @@ export function createFor<T>(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- refs of unknown hold T; absent refs are never read
       const [scope, nodes] = build(owner, () => render(item as ShallowRef<T>, k!, index!));
       next[i] = { key: keys[i], scope, nodes, item, k, i: index };
-      if (parent) insert(nodes, parent, anchor);
+      if (parent) insertBlock(nodes, parent, anchor);
     };
     const unmount = (item: Item) => {
       item.scope.stop();
@@ -146,12 +156,14 @@ export function createFor<T>(
         if (!sources[j]) mount(i + j, anchorAfter(i + j));
         else if (moved) {
           if (s >= 0 && j === stay[s]) s--;
-          else if (parent) insert(next[i + j].nodes, parent, anchorAfter(i + j));
+          else if (parent) insertBlock(next[i + j].nodes, parent, anchorAfter(i + j));
         }
       }
     }
     items = next;
     frag.nodes = next.map((item) => item.nodes);
+    if (first && isHydrating()) claimFragmentAnchor(frag);
+    first = false;
   });
   return frag;
 }

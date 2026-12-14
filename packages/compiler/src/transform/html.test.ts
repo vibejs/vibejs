@@ -10,11 +10,11 @@ describe('static HTML', () => {
     const template = '<div><p><div></div></p><Item /><svg><circle /></svg></div>';
     expect(html(template, SCOPED)).toStrictEqual([
       '<div data-vb-0a1b2c3d></div>',
-      '<div data-vb-0a1b2c3d><p data-vb-0a1b2c3d><!></p><!><svg data-vb-0a1b2c3d><circle data-vb-0a1b2c3d></circle></svg></div>',
+      '<div data-vb-0a1b2c3d><p data-vb-0a1b2c3d><!----></p><!----><svg data-vb-0a1b2c3d><circle data-vb-0a1b2c3d></circle></svg></div>',
     ]);
     expect(html(template, '<style>p {}</style>')).toStrictEqual([
       '<div></div>',
-      '<div><p><!></p><!><svg><circle></circle></svg></div>',
+      '<div><p><!----></p><!----><svg><circle></circle></svg></div>',
     ]);
   });
 
@@ -40,6 +40,6 @@ describe('static HTML', () => {
   });
 
   it('serializes anchors as empty comments', () => {
-    expect(serialize({ kind: 'anchor' })).toBe('<!>');
+    expect(serialize({ kind: 'anchor' })).toBe('<!---->');
   });
 });

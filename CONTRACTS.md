@@ -73,6 +73,7 @@ renderEffect(fn: () => void, loc?: string): void        // loc dev only: 'src/A.
 setText(n, s) setAttr(el, k, v) setProp(el, k, v) setClass(el, v, fallthrough?) setStyle(el, v, fallthrough?)
 setHtml(el, v) setDynamicProps(el, sources: Record<string, unknown>[], fallthrough?) toDisplayString(v)
 on(el, ev, fn, opts?) withModifiers(fn, mods) withKeys(fn, keys)
+enter(parent: ParentNode, anchor?: Node | null)          // hydration: the next block goes here
 insert(b: Block, parent: ParentNode, anchor?: Node | null)
 createIf(cond, then, otherwise?) createKeyed(key, render)
 createFor<T>(src, render: (item: ShallowRef<T>, key: ShallowRef<unknown>, index: ShallowRef<number>) => Block, getKey)
@@ -106,11 +107,13 @@ The compiler MUST follow these rules:
 7. Interpolation is one text node plus one effect.
 8. Dev-only HMR footer: `createRecord`, then `accept(m => m.default.__rerenderOnly ? rerender : reload)`.
 9. These are compile errors, not ABI features: string `:is`, v-show on a component, `...rest` in a props destructure, `generic`, kebab component tags (2002), `ref="x"` without `useTemplateRef('x')` (2701), and a non-record `defineEmits`.
+10. Each block that is inserted is preceded by `enter(parent, anchor)` with the arguments of its `insert()`, called right before the block is created (ADR 0011).
 
 Runtime guarantees:
 - Parent jobs run before child jobs (sorted by uid).
 - DISPOSED jobs never run.
 - `removeNodes` is the only DOM removal path.
+- A server render wraps the content of each `insert()` in `<!--[-->` and `<!--]-->`, and hydration claims it from there.
 
 ## C4 Type contract
 ```ts

@@ -1,4 +1,4 @@
-import { child as _child, createFor as _createFor, insert as _insert, on as _on, renderEffect as _renderEffect, setRef as _setRef, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt, useModel as _useModel } from '@usevibejs/ui/internal'
+import { child as _child, createFor as _createFor, enter as _enter, insert as _insert, on as _on, renderEffect as _renderEffect, setRef as _setRef, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt, useModel as _useModel } from '@usevibejs/ui/internal'
 import { computed, ref, useTemplateRef } from '@usevibejs/ui';
 import type { Item } from './types';
 import Child from './Child.vibe';
@@ -38,11 +38,12 @@ __ctx.expose({ pick, items: __props.items });
 return { emit, slots, query, queryModifiers, checked, get clicks() { return clicks }, set clicks(v) { clicks = v }, label, list, input, pick }
 }
 const _t0 = _template("<li> </li>")
-const _t1 = _template("<ul><!></ul>")
+const _t1 = _template("<ul><!----></ul>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n0 = _t1()
   const _n4 = _child(_n0)
   _setRef(_n0, "list", false)
+  _enter(_n0, _n4)
   const _n3 = _createFor(() => $props.items, (_for0) => {
     const _n1 = _t0()
     const _n2 = _txt(_n1)

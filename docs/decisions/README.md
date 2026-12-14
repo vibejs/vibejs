@@ -14,6 +14,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0008](0008-npm-scope-usevibejs.md)           | npm scope `@usevibejs`                                             | Accepted |
 | [0009](0009-server-rendering.md)              | Server rendering: one compiler output, hydration, full HTML first  | Accepted |
 | [0010](0010-server-rendering-integration.md)  | Server rendering integration: template document and server entry   | Accepted |
+| [0011](0011-nested-hydration.md)              | Nested hydration: range markers and `enter`                        | Proposed |
 
 ## Proposing a decision
 

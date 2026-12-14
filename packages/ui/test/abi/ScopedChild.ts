@@ -3,6 +3,7 @@ import {
   child,
   createComponent,
   createIf,
+  enter,
   insert,
   template,
   type ComponentDef,
@@ -27,6 +28,7 @@ export const ScopedChild: ComponentDef = {
       () => {
         const n0 = t0() as Element;
         const a0 = child(n0);
+        enter(n0, a0);
         insert(
           createComponent(Item, { index: () => 0, label: () => 'first', done: () => false }),
           n0,

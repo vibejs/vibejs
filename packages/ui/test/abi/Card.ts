@@ -3,6 +3,7 @@ import { ref } from '@usevibejs/ui';
 import {
   child,
   createSlot,
+  enter,
   insert,
   next,
   on,
@@ -30,13 +31,16 @@ export const Card: ComponentDef = {
     const a2 = next(n2);
     const n3 = next(a2) as Element;
     const a3 = child(n3);
+    enter(n1, a1);
     insert(
       createSlot('header', null, () => t1()),
       n1,
       a1,
     );
     on(n2, 'click', () => $setup.count++);
+    enter(n0, a2);
     insert(createSlot('default', { count: () => $setup.count }), n0, a2);
+    enter(n3, a3);
     insert(createSlot('footer'), n3, a3);
     return n0;
   },

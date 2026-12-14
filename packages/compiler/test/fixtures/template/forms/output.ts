@@ -1,4 +1,4 @@
-import { applyCheckboxModel as _applyCheckboxModel, applyRadioModel as _applyRadioModel, applySelectModel as _applySelectModel, applyTextModel as _applyTextModel, applyVShow as _applyVShow, child as _child, createFor as _createFor, insert as _insert, next as _next, on as _on, renderEffect as _renderEffect, setClass as _setClass, setHtml as _setHtml, setProp as _setProp, setRef as _setRef, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt, withKeys as _withKeys, withModifiers as _withModifiers } from '@usevibejs/ui/internal'
+import { applyCheckboxModel as _applyCheckboxModel, applyRadioModel as _applyRadioModel, applySelectModel as _applySelectModel, applyTextModel as _applyTextModel, applyVShow as _applyVShow, child as _child, createFor as _createFor, enter as _enter, insert as _insert, next as _next, on as _on, renderEffect as _renderEffect, setClass as _setClass, setHtml as _setHtml, setProp as _setProp, setRef as _setRef, setText as _setText, template as _template, toDisplayString as _toDisplayString, txt as _txt, withKeys as _withKeys, withModifiers as _withModifiers } from '@usevibejs/ui/internal'
 import { ref, useTemplateRef } from '@usevibejs/ui'
 function _setup(__props: any, __ctx: any) {
 
@@ -11,7 +11,7 @@ function submit() {}
 return { form, field, tags, submit }
 }
 const _t0 = _template("<span> </span>")
-const _t1 = _template("<form><input><textarea></textarea><label><input type=\"checkbox\"> Agree</label><input type=\"radio\" value=\"a\"><select><option>One</option></select><p></p><div></div><!></form>")
+const _t1 = _template("<form><input><textarea></textarea><label><input type=\"checkbox\"> Agree</label><input type=\"radio\" value=\"a\"><select><option>One</option></select><p></p><div></div><!----></form>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n0 = _t1()
   const _n4 = _child(_n0)
@@ -34,6 +34,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   _applyVShow(_n10, () => $setup.form.agree)
   _renderEffect(() => _setText(_n10, _toDisplayString($setup.form.name)))
   _renderEffect(() => _setHtml(_n11, $setup.form.name))
+  _enter(_n0, _n12)
   const _n3 = _createFor(() => $setup.tags, (_for0, _for0k) => {
     const _n1 = _t0()
     const _n2 = _txt(_n1)
