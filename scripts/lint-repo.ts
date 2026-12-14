@@ -59,6 +59,7 @@ const UPSTREAM = /^ Upstream: ([\w.-]+\/[\w.-]+)@([0-9a-f]{7,40}) \S+ \([^()]+\)
 const IGNORE = [
   '**/node_modules/**',
   '**/dist/**',
+  '**/dist-server/**',
   '**/.tsbuild/**',
   '**/test/fixtures/**',
   '.git/**',

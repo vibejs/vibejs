@@ -1,8 +1,8 @@
 // Usage: node scripts/e2e.ts [--no-browser]
 // Proves that what users install works: builds and packs the packages, follows the docs tutorial
 // on a pnpm app scaffolded from the tarballs (with extra checks around its steps), installs an npm
-// app, and renders examples/todo in Chromium, Firefox and WebKit. --no-browser skips the browser
-// checks and examples/todo. Exit 0 when every step passed; otherwise prints the failed step and
+// app, renders examples/todo in Chromium, Firefox and WebKit, and serves examples/todo-ssr rendered
+// on the server. --no-browser skips the browser checks and examples/todo. Exit 0 when every step passed; otherwise prints the failed step and
 // its output, exit 1.
 import { ok, deepStrictEqual as same } from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -310,6 +310,29 @@ async function todo() {
   }
 }
 
+/** Starts `args` in `app` with a free port; resolves the URL it logs, with a stop function. */
+async function serve(app: string, args: string[]) {
+  const child = spawn(process.execPath, args, { cwd: app, env: { ...env, PORT: '0' } });
+  let output = '';
+  child.stdout.setEncoding('utf8').on('data', (s: string) => (output += s));
+  child.stderr.setEncoding('utf8').on('data', (s: string) => (output += s));
+  const exited = once(child, 'exit');
+  const stop = async () => {
+    child.kill();
+    await exited;
+  };
+  try {
+    const url = await until(`${args.join(' ')} ready`, () => {
+      if (child.exitCode !== null) throw new Error(`exit ${child.exitCode}\n${output}`);
+      return /"url":"(http:[^"]+)"/.exec(output)?.[1];
+    });
+    return { url, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
 /** The npm app after `vibejs g ssr`: still clean, and its built server renders the home page. */
 async function ssr(app: string) {
   const vibejs = (...args: string[]) => must(run('npx', ['--no', 'vibejs', ...args], app));
@@ -317,18 +340,66 @@ async function ssr(app: string) {
   ok(generated.ok, 'g ssr');
   clean(vibejs('check', '--json'));
   vibejs('build', '--json');
-  const server = spawn(process.execPath, ['server/dist/main.js'], {
-    cwd: app,
-    env: { ...env, PORT: '0' },
-  });
-  let output = '';
-  server.stdout.setEncoding('utf8').on('data', (s: string) => (output += s));
+  const server = await serve(app, ['server/dist/main.js']);
   try {
-    const url = await until('the server URL', () => /"url":"(http:[^"]+)"/.exec(output)?.[1]);
-    const html = await (await fetch(url, { headers: { accept: 'text/html' } })).text();
+    const html = await (await fetch(server.url, { headers: { accept: 'text/html' } })).text();
     ok(html.includes('vibe.js</h1>') && html.includes('type="module"'), `server HTML: ${html}`);
   } finally {
-    server.kill();
+    await server.stop();
+  }
+}
+
+/** The HTML that `url` answers a browser navigation with, after creating a todo titled `title`. */
+async function renderedWith(url: string, title: string) {
+  same((await fetch(new URL('api/todos', url), post({ title }))).status, 200);
+  return (await fetch(url, { headers: { accept: 'text/html' } })).text();
+}
+
+/**
+ * examples/todo-ssr: `vibejs dev` and the built server answer `/` with the todo list in the HTML;
+ * in Chromium the page hydrates without an error and adds a todo.
+ */
+async function todoSsr() {
+  const app = join(ROOT, 'examples/todo-ssr');
+  const bin = join(app, 'node_modules/@usevibejs/cli/dist/bin.js');
+  const vibejs = (...args: string[]) => must(run(process.execPath, [bin, ...args], app));
+  clean(vibejs('check', '--json'));
+
+  const dev = await serve(app, [bin, 'dev', '--json']);
+  try {
+    const html = await renderedWith(dev.url, 'rendered in dev');
+    ok(html.includes('rendered in dev<') && html.includes('/@vite/client'), `dev HTML: ${html}`);
+  } finally {
+    await dev.stop();
+  }
+
+  vibejs('build', '--json');
+  const server = await serve(app, ['server/dist/main.js']);
+  try {
+    const title = 'rendered on the server';
+    const html = await renderedWith(server.url, title);
+    ok(html.includes(`${title}<`) && html.includes('id="vibe-state"'), `server HTML: ${html}`);
+    if (!browsers) return;
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const failures: string[] = [];
+      page.on('pageerror', (e) => failures.push(e.message));
+      page.on('console', (m) => {
+        if (m.type() === 'error' || m.type() === 'warning') failures.push(m.text());
+      });
+      await page.goto(server.url);
+      same(await texts(page, 'li'), [title]);
+      const added = 'added after hydration';
+      await page.locator('input[placeholder]').fill(added);
+      await page.locator('form button').click();
+      await until('the added todo', async () => (await texts(page, 'li')).includes(added));
+      same(failures, []);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await server.stop();
   }
 }
 
@@ -360,6 +431,8 @@ try {
     step('examples/todo');
     await todo();
   }
+  step('examples/todo-ssr');
+  await todoSsr();
   console.log('e2e: passed');
 } catch (error) {
   console.error(`e2e: ${current} failed\n`, error);

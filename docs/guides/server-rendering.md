@@ -20,19 +20,20 @@ import { renderToStringAsync, type Render } from '@usevibejs/ui/server';
 
 declare const App: Component;
 declare const routes: RouteRecordRaw[];
-declare function createApi(fetch: typeof globalThis.fetch): unknown;
+declare function createApi(fetch: typeof globalThis.fetch, baseUrl: string): unknown;
 declare const API: symbol;
 // ---cut---
-export const render: Render = async ({ url, template, fetch }) => {
+export const render: Render = async ({ url, request, template, fetch }) => {
   const router = createRouter({ history: createMemoryHistory('', url), routes });
-  const app = createApp(App).use(router).provide(API, createApi(fetch));
+  const api = createApi(fetch, new URL('/api', request.url).href);
+  const app = createApp(App).use(router).provide(API, api);
   return { html: await renderToStringAsync(app, { template }) };
 };
 ```
 
 `renderToStringAsync` waits for the router's first navigation, mounts the app into the template's `#app` element, and writes the `useHead()` records into the head. Create a new app for every request.
 
-The `fetch` resolves a relative URL such as `/api/todos` against the page's origin and adds the page's `cookie` and `authorization` headers when the call has none. It refuses another origin, so the user's credentials never leave the app. Use the global `fetch` for another service.
+The `fetch` resolves a relative URL such as `/api/todos` against the page's origin and adds the page's `cookie` and `authorization` headers when the call has none. It refuses another origin, so the user's credentials never leave the app. Use the global `fetch` for another service. A typed client resolves its base URL itself, against `http://localhost` when there is no `location`, so give it the page's own URL: `new URL('/api', request.url)`.
 
 ## Hydrating in the browser
 
@@ -57,6 +58,12 @@ A page whose browser render differs from the server HTML throws [VIBE5307](/erro
 ## Data
 
 Data that is loaded before the router's first navigation settles, such as a query prefetched in a route guard, is in the server HTML. Pass `dehydrate()` of `@usevibejs/query` as `state` to `renderToStringAsync`, and give `readServerState()` to that package's `hydrate` before the browser renders. `useAsync` does not wait on the server: the page shows its loading state, and the browser loads the data after hydration.
+
+Without a query cache, load the data in the server entry before the render, provide it, and send it as `state`. The browser provides `readServerState()` in its place, and the page shows that value until its own load is done. `examples/todo-ssr` renders its todo list this way:
+
+<<< @/../examples/todo-ssr/ui/src/entry-server.ts
+
+<<< @/../examples/todo-ssr/ui/src/pages/TodosPage.vibe
 
 ## Development and production
 

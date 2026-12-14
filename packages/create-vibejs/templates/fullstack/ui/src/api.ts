@@ -10,6 +10,9 @@ export type Api = Client<typeof contracts>;
 /** The API client, provided by the app and injected by components. */
 export const API: InjectionKey<Api> = Symbol('api');
 
-/** The client of the app's contracts at `/api`; tests pass their own `fetch`. */
-export const createApi = (fetch?: ClientOptions['fetch']): Api =>
-  createClient(contracts, { baseUrl: '/api', fetch });
+/**
+ * The client of the app's contracts at `/api`; tests pass their own `fetch`. A server render
+ * passes the page's own `/api` URL, since a server has no location to resolve `/api` against.
+ */
+export const createApi = (fetch?: ClientOptions['fetch'], baseUrl = '/api'): Api =>
+  createClient(contracts, { baseUrl, fetch });

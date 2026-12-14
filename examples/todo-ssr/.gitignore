@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.vitest/
+.tsbuild/
+.vibejs/
+.env
+dist-server/

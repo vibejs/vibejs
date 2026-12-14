@@ -227,24 +227,33 @@ import { API, createApi } from './api.ts';
 import { routes } from './routes.ts';
 
 /** Renders one page request on the server. \`vibejs build\` bundles it into ui/dist-server. */
-export const render: Render = async ({ url, template, fetch }) => {
+export const render: Render = async ({ url, request, template, fetch }) => {
   const router = createRouter({ history: createMemoryHistory('', url), routes });
-  const app = createApp(App).use(router).provide(API, createApi(fetch));
+  const api = createApi(fetch, new URL('/api', request.url).href);
+  const app = createApp(App).use(router).provide(API, api);
   return { html: await renderToStringAsync(app, { template }) };
 };
 `,
-    'ui/src/entry-server.test.ts': `import { expect, it } from 'vitest';
+    'ui/src/entry-server.test.ts': `// @vitest-environment node
+// As on the server: no DOM globals, so the render runs on linkedom.
+import { expect, it } from 'vitest';
 import { render } from './entry-server.ts';
 
 it('renders the page of the request into the template', async () => {
+  const urls: string[] = [];
   const { html } = await render({
     url: '/',
-    request: new Request('http://localhost/'),
-    fetch: async () => Response.json({ status: 'ok' }),
+    request: new Request('http://app.test/'),
+    fetch: async (input) => {
+      urls.push(input instanceof Request ? input.url : String(input));
+      return Response.json({ status: 'ok' });
+    },
     template: '<html><head></head><body><div id="app"></div></body></html>',
   });
   expect(html).toContain('<div id="app">');
   expect(html).not.toContain('<div id="app"></div>');
+  // The home page loads the API status on the page's own origin.
+  expect(urls).toEqual(['http://app.test/api/health']);
 });
 `,
   };
