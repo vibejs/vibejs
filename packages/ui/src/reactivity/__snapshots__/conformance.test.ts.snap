@@ -1,0 +1,122 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`implements the behavior variants recorded here 1`] = `
+{
+  "#106 effect throw isolation in flush": {
+    "status": "variant",
+    "variant": "continues",
+  },
+  "#107 non-Error throw caching": {
+    "status": "variant",
+    "variant": "returns stale",
+  },
+  "#132 batch revert: subscribed computed": {
+    "status": "variant",
+    "variant": "skipped",
+  },
+  "#146 recompute count on multiple dep changes": {
+    "status": "variant",
+    "variant": "single recompute",
+  },
+  "#147 batch revert: unsubscribed computed": {
+    "status": "variant",
+    "variant": "skipped",
+  },
+  "#15 unread computed subscription": {
+    "status": "variant",
+    "variant": "no subscription",
+  },
+  "#167 computed NaN downstream propagation": {
+    "status": "variant",
+    "variant": "Object.is",
+  },
+  "#17 computed evaluation timing": {
+    "status": "variant",
+    "variant": "lazy",
+  },
+  "#172 computed writing to own dep: next read": {
+    "status": "variant",
+    "variant": "re-evaluates",
+  },
+  "#173 mid-propagation read isolation": {
+    "status": "variant",
+    "variant": "post-write",
+  },
+  "#174 intra-run read-after-write": {
+    "status": "variant",
+    "variant": "post-write",
+  },
+  "#175 effect multi-signal write batching": {
+    "status": "variant",
+    "variant": "unbatched",
+  },
+  "#176 batch return value": {
+    "status": "variant",
+    "variant": "returns void",
+  },
+  "#187 unsubscribed computed after write": {
+    "status": "variant",
+    "variant": "not evaluated",
+  },
+  "#188 batch + dynamic deps: stale unreachable computed": {
+    "status": "variant",
+    "variant": "skipped",
+  },
+  "#193 branch switch: stale unreachable computed": {
+    "status": "variant",
+    "variant": "skipped",
+  },
+  "#209 three-level nested effect: disposal": {
+    "status": "variant",
+    "variant": "no cascade",
+  },
+  "#210 inner effects on outer re-run": {
+    "status": "variant",
+    "variant": "accumulates",
+  },
+  "#216 sibling effect order on shared signal": {
+    "status": "variant",
+    "variant": "creation order",
+  },
+  "#241 nested cleanup order on dispose": {
+    "status": "variant",
+    "variant": "no cascade",
+  },
+  "#244 sibling cleanup order on dispose": {
+    "status": "variant",
+    "variant": "no cascade",
+  },
+  "#246 throwing run body child effect cleanup": {
+    "status": "variant",
+    "variant": "children survive",
+  },
+  "#248 multi-signal change: stale unreachable computed": {
+    "status": "variant",
+    "variant": "skipped",
+  },
+  "#29 NaN equality semantics": {
+    "status": "variant",
+    "variant": "Object.is",
+  },
+  "#30 same-reference signal write": {
+    "status": "variant",
+    "variant": "skips",
+  },
+  "#49 inner write re-run through computed chain": {
+    "status": "variant",
+    "variant": "runs once per write",
+  },
+  "#62 infinite loop in effect": {
+    "status": "variant",
+    "variant": "no throw",
+  },
+  "#86 computed error caching": {
+    "status": "variant",
+    "variant": "returns stale",
+  },
+  "#88 effect subscription after first-run throw": {
+    "status": "variant",
+    "variant": "keeps subscribed",
+  },
+}
+`;
