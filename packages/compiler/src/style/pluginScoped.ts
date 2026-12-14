@@ -169,8 +169,9 @@ function rewriteSelector(
   selectorRoot: selectorParser.Root,
   deep: boolean,
 ): void {
-  // An empty selector (`.a, , .b` or `:is()`) has nothing to scope.
-  if (!selector.length) return;
+  // An empty selector (`.a, , .b` or `:is()`) has nothing to scope. postcss-selector-parser 7.2
+  // parses it as one empty string node, earlier versions as no node.
+  if (selector.nodes.every((n) => n.type === 'string')) return;
   let node = null as Node | null;
   let shouldInject = !deep;
   let hasNestedDeep = false as boolean;
@@ -384,10 +385,8 @@ function splitSelectorForNestedDeep(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the clone holds the pseudo at the same index
     const branchPseudo = branchSelector.at(pseudoIndex) as selectorParser.Pseudo;
     const branchClone = branch.clone();
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- an empty branch, as in `:is(:deep(.a), ) .b`, has no first node
-    if (branchClone.first) {
-      branchClone.first.spaces.before = '';
-    }
+    // An empty branch, as in `:is(:deep(.a), ) .b`, is one empty string node (postcss-selector-parser 7.2).
+    branchClone.first.spaces.before = '';
     branchPseudo.removeAll();
     // oxlint-disable-next-line typescript/no-unnecessary-type-assertion, typescript/no-unsafe-type-assertion -- the same object; TypeScript 7.1 needs the cast, see `Selector`
     branchPseudo.append(branchClone as unknown as selectorParser.Selector);

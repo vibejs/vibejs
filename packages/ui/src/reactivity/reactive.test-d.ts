@@ -162,5 +162,6 @@ declare const shallowValue: (typeof shallowState)[keyof typeof shallowState];
 expectTypeOf(shallowValue.title).toEqualTypeOf<string>();
 // A shallowReactive type accepts a plain object.
 let shallowValues: typeof shallowState = shallowState;
+// oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the brand is type-only
 shallowValues = { a: { title: 'C' }, b: { title: 'D' } };
 expectTypeOf(shallowValues).toEqualTypeOf(shallowState);

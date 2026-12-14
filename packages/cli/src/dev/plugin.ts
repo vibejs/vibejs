@@ -180,8 +180,7 @@ export function vibejsDev(o: {
       const logger = serverLogger(server.Logger, o.log);
       app = await server.VibeFactory.create(AppModule, { ...withoutStatic(appOptions), logger });
       ({ basePath } = appOptions);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vite middlewares receive HTTP/1 requests
-      handler = toNodeHandler(app.fetch) as NodeHttp1Handler;
+      handler = toNodeHandler(app.fetch);
       failure = undefined;
       // Clears any earlier start failure.
       const started = { msg: 'The backend started.', resolved: APP_MODULE };

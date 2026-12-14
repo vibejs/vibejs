@@ -108,11 +108,10 @@ type Entries<Rec, Parent extends string | undefined> = Rec extends {
 }
   ? string extends P
     ? [string, string]
-    :
-        | (Rec extends { readonly name: infer N extends string } ? [N, Join<Parent, P>] : never)
-        | (Rec extends { readonly children: infer C extends AnyRoutes }
-            ? Entries<C[number], Join<Parent, P>>
-            : never)
+    : | (Rec extends { readonly name: infer N extends string } ? [N, Join<Parent, P>] : never)
+      | (Rec extends { readonly children: infer C extends AnyRoutes }
+          ? Entries<C[number], Join<Parent, P>>
+          : never)
   : never;
 
 /** `{ [name]: full path }`. */
@@ -219,9 +218,8 @@ export type AnyLocation = BaseLocation<string | undefined, AnyParams, AnyRoutes>
 export type RouteLocation<R extends AnyRoutes = RegisteredRoutes> =
   string extends RouteName<R>
     ? AnyLocation
-    :
-        | { [N in RouteName<R>]: RouteLocationOf<N, R> }[RouteName<R>]
-        | BaseLocation<undefined, AnyParams, R>;
+    : | { [N in RouteName<R>]: RouteLocationOf<N, R> }[RouteName<R>]
+      | BaseLocation<undefined, AnyParams, R>;
 
 interface LocationOptions {
   query?: LocationQueryRaw;
@@ -240,19 +238,18 @@ export type AnyLocationRaw =
 export type RouteLocationRaw<R extends AnyRoutes = RegisteredRoutes> =
   string extends RouteName<R>
     ? AnyLocationRaw
-    :
-        | string
-        | (LocationOptions & { path: string; name?: never })
-        /** Keeps the current path. */
-        | (LocationOptions & { name?: never; path?: never })
-        | {
-            [N in RouteName<R>]: LocationOptions & {
-              name: N;
-              path?: never;
-            } & ({} extends RouteParamsRaw<N, R>
-                ? { params?: RouteParamsRaw<N, R> }
-                : { params: RouteParamsRaw<N, R> });
-          }[RouteName<R>];
+    : | string
+      | (LocationOptions & { path: string; name?: never })
+      /** Keeps the current path. */
+      | (LocationOptions & { name?: never; path?: never })
+      | {
+          [N in RouteName<R>]: LocationOptions & {
+            name: N;
+            path?: never;
+          } & ({} extends RouteParamsRaw<N, R>
+              ? { params?: RouteParamsRaw<N, R> }
+              : { params: RouteParamsRaw<N, R> });
+        }[RouteName<R>];
 
 export type AnyGuardResult = void | boolean | AnyLocationRaw;
 export type AnyGuard = (
