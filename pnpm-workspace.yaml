@@ -29,7 +29,7 @@ catalog:
   '@changesets/cli': 3.0.3
   '@types/node': 24.19.2
   oxc-parser: ^0.154.0
-  entities: ^8.1.0
+  entities: ^9.0.0
   postcss: ^8.5.30
   postcss-selector-parser: ^7.1.6
   magic-string: ^1.4.3
