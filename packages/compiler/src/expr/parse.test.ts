@@ -43,10 +43,17 @@ describe('parseStatements', () => {
     ['export {}', '`import` and `export`', 0, 9],
     ['export = x', '`import` and `export`', 0, 10],
     ['await using x = y', '`await`', 0, 17],
-    ['(class { x = await a })', '`await`', 13, 20],
   ])('rejects the module syntax in %j', (content, what, start, end) => {
     const reason = `${what} cannot be used outside a function in a template`;
     expect(parseStatements(content)).toStrictEqual({ reason, start, end });
+  });
+
+  it('reports `await` in a class field as the parser does, since a module rejects it too', () => {
+    expect(parseStatements('(class { x = await a })')).toStrictEqual({
+      reason: '`await` is only allowed within async functions and at the top levels of modules',
+      start: 13,
+      end: 18,
+    });
   });
 
   it('accepts `await` in an async function and `import.meta`', () => {
