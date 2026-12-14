@@ -17,7 +17,7 @@ it('renders the todo list into the template and sends it along as state', async 
   });
   expect(urls[0]).toBe('http://app.test/api/todos');
   expect(html).toContain('<h1>Todos</h1>');
-  expect(html).toContain('<a href="/todos/a">Rendered');
+  expect(html).toContain('<a href="/todos/a"><!--[-->Rendered');
   expect(html).toContain(
     `<script id="vibe-state" type="application/json">{"todos":${JSON.stringify(todos)}}</script>`,
   );
