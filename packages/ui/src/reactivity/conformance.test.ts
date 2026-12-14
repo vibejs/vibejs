@@ -1,6 +1,12 @@
 // @vitest-environment node
 // Upstream: stackblitz/alien-signals@8734d386d925025d0e99419bd9161c17b112c5ee tests/conformance.spec.ts (MIT)
-import { setExpect, testSuite, type ReactiveFramework } from 'reactive-framework-test-suite';
+import {
+  behaviors,
+  correctness,
+  runCase,
+  runProbe,
+  type ReactiveFramework,
+} from 'reactive-framework-test-suite';
 import { describe, expect, test } from 'vitest';
 import { onWatcherCleanup, watchSyncEffect } from '../runtime/watch.ts';
 import { computed } from './computed.ts';
@@ -18,6 +24,7 @@ function untracked<T>(fn: () => T): T {
 }
 
 const framework: ReactiveFramework = {
+  name: 'vibe.js',
   signal(initialValue) {
     const signal = shallowRef(initialValue);
     return {
@@ -52,31 +59,26 @@ const framework: ReactiveFramework = {
     }
   },
   untracked,
+  effectCleanup: true,
 };
 
-/**
- * Cases whose expected behavior differs from this layer's ownership model, in which an effect
- * belongs to the effect scope that is active when it is created, never to an enclosing effect.
- */
-const ownership = new Set([
-  // Stopping an effect stops only that effect. The effects created while it ran belong to the
-  // active scope and stop with that scope.
-  '#209 three-level nested effect: cascading disposal',
-  // A re-run keeps the effects that the previous run created: they belong to the active scope, so
-  // the old and the new inner effects all react until that scope stops.
-  '#210 multiple inner effects all cleaned when outer re-runs',
-]);
-
-setExpect(expect);
-
-for (const { section, cases } of testSuite) {
+for (const section of correctness) {
   // oxlint-disable-next-line vitest/valid-title -- the suite names its sections
-  describe(section, () => {
-    for (const [name, fn] of Object.entries(cases)) {
-      // oxlint-disable-next-line vitest/valid-title, vitest/expect-expect -- the suite names and asserts its cases
-      test.skipIf(ownership.has(name))(name, () => {
-        framework.run(() => fn(framework));
+  describe(section.name, () => {
+    for (const c of section.cases) {
+      // oxlint-disable-next-line vitest/valid-title -- the suite names its cases
+      test(`#${c.id} ${c.title}`, () => {
+        expect(runCase(framework, c)).toEqual({ status: 'pass' });
       });
     }
   });
 }
+
+// Where valid designs differ, the snapshot records this layer's choice. #209 and #210 follow its
+// ownership model: an effect belongs to the scope active when it is created, not to an enclosing effect.
+test('implements the behavior variants recorded here', () => {
+  const variants = Object.fromEntries(
+    behaviors.cases.map((p) => [`#${p.id} ${p.title}`, runProbe(framework, p)]),
+  );
+  expect(variants).toMatchSnapshot();
+});
