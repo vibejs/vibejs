@@ -49,6 +49,15 @@ function raw(body: string, boundary = 'bound'): Request {
   });
 }
 
+/** An upload of one file whose boundary has `length` characters. */
+function bounded(length: number): Request {
+  const boundary = 'b'.repeat(length);
+  return raw(
+    `--${boundary}\r\nContent-Disposition: form-data; name="a"; filename="a.png"\r\nContent-Type: image/png\r\n\r\nhi\r\n--${boundary}--\r\n`,
+    boundary,
+  );
+}
+
 async function failure(req: Request, limits = spec): Promise<unknown> {
   try {
     await readFiles(req, limits);
@@ -85,6 +94,15 @@ describe('readFiles', () => {
       headers: { 'content-type': 'multipart/form-data; boundary="abc"' },
     });
     expect(await failure(nobody)).toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('accepts a boundary of 70 characters and rejects a longer one with 400', async () => {
+    await expect(readFiles(bounded(70), spec)).resolves.toMatchObject([{ filename: 'a.png' }]);
+    expect(await failure(bounded(71))).toMatchObject({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'The multipart boundary is longer than 70 characters.',
+    });
   });
 
   it('reads quoted, plain and extended filenames, and an empty file list', async () => {

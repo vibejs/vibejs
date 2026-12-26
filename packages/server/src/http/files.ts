@@ -14,18 +14,7 @@ function boundaryOf(header: string): string | undefined {
 
 /** The index of `needle` in `hay` at or after `from`, or -1. */
 function find(hay: Uint8Array, needle: Uint8Array, from = 0): number {
-  const last = hay.length - needle.length;
-  for (let i = from; i <= last; i++) {
-    let same = true;
-    for (let j = 0; j < needle.length; j++) {
-      if (hay[i + j] !== needle[j]) {
-        same = false;
-        break;
-      }
-    }
-    if (same) return i;
-  }
-  return -1;
+  return Buffer.from(hay.buffer, hay.byteOffset, hay.byteLength).indexOf(needle, from);
 }
 
 /** One disposition parameter: `filename*` (UTF-8), then a quoted value, then a token. */
@@ -125,6 +114,8 @@ export async function readFiles(req: Request, spec: FilesBody): Promise<readonly
   }
   const boundary = boundaryOf(header);
   if (!boundary) throw bad('The multipart body has no boundary.');
+  // RFC 2046, section 5.1.1
+  if (boundary.length > 70) throw bad('The multipart boundary is longer than 70 characters.');
   if (!req.body) throw bad('The request has no body.');
   const cap = uploadCap(spec).limit;
   const reader = req.body.getReader();
