@@ -17,20 +17,28 @@ function find(hay: Uint8Array, needle: Uint8Array, from = 0): number {
   return Buffer.from(hay.buffer, hay.byteOffset, hay.byteLength).indexOf(needle, from);
 }
 
-/** One disposition parameter: `filename*` (UTF-8), then a quoted value, then a token. */
+// Reads each value whole, so text inside a value is never taken for a parameter.
+const PARAMETER = /;\s*([^=;\s]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;\s]+))/g;
+
+/** One disposition parameter: `filename*` (UTF-8), then a quoted value or a token. */
 function parameter(header: string, name: string): string | undefined {
-  const star = new RegExp(`${name}\\*=UTF-8''([^;\\s]+)`, 'i').exec(header);
-  if (star?.[1]) {
-    try {
-      return decodeURIComponent(star[1]);
-    } catch {
-      return undefined;
+  let value: string | undefined;
+  for (const match of header.matchAll(PARAMETER)) {
+    // `at` is typed for a group that did not match; an index is not.
+    const found = match.at(1)?.toLowerCase();
+    const token = match.at(3);
+    const encoded = found === `${name}*` && token?.match(/^UTF-8''(.+)$/i)?.[1];
+    if (encoded) {
+      try {
+        return decodeURIComponent(encoded);
+      } catch {
+        return undefined;
+      }
     }
+    if (found === name)
+      value ??= match.at(2)?.replaceAll('\\"', '"').replaceAll('\\\\', '\\') ?? token;
   }
-  const quoted = new RegExp(`${name}="((?:\\\\.|[^"\\\\])*)"`, 'i').exec(header);
-  if (quoted?.[1] !== undefined) return quoted[1].replaceAll('\\"', '"').replaceAll('\\\\', '\\');
-  const plain = new RegExp(`${name}=([^;\\s]+)`, 'i').exec(header);
-  return plain?.[1];
+  return value;
 }
 
 /** The last path part of a client's filename, or `''` when it names no file (`.`, `..`). */
