@@ -1,5 +1,7 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
 import { Agent, request as send } from 'node:http';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { defineContract, files, post } from '@usevibejs/contract';
 import * as v from 'valibot';
 import { expect, it, vi } from 'vitest';
@@ -69,6 +71,12 @@ const replace: Middleware = (req, next) => {
 };
 
 const rewrite: Middleware = (req, next) => next(new Request(req.url.replace('/v1/', '/api/'), req));
+
+/** Passes on an upload before the request itself. */
+const twice: Middleware = async (req, next) => {
+  await next(new Request('http://localhost/api/upload', { method: 'POST' }));
+  return next();
+};
 
 async function listen(options: AppOptions = {}) {
   const { logger } = captureLog();
@@ -148,7 +156,7 @@ it('limits an upload by the route that serves it, after middleware changed the p
   await app.close();
 });
 
-it('keeps the signal and the adapter fields of a request with a body', async () => {
+it('keeps the adapter fields of a request with a body, and no body as none', async () => {
   const seen: Request[] = [];
   const spy: Middleware = (req, next) => {
     seen.push(req);
@@ -157,13 +165,53 @@ it('keeps the signal and the adapter fields of a request with a body', async () 
   const { app, url } = await listen({ middleware: [spy] });
   await fetch(new URL('api/raw', url), { method: 'POST', body: 'abc' });
   expect(seen[0]).toMatchObject({ ip: '127.0.0.1', runtime: { name: 'node' } });
-  // The same object: the signal of a copy stops working once the copy is garbage collected.
-  const sent = new Request('http://localhost/api/raw', { method: 'POST', body: 'abc' });
-  await app.fetch(sent);
-  expect(seen[1].signal).toBe(sent.signal);
   await app.request('/api/raw', { method: 'POST' });
-  expect(seen[2].body).toBeNull();
+  expect(seen[1].body).toBeNull();
   await app.close();
+});
+
+it('aborts the signals of a request with a body and of its clone', async () => {
+  const kept: Request[] = [];
+  const keep: Middleware = async (req, next) => {
+    kept.push(req, req.clone());
+    return next();
+  };
+  const { logger } = captureLog();
+  const app = await VibeFactory.create(AppModule, { logger, middleware: [keep] });
+  const controller = new AbortController();
+  const { signal } = controller;
+  const sent = new Request('http://localhost/api/raw', { method: 'POST', body: 'abc', signal });
+  await app.fetch(sent);
+  controller.abort();
+  expect(kept.map((req) => req.signal.aborted)).toEqual([true, true]);
+});
+
+it('aborts a signal that outlives its request', async () => {
+  const signals: AbortSignal[] = [];
+  const keep: Middleware = async (req, next) => {
+    signals.push(req.signal);
+    return next();
+  };
+  const { logger } = captureLog();
+  const app = await VibeFactory.create(AppModule, { logger, middleware: [keep] });
+  const controller = new AbortController();
+  const { signal } = controller;
+  const sent = new Request('http://localhost/api/raw', { method: 'POST', body: 'abc', signal });
+  await app.fetch(sent);
+  setFlagsFromString('--expose-gc');
+  for (let i = 0; i < 5; i++) {
+    runInNewContext('gc()');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  controller.abort();
+  expect(signals[0].aborted).toBe(true);
+});
+
+it('gives each next() of middleware the limit of the route it reaches', async () => {
+  const { logger } = captureLog();
+  const app = await VibeFactory.create(AppModule, { logger, bodyLimit: 4, middleware: [twice] });
+  const res = await app.request('/api/raw', { method: 'POST', body: '12345' });
+  expect(res.status).toBe(413);
 });
 
 it('answers a method that no Request can have', async () => {

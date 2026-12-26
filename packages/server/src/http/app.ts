@@ -227,6 +227,11 @@ export async function createApp(
   let server: { readonly url?: string; close(force?: boolean): Promise<void> } | undefined;
   const hooks = new Map<string, () => void>();
 
+  const defaultCap: BodyCap = {
+    limit: bodyLimit,
+    tooLarge: () => new HttpError(413, 'BODY_TOO_LARGE'),
+  };
+
   /** Routes a request and runs its pipeline; every error becomes a problem response. */
   async function dispatch(
     req: Request,
@@ -253,7 +258,7 @@ export async function createApp(
       const { binding, params } = found;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
       const { body } = binding.route.def as RouteDef;
-      if (isFilesBody(body)) Object.assign(cap, uploadCap(body));
+      Object.assign(cap, isFilesBody(body) ? uploadCap(body) : defaultCap);
       const ctx = createContext({
         req,
         url,
@@ -304,11 +309,8 @@ export async function createApp(
       return finish(req, res, requestId, headers, started);
     }
     inFlight++;
-    // The limit for middleware too; dispatch() raises it for a files() route.
-    const cap: BodyCap = {
-      limit: bodyLimit,
-      tooLarge: () => new HttpError(413, 'BODY_TOO_LARGE'),
-    };
+    // Middleware has the default too; dispatch() sets the cap of the route.
+    const cap: BodyCap = { ...defaultCap };
     const run = (i: number, current: Request): Promise<Response> => {
       const next = middleware.at(i);
       return next
@@ -396,8 +398,7 @@ export async function createApp(
         const timeout = new Promise<boolean>(
           (resolve) => (timer = setTimeout(resolve, shutdownTimeout, true)),
         );
-        const timedOut = await Promise.race([finished, timeout]);
-        clearTimeout(timer);
+        const timedOut = await Promise.race([finished, timeout]).finally(() => clearTimeout(timer));
         if (timedOut) {
           const { message, code } = vibeError('VIBE9402', { timeout: shutdownTimeout, inFlight });
           logger.warn(message, { code });

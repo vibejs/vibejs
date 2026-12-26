@@ -32,6 +32,12 @@ async function abandon(
 }
 
 /**
+ * Keeps a copy alive as long as its signal: once a Request is garbage collected, its signal stops
+ * working, even for a handler that still listens to it.
+ */
+const copies = new WeakMap<AbortSignal, Request>();
+
+/**
  * `req` with a body that fails past `cap.limit` bytes, whoever reads it. `cap` is looked up on each
  * read, so it can change until the body is read. The result is a copy, because the body of a
  * request cannot be replaced.
@@ -64,10 +70,9 @@ export function limitBody(req: Request & Served, cap: BodyCap): Request {
   );
   const { method, headers, signal, ip } = req;
   const copy = new Request(req.url, { method, headers, signal, body, duplex: 'half' });
-  // What an adapter added stays. So does the signal itself: the copy's own one stops working once
-  // the copy is garbage collected, even if a handler still listens to it.
-  Object.assign(copy, Object.fromEntries(Object.entries(req)), { ip });
-  return Object.defineProperty(copy, 'signal', { value: signal });
+  copies.set(copy.signal, copy);
+  // What an adapter added stays.
+  return Object.assign(copy, Object.fromEntries(Object.entries(req)), { ip });
 }
 
 /**
