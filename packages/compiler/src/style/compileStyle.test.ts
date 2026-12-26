@@ -49,9 +49,9 @@ describe('compileStyle', () => {
       ':is(:is(:deep(.a)), .b) .c {}',
       ':is(:is([data-vb-7a1c2e3f] .a)) .c, :is(.b) .c[data-vb-7a1c2e3f] {}',
     ],
-    ['.a, , .b {}', '.a[data-vb-7a1c2e3f],, .b[data-vb-7a1c2e3f] {}'],
+    ['.a, , .b {}', '.a[data-vb-7a1c2e3f], , .b[data-vb-7a1c2e3f] {}'],
     [':is() {}', ':is() {}'],
-    [':is(.a, ) {}', ':is(.a[data-vb-7a1c2e3f],) {}'],
+    [':is(.a, ) {}', ':is(.a[data-vb-7a1c2e3f], ) {}'],
   ])('rewrites %j', (css, code) => {
     expect(compileStyle(css, options)).toMatchObject({ code, diagnostics: [] });
   });

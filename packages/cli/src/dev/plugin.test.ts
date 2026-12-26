@@ -155,7 +155,7 @@ describe('pageFetch', () => {
 
 /** A request with only the fields `isPageRequest` reads. */
 function nodeRequest(method: string, accept?: string): IncomingMessage {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only method and headers are read
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- only method and headers are read
   return { method, headers: { accept } } as IncomingMessage;
 }
 

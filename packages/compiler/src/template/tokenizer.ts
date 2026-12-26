@@ -14,6 +14,7 @@
 //   behind positions past the scanned index (the `lookAhead` end of a closing tag); the
 //   `newlines` array and its pushes are deleted;
 // - `fromCodePoint` from entities is `String.fromCodePoint` (entities@8 has none);
+// - entities@9: `EntityDecoder` with `htmlDecodeTree` is `HtmlEntityDecoder`, which holds its tree;
 // - `Tokenizer` is a named export, `Callbacks` is module-local, and imports use `.ts` extensions.
 /**
  * This Tokenizer is adapted from htmlparser2 under the MIT License listed at
@@ -40,7 +41,7 @@ IN THE SOFTWARE.
  */
 
 import type { VibeError } from '@usevibejs/errors'
-import { DecodingMode, EntityDecoder, htmlDecodeTree } from 'entities/decode'
+import { DecodingMode, HtmlEntityDecoder } from 'entities/decode'
 import { LineIndex, type Position } from '../diagnostics.ts'
 import { vibeError } from '../errors.gen.ts'
 import type { ElementNode } from './ast.ts'
@@ -258,7 +259,7 @@ export class Tokenizer {
   /** Line starts of the buffer for line / column calculation */
   private lines = new LineIndex('')
 
-  private readonly entityDecoder: EntityDecoder
+  private readonly entityDecoder: HtmlEntityDecoder
 
   public get inSFCRoot(): boolean {
     return this.stack.length === 0
@@ -270,9 +271,7 @@ export class Tokenizer {
   constructor(stack: ElementNode[], cbs: Callbacks) {
     this.stack = stack
     this.cbs = cbs
-    this.entityDecoder = new EntityDecoder(htmlDecodeTree, (cp, consumed) =>
-      this.emitCodePoint(cp, consumed),
-    )
+    this.entityDecoder = new HtmlEntityDecoder((cp, consumed) => this.emitCodePoint(cp, consumed))
   }
 
   public reset(): void {

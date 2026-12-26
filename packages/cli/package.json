@@ -59,7 +59,7 @@
   },
   "peerDependencies": {
     "@usevibejs/compiler": "workspace:*",
-    "vite": "catalog:"
+    "vite": "catalog:peers"
   },
   "peerDependenciesMeta": {
     "@usevibejs/compiler": {

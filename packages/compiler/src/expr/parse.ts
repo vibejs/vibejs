@@ -57,11 +57,9 @@ export function moduleOnly(node: Node): Node | undefined {
 
 /**
  * Where supported, oxc-parser hands its AST over through shared memory: parsing takes about half
- * the time of the JSON transfer. The option is experimental and not in its types.
+ * the time of the JSON transfer.
  */
-export const RAW_TRANSFER: { experimentalRawTransfer: boolean } = {
-  experimentalRawTransfer: rawTransferSupported(),
-};
+export const RAW_TRANSFER: { rawTransfer: boolean } = { rawTransfer: rawTransferSupported() };
 
 /** The options of every template expression parse. */
 export const PARSE_OPTIONS: ParserOptions = { lang: 'ts', preserveParens: false, ...RAW_TRANSFER };

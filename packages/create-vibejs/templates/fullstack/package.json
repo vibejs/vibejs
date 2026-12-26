@@ -12,20 +12,20 @@
     "@usevibejs/contract": "0.0.0-template",
     "@usevibejs/server": "0.0.0-template",
     "@usevibejs/ui": "0.0.0-template",
-    "valibot": "1.5.0"
+    "valibot": "1.6.0"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "@usevibejs/cli": "0.0.0-template",
     "@usevibejs/compiler": "0.0.0-template",
     "@usevibejs/language-tools": "0.0.0-template",
-    "@vitest/coverage-v8": "5.0.5",
-    "jsdom": "30.1.3",
-    "oxfmt": "0.73.0",
-    "oxlint": "1.88.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.2.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "typescript": "7.1.0-dev.20261015.1",
-    "vite": "8.3.4",
-    "vitest": "5.0.5"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "typescript": "$typescript"
