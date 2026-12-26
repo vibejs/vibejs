@@ -41,7 +41,7 @@ triggerRef(rows); // runs what reads rows now
 
 ## reactive and readonly
 
-`reactive()` returns a deeply reactive proxy of an object, an array, a `Map` or a `Set`. Nested refs are unwrapped when read.
+`reactive()` returns a deeply reactive proxy of an object, an array, a `Map` or a `Set`. A ref in an object property is unwrapped when read; a ref in an array, a `Map` or a `Set` is not.
 
 ```ts
 import { reactive, readonly, ref } from '@usevibejs/ui';

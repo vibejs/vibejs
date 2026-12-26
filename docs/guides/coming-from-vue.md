@@ -77,4 +77,4 @@ Importing one of these from `@usevibejs/ui` fails to type-check with TS2305 (mod
 - `app.config.globalProperties`: `app.provide()` and a composable that injects the value.
 - `defineCustomElement`: planned for a later version.
 - `defineStore` and Pinia: module-scope state in a composable. See [Shared state](../ui/reactivity.md#shared-state).
-- Server-side rendering and hydration: v0.1 renders in the browser only; server rendering is planned for a later version.
+- Streamed server rendering: `renderToString()` from `@usevibejs/ui/server` returns the whole HTML document at once, and `hydrate()` attaches the app to it in the browser. See [Server rendering](../ui/ssr.md).

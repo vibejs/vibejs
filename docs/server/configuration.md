@@ -125,4 +125,4 @@ The server decorators are TypeScript legacy decorators. The server `tsconfig.jso
 
 - Never enable `emitDecoratorMetadata` and never import `reflect-metadata`: dependencies are declared with `inject()`, not read from types.
 - Without `experimentalDecorators`, the decorators throw [VIBE9301](/errors/VIBE9301) when the decorated class is defined.
-- Vite and Vitest compile decorators with Oxc, which imports its helpers from `@oxc-project/runtime`. Keep `@oxc-project/runtime` as a direct dependency of the server package so that the helpers resolve.
+- Vite and Vitest compile decorators with Oxc and supply its helpers themselves, so the server needs no dependency on `@oxc-project/runtime`.
