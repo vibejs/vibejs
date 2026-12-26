@@ -234,7 +234,7 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
   | browser | `*.browser.test.ts` | Chromium |
   | integration | `*.integration.test.ts`, `*.vibe.test.ts` | after build, outside coverage |
 
-- **Coverage:** v8; `include`: `packages/*/src/**/*.ts`, `packages/create-vibejs/bin.js`, `scripts/**/*.ts` (except `scripts/e2e.ts` and `scripts/agent-eval.ts`), `docs/scripts/**/*.ts`; thresholds `{ 100: true, perFile: true }`. The `node` project also includes the `scripts/**` and `docs/scripts/**` tests.
+- **Coverage:** v8; `include`: `packages/*/src/**/*.ts`, `packages/create-vibejs/bin.js`, `scripts/**/*.ts` (except `scripts/e2e.ts`), `docs/scripts/**/*.ts`; thresholds `{ 100: true, perFile: true }`. The `node` project also includes the `scripts/**` and `docs/scripts/**` tests.
 - **Ignore hints:** only `/* v8 ignore ... -- @preserve <reason> */` with an entry in `coverage-ignores.json`. Remaining upstream defensive branches in forked code use the reason prefix `upstream-defensive:`. Deleting code is allowed only for compat/browser/base-mode branches. Allowlist additions need maintainer approval.
 - **`__DEV__`:** a real global, set in setup and toggled with `vi.stubGlobal`.
 - **TypeScript:** 7.0.2 runs `tsc -b` and the `*.test-d.ts` files. `catalog:ts-next` (an exact 7.1 nightly at least 3 days old, bumped weekly behind the corpus and LSP e2e gates) is used only by language-tools integration, vscode, examples, docs snippets and the CLI tool-contract test.

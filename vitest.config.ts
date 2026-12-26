@@ -114,7 +114,6 @@ export default defineConfig({
         '**/*.test-d.ts',
         '**/*.d.ts',
         'scripts/e2e.ts',
-        'scripts/agent-eval.ts',
       ],
       thresholds: { 100: true, perFile: true },
     },

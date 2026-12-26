@@ -56,7 +56,7 @@ A command exits with:
 A new app has an `AGENTS.md` with a block of vibe.js rules between two marker lines, and a `CLAUDE.md` that imports it with `@AGENTS.md`. The block holds:
 
 - the exact commands to run, through the app's own CLI;
-- the rules that agents most often get wrong in a vibe.js app;
+- the framework rules of a vibe.js app;
 - a one-line index of the docs in `node_modules/@usevibejs/cli/dist/docs`, so the agent reads the docs of the installed version instead of what it remembers.
 
 ```sh
