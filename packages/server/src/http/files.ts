@@ -33,6 +33,12 @@ function parameter(header: string, name: string): string | undefined {
   return plain?.[1];
 }
 
+/** The last path part of a client's filename, or `''` when it names no file (`.`, `..`). */
+function baseName(filename: string): string {
+  const base = filename.replace(/\p{Cc}/gu, '').replace(/^.*[/\\]/s, '');
+  return base === '.' || base === '..' ? '' : base;
+}
+
 /** True when `type` is listed, or matches a `type/*` pattern. */
 function allowed(type: string, patterns: readonly string[]): boolean {
   return patterns.some((pattern) => {
@@ -64,8 +70,9 @@ function parse(body: Uint8Array, spec: FilesBody, marker: Uint8Array): UploadedF
     pos = headerEnd + headerBreak.length;
     const disposition = /^content-disposition:[^\r\n]*/im.exec(header)?.[0] ?? '';
     const name = parameter(disposition, 'name');
-    const filename = parameter(disposition, 'filename');
-    if (!name || filename === undefined) throw bad('Only file parts are accepted.');
+    const rawName = parameter(disposition, 'filename');
+    if (!name || rawName === undefined) throw bad('Only file parts are accepted.');
+    const filename = baseName(rawName);
     if (files.length >= spec.maxFiles) {
       throw new HttpError(400, 'VIBE9507', `The upload has more than ${spec.maxFiles} files.`);
     }
