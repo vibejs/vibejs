@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { afterAll, expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import { copyApp, env, vibejs } from './app.ts';
 
 const root = copyApp();
@@ -32,7 +32,7 @@ it('builds the UI and a server that answers under plain node', async () => {
     cwd: root,
     env: { ...env, PORT: '0' },
   });
-  afterAll(() => void server.kill());
+  onTestFinished(() => void server.kill());
   const port = await new Promise<string>((resolve, reject) => {
     server.on('exit', (code) => reject(new Error(`the server exited with ${code}`)));
     server.stdout.on('data', (chunk: Buffer) => {
