@@ -2,14 +2,25 @@ import { HttpError } from './errors.ts';
 
 const JSON_TYPE = /^application\/(?:[\w.-]+\+)?json$/i;
 
+/** How many bytes of a request body may be read, and the error past that. */
+export interface BodyCap {
+  limit: number;
+  tooLarge: () => HttpError;
+}
+
+/** What srvx adds to the requests it serves. */
+interface Served {
+  readonly runtime?: { readonly name: string };
+  readonly ip?: string;
+}
+
 /**
  * Gives up on the rest of a body. A cancelled body leaves its Node connection stuck, and the
  * client's next request on it times out. So on Node the rest is read and dropped, which is what
  * Node does with a body that nobody reads.
  */
 async function abandon(
-  // srvx sets `runtime` on the requests it serves.
-  req: Request & { readonly runtime?: { readonly name: string } },
+  req: Request & Served,
   reader: ReadableStreamDefaultReader<Uint8Array>,
 ): Promise<void> {
   try {
@@ -21,41 +32,42 @@ async function abandon(
 }
 
 /**
- * `req` with a body that fails with `tooLarge()` past `limit` bytes, whoever reads it. A copy,
- * because the body of a request cannot be replaced; it keeps the `ip` the adapter sets.
+ * `req` with a body that fails past `cap.limit` bytes, whoever reads it. `cap` is looked up on each
+ * read, so it can change until the body is read. The result is a copy, because the body of a
+ * request cannot be replaced.
  */
-export function limitBody(
-  req: Request,
-  limit: number,
-  tooLarge: () => HttpError = () => new HttpError(413, 'BODY_TOO_LARGE'),
-): Request {
+export function limitBody(req: Request & Served, cap: BodyCap): Request {
   if (req.method === 'GET' || req.method === 'HEAD') return req;
+  // On Node, only looking at `req.body` already starts it; see `highWaterMark`.
+  if (req.runtime?.name !== 'node' && !req.body) return req;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  // oxlint-disable-next-line typescript/no-non-null-assertion -- checked above, or set by srvx
+  const open = () => (reader ??= req.body!.getReader());
   let size = 0;
   const body = new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
-        if (Number(req.headers.get('content-length')) > limit) throw tooLarge();
-        reader ??= req.body?.getReader();
-        if (!reader) return controller.close();
-        const read = await reader.read();
+        if (Number(req.headers.get('content-length')) > cap.limit) throw cap.tooLarge();
+        const read = await open().read();
         if (read.done) return controller.close();
         size += read.value.byteLength;
-        if (size <= limit) return controller.enqueue(read.value);
-        void abandon(req, reader);
-        throw tooLarge();
+        if (size <= cap.limit) return controller.enqueue(read.value);
+        void abandon(req, open());
+        throw cap.tooLarge();
       },
       cancel() {
-        reader ??= req.body?.getReader();
-        if (reader) void abandon(req, reader);
+        void abandon(req, open());
       },
     },
     // Reads nothing ahead: Node drops an untouched body itself, but not a started one.
     { highWaterMark: 0 },
   );
-  const { method, headers, signal } = req;
-  const init = { method, headers, signal, body, duplex: 'half' as const };
-  return Object.assign(new Request(req.url, init), { ip: Reflect.get(req, 'ip') as unknown });
+  const { method, headers, signal, ip } = req;
+  const copy = new Request(req.url, { method, headers, signal, body, duplex: 'half' });
+  // What an adapter added stays. So does the signal itself: the copy's own one stops working once
+  // the copy is garbage collected, even if a handler still listens to it.
+  Object.assign(copy, Object.fromEntries(Object.entries(req)), { ip });
+  return Object.defineProperty(copy, 'signal', { value: signal });
 }
 
 /**

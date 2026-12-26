@@ -14,7 +14,7 @@ import { JsonLogger, Logger } from '../logger.ts';
 import { Module } from '../module/decorators.ts';
 import { scan, type DynamicModule, type ModuleImport } from '../module/graph.ts';
 import { init, shutdown } from '../module/lifecycle.ts';
-import { limitBody } from './body.ts';
+import { limitBody, type BodyCap } from './body.ts';
 import {
   createContext,
   type CanActivate,
@@ -22,7 +22,7 @@ import {
   type Interceptor,
 } from './context.ts';
 import { HttpError, problem, renderError } from './errors.ts';
-import { limitFiles } from './files.ts';
+import { uploadCap } from './files.ts';
 import { createPipeline } from './pipeline.ts';
 import { createRouter, handlerName } from './router.ts';
 import {
@@ -227,21 +227,13 @@ export async function createApp(
   let server: { readonly url?: string; close(force?: boolean): Promise<void> } | undefined;
   const hooks = new Map<string, () => void>();
 
-  /** `req` with the body limit of its route: a files() route has its own, others have `bodyLimit`. */
-  const limited = (req: Request): Request => {
-    try {
-      const found = router.match(req.method, new URL(req.url).pathname);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
-      const body = 'binding' in found && (found.binding.route.def as RouteDef).body;
-      if (isFilesBody(body)) return limitFiles(req, body);
-    } catch {
-      // No such route: middleware may still answer, or dispatch() reports it.
-    }
-    return limitBody(req, bodyLimit);
-  };
-
   /** Routes a request and runs its pipeline; every error becomes a problem response. */
-  async function dispatch(req: Request, requestId: string, headers: Headers): Promise<Response> {
+  async function dispatch(
+    req: Request,
+    requestId: string,
+    headers: Headers,
+    cap: BodyCap,
+  ): Promise<Response> {
     const log = logger.child({ requestId });
     try {
       const url = new URL(req.url);
@@ -259,6 +251,9 @@ export async function createApp(
       const found = router.match(req.method, url.pathname);
       if ('allow' in found) return new Response(null, { status: 204, headers: found });
       const { binding, params } = found;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
+      const { body } = binding.route.def as RouteDef;
+      if (isFilesBody(body)) Object.assign(cap, uploadCap(body));
       const ctx = createContext({
         req,
         url,
@@ -309,17 +304,24 @@ export async function createApp(
       return finish(req, res, requestId, headers, started);
     }
     inFlight++;
+    // The limit for middleware too; dispatch() raises it for a files() route.
+    const cap: BodyCap = {
+      limit: bodyLimit,
+      tooLarge: () => new HttpError(413, 'BODY_TOO_LARGE'),
+    };
     const run = (i: number, current: Request): Promise<Response> => {
       const next = middleware.at(i);
       return next
         ? next(current, (replaced = current) => run(i + 1, replaced))
-        : dispatch(current, requestId, headers);
+        : dispatch(current, requestId, headers, cap);
     };
     try {
       let res: Response;
       try {
-        // Before the middleware, so that a body it reads is limited too.
-        res = await run(0, limited(req));
+        // No route takes these methods, and a Request with them cannot be made, so not limited either.
+        res = await (/^(?:CONNECT|TRACE|TRACK)$/.test(req.method)
+          ? dispatch(req, requestId, headers, cap)
+          : run(0, limitBody(req, cap)));
       } catch (error) {
         res = renderError(error, requestId, logger.child({ requestId }));
       }
@@ -384,20 +386,23 @@ export async function createApp(
     },
     close(signal) {
       closing ??= (async () => {
-        let timedOut = false;
-        if (inFlight > 0) {
-          let timer: ReturnType<typeof setTimeout> | undefined;
-          timedOut = await Promise.race([
-            new Promise<boolean>((resolve) => (drained = () => resolve(false))),
-            new Promise<boolean>((resolve) => (timer = setTimeout(resolve, shutdownTimeout, true))),
-          ]);
-          clearTimeout(timer);
-        }
+        const finished = (async () => {
+          if (inFlight > 0) await new Promise<void>((resolve) => (drained = resolve));
+          // Also waits for connections that still send a body or receive a stream.
+          await server?.close(false);
+          return false;
+        })();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<boolean>(
+          (resolve) => (timer = setTimeout(resolve, shutdownTimeout, true)),
+        );
+        const timedOut = await Promise.race([finished, timeout]);
+        clearTimeout(timer);
         if (timedOut) {
           const { message, code } = vibeError('VIBE9402', { timeout: shutdownTimeout, inFlight });
           logger.warn(message, { code });
+          await server?.close(true);
         }
-        await server?.close(timedOut);
         for (const [name, hook] of hooks) globalThis.process.off(name, hook);
         await shutdown(graph, signal);
       })();

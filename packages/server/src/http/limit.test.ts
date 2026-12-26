@@ -68,6 +68,8 @@ const replace: Middleware = (req, next) => {
   return next(new Request(req, { headers }));
 };
 
+const rewrite: Middleware = (req, next) => next(new Request(req.url.replace('/v1/', '/api/'), req));
+
 async function listen(options: AppOptions = {}) {
   const { logger } = captureLog();
   const app = await VibeFactory.create(AppModule, {
@@ -134,6 +136,47 @@ it('leaves a files() route to its own limit, whatever other routes allow', async
   for (const path of ['api/raw', 'hook']) {
     expect((await upload(path, 2 * LIMIT)).status).toBe(413);
   }
+  await app.close();
+});
+
+it('limits an upload by the route that serves it, after middleware changed the path', async () => {
+  const { app, url } = await listen({ middleware: [rewrite] });
+  const body = new FormData();
+  body.set('doc', new File(['x'.repeat(2 * LIMIT)], 'a.txt', { type: 'text/plain' }));
+  const res = await fetch(new URL('v1/upload', url), { method: 'POST', body });
+  expect(await res.text()).toBe(String(2 * LIMIT));
+  await app.close();
+});
+
+it('keeps the signal and the adapter fields of a request with a body', async () => {
+  const seen: Request[] = [];
+  const spy: Middleware = (req, next) => {
+    seen.push(req);
+    return next();
+  };
+  const { app, url } = await listen({ middleware: [spy] });
+  await fetch(new URL('api/raw', url), { method: 'POST', body: 'abc' });
+  expect(seen[0]).toMatchObject({ ip: '127.0.0.1', runtime: { name: 'node' } });
+  // The same object: the signal of a copy stops working once the copy is garbage collected.
+  const sent = new Request('http://localhost/api/raw', { method: 'POST', body: 'abc' });
+  await app.fetch(sent);
+  expect(seen[1].signal).toBe(sent.signal);
+  await app.request('/api/raw', { method: 'POST' });
+  expect(seen[2].body).toBeNull();
+  await app.close();
+});
+
+it('answers a method that no Request can have', async () => {
+  const { app, url } = await listen();
+  const status = (path: string) =>
+    new Promise<number | undefined>((resolve, reject) => {
+      const req = send(new URL(path, url), { method: 'TRACE' }, (res) => {
+        res.resume().on('end', () => resolve(res.statusCode));
+      });
+      req.on('error', reject).end();
+    });
+  expect(await status('api/raw')).toBe(405);
+  expect(await status('hook')).toBe(404);
   await app.close();
 });
 

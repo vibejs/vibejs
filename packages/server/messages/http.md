@@ -12,9 +12,9 @@ Routes are matched segment by segment. A static segment such as `/users/me` may 
 
 ## VIBE9402: Shutdown timeout
 
-> {inFlight} requests were still running after the shutdown timeout of {timeout} ms, so the server was closed with them in flight.
+> After the shutdown timeout of {timeout} ms, {inFlight} requests were still running or a connection was still busy, so the server closed them.
 
-`close()` stops accepting requests and waits for the running ones before it runs the shutdown hooks. After `shutdownTimeout` it closes the open connections and goes on.
+`close()` stops accepting requests and waits for the running ones before it runs the shutdown hooks. It also waits for connections that still send a request body or receive a streamed response. After `shutdownTimeout` it closes the open connections and goes on.
 
 ### Fix
 
