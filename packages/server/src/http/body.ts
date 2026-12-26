@@ -2,6 +2,79 @@ import { HttpError } from './errors.ts';
 
 const JSON_TYPE = /^application\/(?:[\w.-]+\+)?json$/i;
 
+/** How many bytes of a request body may be read, and the error past that. */
+export interface BodyCap {
+  limit: number;
+  tooLarge: () => HttpError;
+}
+
+/** What srvx adds to the requests it serves. */
+interface Served {
+  readonly runtime?: { readonly name: string };
+  readonly ip?: string;
+}
+
+/**
+ * Gives up on the rest of a body. A cancelled body leaves its Node connection stuck, and the
+ * client's next request on it times out. So on Node the rest is read and dropped, which is what
+ * Node does with a body that nobody reads.
+ */
+async function abandon(
+  req: Request & Served,
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): Promise<void> {
+  try {
+    if (req.runtime?.name === 'node') while (!(await reader.read()).done);
+    else await reader.cancel();
+  } catch {
+    // The client is gone; the rest of its body does not matter.
+  }
+}
+
+/**
+ * Keeps a copy alive as long as its signal: once a Request is garbage collected, its signal stops
+ * working, even for a handler that still listens to it.
+ */
+const copies = new WeakMap<AbortSignal, Request>();
+
+/**
+ * `req` with a body that fails past `cap.limit` bytes, whoever reads it. `cap` is looked up on each
+ * read, so it can change until the body is read. The result is a copy, because the body of a
+ * request cannot be replaced.
+ */
+export function limitBody(req: Request & Served, cap: BodyCap): Request {
+  if (req.method === 'GET' || req.method === 'HEAD') return req;
+  // On Node, only looking at `req.body` already starts it; see `highWaterMark`.
+  if (req.runtime?.name !== 'node' && !req.body) return req;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  // oxlint-disable-next-line typescript/no-non-null-assertion -- checked above, or set by srvx
+  const open = () => (reader ??= req.body!.getReader());
+  let size = 0;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        if (Number(req.headers.get('content-length')) > cap.limit) throw cap.tooLarge();
+        const read = await open().read();
+        if (read.done) return controller.close();
+        size += read.value.byteLength;
+        if (size <= cap.limit) return controller.enqueue(read.value);
+        void abandon(req, open());
+        throw cap.tooLarge();
+      },
+      cancel() {
+        void abandon(req, open());
+      },
+    },
+    // Reads nothing ahead: Node drops an untouched body itself, but not a started one.
+    { highWaterMark: 0 },
+  );
+  const { method, headers, signal, ip } = req;
+  const copy = new Request(req.url, { method, headers, signal, body, duplex: 'half' });
+  copies.set(copy.signal, copy);
+  // What an adapter added stays.
+  return Object.assign(copy, Object.fromEntries(Object.entries(req)), { ip });
+}
+
 /**
  * The JSON body of `req`, or `undefined` when it is empty. Throws an `HttpError`: 413 past `limit`
  * bytes (the stream is cancelled), 415 for a non-JSON content type, 400 for bad UTF-8 or JSON.

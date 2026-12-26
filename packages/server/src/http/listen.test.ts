@@ -1,4 +1,5 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
+import { request } from 'node:http';
 import { defineContract, get } from '@usevibejs/contract';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureLog } from '../../test/log.ts';
@@ -10,6 +11,7 @@ import type { Ctx } from './context.ts';
 const api = defineContract('/api', {
   hello: get('/hello', { response: { kind: 'raw', contentType: 'text/plain' } }),
   slow: get('/slow'),
+  stream: get('/stream', { response: { kind: 'raw', contentType: 'text/plain' } }),
 });
 
 let log: string[] = [];
@@ -27,6 +29,10 @@ class ApiController implements OnModuleDestroy {
     log.push('slow start');
     await new Promise<void>((resolve) => (release = resolve));
     log.push('slow end');
+  }
+  @Handle(api.stream)
+  stream(): Response {
+    return new Response(new ReadableStream({ start: (c) => c.enqueue(new Uint8Array(1)) }));
   }
   onModuleDestroy(): void {
     log.push('onModuleDestroy');
@@ -145,6 +151,32 @@ describe('close', () => {
     expect(lines.find((line) => line.code === 'VIBE9402')?.msg).toContain('1 requests');
     expect(log).toEqual(['slow start', 'onModuleDestroy', 'onApplicationShutdown(undefined)']);
     release();
+  });
+
+  it('closes within shutdownTimeout while a client still receives a stream', async () => {
+    const { app, lines } = await create(100);
+    const { url } = await app.listen(0, '127.0.0.1');
+    const reader = (await fetch(new URL('api/stream', url))).body!.getReader();
+    await reader.read();
+    await app.close();
+    await expect(reader.read()).rejects.toThrow('terminated');
+    expect(lines).toContainEqual(expect.objectContaining({ level: 'warn', code: 'VIBE9402' }));
+    expect(log).toEqual(['onModuleDestroy', 'onApplicationShutdown(undefined)']);
+  });
+
+  it('closes within shutdownTimeout while a client still sends a refused body', async () => {
+    const { app } = await create(100);
+    const { url } = await app.listen(0, '127.0.0.1');
+    const req = request(new URL('api/none', url), { method: 'POST' });
+    const answered = new Promise<number | undefined>((resolve, reject) => {
+      req.on('response', (res) => resolve(res.resume().statusCode)).on('error', reject);
+    });
+    req.write('x');
+    expect(await answered).toBe(404);
+    const closed = new Promise((resolve) => req.on('close', resolve));
+    await app.close();
+    await closed;
+    expect(log).toEqual(['onModuleDestroy', 'onApplicationShutdown(undefined)']);
   });
 
   it('returns the same promise on every call and runs the hooks once', async () => {
