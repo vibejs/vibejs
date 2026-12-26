@@ -105,6 +105,16 @@ describe('readFiles', () => {
     });
   });
 
+  it.each([
+    ['filename="../../x"; name="doc"', 'doc', 'x'],
+    ['filename="a; name=evil"; name="doc"', 'doc', 'a; name=evil'],
+    ['filename="a\\"; name=\\"evil"; name="doc"', 'doc', 'a"; name="evil'],
+    ['name="doc"; name="evil"; FileName="a.png"', 'doc', 'a.png'],
+  ])('takes no parameter from inside a value: %s', async (parameters, name, filename) => {
+    const body = `${part(`Content-Disposition: form-data; ${parameters}\r\nContent-Type: image/png`)}--bound--\r\n`;
+    await expect(readFiles(raw(body), spec)).resolves.toMatchObject([{ name, filename }]);
+  });
+
   it('reads quoted, plain and extended filenames, and an empty file list', async () => {
     const quoted = await readFiles(
       raw(
