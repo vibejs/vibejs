@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
-import { afterAll, expect, it, vi } from 'vitest';
+import { afterAll, expect, it, onTestFinished, vi } from 'vitest';
 import { copyApp, edit, env, vibejsArgs } from './app.ts';
 
 declare global {
@@ -56,7 +56,7 @@ it('serves the UI and the API on one port and is reused by a second dev', async 
 it('keeps state across a template edit and a backend restart, then routes and loads data', async () => {
   const { url } = await ready();
   const browser = await chromium.launch();
-  afterAll(() => browser.close());
+  onTestFinished(() => browser.close());
   const page = await browser.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
