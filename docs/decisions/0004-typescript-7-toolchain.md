@@ -1,6 +1,6 @@
 # 0004. TypeScript 7 toolchain and content-mapper type checking
 
-- Status: Accepted
+- Status: Accepted; the TypeScript pins and the nightly track are superseded by [0012](0012-stable-typescript.md)
 - Date: 2026-10-18
 
 ## Context

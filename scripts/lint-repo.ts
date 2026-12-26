@@ -26,15 +26,13 @@ const PUBLISHED = [
 ];
 /** Turkish-specific letters (rule 9), escaped so that this file stays ASCII. */
 export const TURKISH = /[\u011F\u011E\u0131\u015F\u015E\u0130\u00E7\u00C7\u00F6\u00D6\u00FC\u00DC]/;
-const SPECS = ['catalog:', 'catalog:ts-next', 'catalog:peers', 'workspace:*'];
+const SPECS = ['catalog:', 'catalog:peers', 'workspace:*'];
 const DEP_FIELDS = [
   'dependencies',
   'devDependencies',
   'peerDependencies',
   'optionalDependencies',
 ] as const;
-/** The C10 consumers of `catalog:ts-next`. */
-const TS_NEXT = /^(?:packages\/(?:language-tools|vscode|cli)|examples\/[^/]+|docs)\/package\.json$/;
 /** Server tsconfigs, the only ones that may enable legacy decorators (C10). */
 const SERVER_TSCONFIG =
   /^(?:packages\/server|examples\/[^/]+\/server|packages\/create-vibejs\/templates\/[^/]+\/server)\/tsconfig\.json$/;
@@ -357,8 +355,6 @@ export function main(root: string): number {
       for (const [name, spec] of Object.entries(pkg[field] ?? {})) {
         if (!SPECS.includes(spec)) {
           reportFile(file, 'dep-spec', `${field}.${name} is "${spec}"; use ${SPECS.join(', ')}`);
-        } else if (spec === 'catalog:ts-next' && !TS_NEXT.test(file)) {
-          reportFile(file, 'dep-spec', `${field}.${name}: catalog:ts-next is for C10 consumers`);
         } else if (spec === 'catalog:peers' && field !== 'peerDependencies') {
           reportFile(file, 'dep-spec', `${field}.${name}: catalog:peers is for peerDependencies`);
         }

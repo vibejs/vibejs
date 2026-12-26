@@ -17,8 +17,9 @@ updates:
       npm:
         patterns: ['*']
     ignore:
-      # TypeScript is pinned by hand: one stable pin plus the nightly track (ADR 0004).
-      - dependency-name: typescript
+      # tsgolint 7.1 rejects a tsconfig with `contentMappers` and has no option to allow them.
+      - dependency-name: oxlint-tsgolint
+        versions: ['>=7.1']
       # Node types follow the lowest supported Node major.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']

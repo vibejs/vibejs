@@ -288,17 +288,15 @@ describe('rule 3: decorators', () => {
 });
 
 describe('rule 4: dependency specs', () => {
-  it('rejects a version range and a catalog:ts-next outside C10 consumers', () => {
+  it('rejects a version range', () => {
     expect(
       lint({
         'packages/server/package.json': manifest('server', {
           dependencies: { vite: '^8.3.4' },
-          peerDependencies: { typescript: 'catalog:ts-next' },
         }),
       }),
     ).toEqual([
-      'packages/server/package.json:1:1 dep-spec dependencies.vite is "^8.3.4"; use catalog:, catalog:ts-next, catalog:peers, workspace:*',
-      'packages/server/package.json:1:1 dep-spec peerDependencies.typescript: catalog:ts-next is for C10 consumers',
+      'packages/server/package.json:1:1 dep-spec dependencies.vite is "^8.3.4"; use catalog:, catalog:peers, workspace:*',
     ]);
   });
 
@@ -313,16 +311,6 @@ describe('rule 4: dependency specs', () => {
     ).toEqual([
       'packages/server/package.json:1:1 dep-spec devDependencies.tsdown: catalog:peers is for peerDependencies',
     ]);
-  });
-
-  it('allows catalog:ts-next in packages/cli', () => {
-    expect(
-      lint({
-        'packages/cli/package.json': manifest('cli', {
-          devDependencies: { typescript: 'catalog:ts-next' },
-        }),
-      }),
-    ).toEqual([]);
   });
 });
 

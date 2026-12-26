@@ -1,4 +1,4 @@
-// The span constants equal the enums of the pinned TypeScript 7.1 (catalog:ts-next).
+// The span constants equal the enums of the pinned TypeScript.
 import { SpanMapFeature, SpanMapKind } from 'typescript/ast';
 import { expect, it } from 'vitest';
 import { Feature, SpanKind } from './builder.ts';

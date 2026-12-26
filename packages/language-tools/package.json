@@ -53,7 +53,7 @@
     "@usevibejs/ui": "workspace:*",
     "oxc-parser": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:ts-next"
+    "typescript": "catalog:"
   },
   "peerDependencies": {
     "@usevibejs/ui": "workspace:*"

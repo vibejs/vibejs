@@ -30,7 +30,6 @@
   "main": "./dist/extension.cjs",
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc -p .",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
@@ -38,7 +37,7 @@
     "@vscode/vsce": "catalog:",
     "ovsx": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "vscode-tmgrammar-test": "catalog:"
   },
   "contributes": {

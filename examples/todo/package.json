@@ -25,7 +25,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "playwright": "catalog:",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
     "vscode-jsonrpc": "catalog:"

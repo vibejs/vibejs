@@ -10,6 +10,7 @@
     { "path": "packages/server" },
     { "path": "packages/cli" },
     { "path": "packages/create-vibejs" },
+    { "path": "packages/vscode" },
     { "path": "docs" },
     { "path": "tsconfig.tools.json" },
     { "path": "tsconfig.dom-tests.json" }

@@ -1,4 +1,4 @@
-// The tool contract: the pinned real tools (tsc from catalog:ts-next with the built
+// The tool contract: the pinned real tools (tsc with the built
 // @usevibejs/language-tools mapper, the built compiler, oxlint, oxfmt, vitest with coverage-v8)
 // run through the built bin on copies of test/fixtures/broken and clean.
 import { spawnSync } from 'node:child_process';

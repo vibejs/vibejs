@@ -74,7 +74,7 @@ const args = (root: string): Record<StepName, string[]> => ({
   ],
 });
 
-/** TypeScript 7.1 runs content mappers; a 7.1 nightly (`7.1.0-dev.*`) passes. */
+/** TypeScript 7.1 runs content mappers; a 7.1 prerelease passes. */
 const tsTooOld = (version: string) => {
   const [major, minor] = version.split('.').map(Number);
   return major < 7 || (major === 7 && minor < 1);
@@ -223,8 +223,8 @@ export const check: CommandDef<CheckResult> = {
       }
     }
     if (missing.length) {
-      // TypeScript 7.1 is only on the next tag until it is stable; then install plain `typescript`.
-      const pkgs = missing.map((pkg) => (pkg === 'typescript' ? 'typescript@next' : pkg));
+      // Without a tag, npm keeps the range of a TypeScript that package.json already lists.
+      const pkgs = missing.map((pkg) => (pkg === 'typescript' ? 'typescript@latest' : pkg));
       const install = installCommand(packageManager(root), pkgs);
       // The 7.1 minimum is TypeScript's alone: name it only when typescript is the one package.
       const minimum = missing.join() === 'typescript' ? '7.1' : 'the required version';

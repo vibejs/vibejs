@@ -53,7 +53,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   },
