@@ -126,6 +126,39 @@ describe('readFiles', () => {
     expect(tight[0]?.bytes).toEqual(new Uint8Array([104, 105]));
   });
 
+  it.each([
+    ['../../etc/x', 'x'],
+    ['..\\..\\etc\\x', 'x'],
+    ['C:\\fakepath\\a.png', 'a.png'],
+    ['/etc\\../x', 'x'],
+    ['a/\n../b\n.png', 'b.png'],
+    ['a\u0000\u007f\u0085\t.png', 'a.png'],
+    ['a/\u2028/../../x', 'x'],
+    ['.env', '.env'],
+    ['...', '...'],
+    ['résumé 1.png', 'résumé 1.png'],
+    ['.', ''],
+    ['..', ''],
+    ['a/..', ''],
+    ['a/', ''],
+    ['.\u0000.', ''],
+  ])('keeps only the last path part of the filename %j', async (sent, filename) => {
+    const extended = `filename*=UTF-8''${encodeURIComponent(sent)}`;
+    const headers = `Content-Disposition: form-data; name="doc"; ${extended}\r\nContent-Type: image/png`;
+    const [file] = await readFiles(raw(`${part(headers)}--bound--\r\n`), spec);
+    expect(file.filename).toBe(filename);
+  });
+
+  it.each([
+    ['../../etc/x', 'x'],
+    ['..\\..\\etc\\x', 'x'],
+    ['', ''],
+  ])('does the same for the quoted filename %j', async (sent, filename) => {
+    const headers = `Content-Disposition: form-data; name="doc"; filename="${sent}"\r\nContent-Type: image/png`;
+    const [file] = await readFiles(raw(`${part(headers)}--bound--\r\n`), spec);
+    expect(file.filename).toBe(filename);
+  });
+
   it('rejects a bad filename encoding, a text field, a truncated body and a boundary without a break', async () => {
     expect(
       await failure(
@@ -226,6 +259,17 @@ describe('readFiles', () => {
 });
 
 describe('files() route', () => {
+  it('gives the handler no path from a filename sent over a real connection', async () => {
+    const { logger } = captureLog();
+    const app = await VibeFactory.create(AppModule, { logger });
+    const { url } = await app.listen(0, '127.0.0.1');
+    const body = new FormData();
+    body.append('doc', new File(['png'], '../../etc/x', { type: 'image/png' }));
+    const res = await fetch(new URL('uploads', url), { method: 'POST', body });
+    expect(await res.json()).toMatchObject([{ name: 'doc', filename: 'x' }]);
+    await app.close();
+  });
+
   it('gives the handler the files and answers limit and type failures as problems', async () => {
     const { lines, logger } = captureLog('debug');
     const app = await VibeFactory.create(AppModule, { logger, bodyLimit: 8 });
