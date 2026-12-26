@@ -200,7 +200,8 @@ function stateJson(state: unknown): string {
 function withState(html: string, state: unknown): string {
   if (state === undefined) return html;
   const tag = `<script type="application/json" id="${SERVER_STATE_ID}">${stateJson(state)}</script>`;
-  return html.replace('<head>', `<head>${tag}`);
+  // A function, because a string would expand `$'` and `$$` in the state.
+  return html.replace('<head>', () => `<head>${tag}`);
 }
 
 /** The one element of `doc` that `selector` matches. */
