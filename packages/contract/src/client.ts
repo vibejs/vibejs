@@ -118,8 +118,10 @@ function callFn(route: Route, options: ClientOptions) {
     const path = route.path.replace(/:(\w+)/g, (_, param: string) => {
       const params = input.params ?? {};
       const value = Object.hasOwn(params, param) ? params[param] : undefined;
-      if (value === undefined) throw vibeError('VIBE9091', { param, path: route.path });
-      return encodeURIComponent(String(value));
+      const text = value === undefined ? '' : String(value);
+      // `''`, `.` and `..` would build the URL of another route
+      if (['', '.', '..'].includes(text)) throw vibeError('VIBE9091', { param, path: route.path });
+      return encodeURIComponent(text);
     });
     const { location } = globalThis as { location?: Location };
     const url = new URL(

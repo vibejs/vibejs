@@ -2,13 +2,14 @@
 
 ## VIBE9091: Missing path param
 
-> The call to "{path}" is missing the path param "{param}".
+> The call to "{path}" has no usable value for the path param "{param}".
 
-A client call fills each `:param` of the route's full path from `input.params`. The call rejects before any request is sent when one of them is `undefined`. The types already require every path param, so this happens only when the input is cast or built at run time.
+A client call fills each `:param` of the route's full path from `input.params`. The call rejects before any request is sent when one of them is `undefined`, `''`, `.` or `..`. The last three would build the URL of another route: with an empty `id`, a call to `DELETE /todos/:id` would become `DELETE /todos`.
 
 ### Fix
 
-- Pass `params.{param}` in the call input.
+- Pass `params.{param}` in the call input, with a value other than an empty string, `.` or `..`.
+- Do not make the call while the value is still empty, such as an id that has not loaded.
 - Check that the route path "{path}" is the one you meant to call.
 
 ## VIBE9092: Upload is not FormData

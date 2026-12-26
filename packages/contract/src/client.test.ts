@@ -167,6 +167,22 @@ describe('createClient: requests', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it.each(['', '.', '..'])('rejects with VIBE9091 for the path param %j', async (id) => {
+    const { api, fetch } = client();
+    const error: unknown = await api.users
+      .one({ params: { orgId: 'o', id } })
+      .catch((e: unknown) => e);
+    expect(isVibeError(error, 'VIBE9091')).toBe(true);
+    expect(error).toMatchObject({ args: { param: 'id', path: '/orgs/:orgId/users/:id' } });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('accepts a path param that only contains dots or is 0', async () => {
+    const { api, requests } = client();
+    await api.users.one({ params: { orgId: '...', id: 0 } });
+    expect(new URL(requests[0].url).pathname).toBe('/api/orgs/.../users/0');
+  });
+
   it('reads only own params, so a param named like a prototype member is still required', async () => {
     const { fetch } = stub();
     const api = createClient(defineContract('/z', { one: get('/:constructor') }), {
