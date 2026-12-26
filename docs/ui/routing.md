@@ -219,7 +219,7 @@ The guards of one navigation run in this order, each after the previous one fini
 5. The lazy components of the entering records load.
 6. `router.beforeResolve`.
 
-Then the route changes, the views render, and `router.afterEach(to, from, failure?)` runs. Guards, redirects, loaders and hooks run in the app's injection context, so they can call `inject()` for values that the app provides. A guard that throws cancels the navigation; the error reaches `router.onError()`, or the console when no handler is registered.
+Then the route changes and `router.afterEach(to, from, failure?)` runs. The views render after it, in the next DOM update. Guards, redirects, loaders and hooks run in the app's injection context, so they can call `inject()` for values that the app provides. A guard that throws cancels the navigation; the error reaches `router.onError()`, or the console when no handler is registered.
 
 A page guards its own route with `onBeforeRouteLeave` and `onBeforeRouteUpdate` in its setup. They are removed when the page unmounts.
 
@@ -257,7 +257,7 @@ router.onError((error, to) => {
 
 ## Scroll behavior
 
-With the web history, the router restores the scroll position on back and forward, scrolls to the element of a hash, keeps the position when only the query changes, and scrolls to the top otherwise. `scrollBehavior` replaces this: it returns a position, `{ el }` for an element, `false` to leave the scroll as it is, or nothing for the top.
+With the web history, the router restores the scroll position on back and forward, scrolls to the element of a hash, keeps the position when only the query changes, and scrolls to the top otherwise. `scrollBehavior` replaces this: it returns a position, `{ el }` for an element, or `false` or nothing to leave the scroll as it is.
 
 ```ts
 import { createRouter, createWebHistory, type RouteRecordRaw } from '@usevibejs/ui/router';
@@ -284,13 +284,16 @@ A screen reader does not notice that the page changed. Announce the new page in 
 import type { Router } from '@usevibejs/ui/router';
 declare const router: Router;
 // ---cut---
+import { nextTick } from '@usevibejs/ui';
+
 const status = document.createElement('p');
 status.setAttribute('aria-live', 'polite');
 status.className = 'visually-hidden';
 document.body.append(status);
 
-router.afterEach((to, from, failure) => {
+router.afterEach(async (to, from, failure) => {
   if (failure) return;
+  await nextTick(); // The new page renders and sets its title.
   status.textContent = `${document.title}, page loaded`;
 });
 ```

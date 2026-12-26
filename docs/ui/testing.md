@@ -48,7 +48,7 @@ it('counts clicks', async () => {
 - `plugins`: plugins the app installs, in order, such as the router.
 - `attachTo`: where the host element is appended, an element or a selector; `document.body` by default.
 
-Other options fail with [VIBE7206](/errors/VIBE7206), which names the replacement.
+The options `global`, `stubs`, `shallow`, `data` and `attrs` fail with [VIBE7206](/errors/VIBE7206), which names the replacement.
 
 A component mounted in a test body or a `beforeEach` unmounts when the test finishes. When a test fails, its error ends with the rendered HTML of each mounted component. A component mounted in `beforeAll` stays until you call `wrapper.unmount()`.
 

@@ -31,16 +31,16 @@ Contract files (`*.contract.ts`) import only `@usevibejs/contract` and a schema 
 
 The route helpers are `get`, `post`, `put`, `patch` and `del`. Each takes a path and an optional definition:
 
-| Field                    | Meaning                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `params`                 | A schema for the path params; without one they are strings.                                            |
-| `query`                  | A schema for the query string. A key repeated in the URL, or typed as an array, is an array.           |
-| `headers`                | A schema for the request headers, with lowercase names.                                                |
-| `body`                   | A schema for the JSON request body, or `files()`; not allowed on `get` ([VIBE9004](/errors/VIBE9004)). |
-| `response`               | A schema for the JSON success body, or `raw()`. Without one the route answers 204.                     |
-| `status`                 | The success status: 200 (default), 201 or 202.                                                         |
-| `errors`                 | The error codes the route raises, each with its HTTP status.                                           |
-| `summary`, `description` | Text for the OpenAPI document.                                                                         |
+| Field                    | Meaning                                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `params`                 | A schema for the path params; without one they are strings.                                                                                                                                                           |
+| `query`                  | A schema for the query string. A key repeated in the URL is an array. A key that occurs once is an array only when the schema types it as one and carries a Standard JSON Schema converter (see [OpenAPI](#openapi)). |
+| `headers`                | A schema for the request headers, with lowercase names.                                                                                                                                                               |
+| `body`                   | A schema for the JSON request body, or `files()`; not allowed on `get` ([VIBE9004](/errors/VIBE9004)).                                                                                                                |
+| `response`               | A schema for the JSON success body, or `raw()`. Without one the route answers 204.                                                                                                                                    |
+| `status`                 | The success status: 200 (default), 201 or 202.                                                                                                                                                                        |
+| `errors`                 | The error codes the route raises, each with its HTTP status.                                                                                                                                                          |
+| `summary`, `description` | Text for the OpenAPI document.                                                                                                                                                                                        |
 
 Paths are `/` or segments such as `/users/:id/posts`; params start with `:` ([VIBE9001](/errors/VIBE9001)). The full path of a route is the contract prefix followed by the route path, and the application's `basePath` is prepended when it is served.
 

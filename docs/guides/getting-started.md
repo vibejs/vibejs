@@ -51,7 +51,7 @@ pnpm vibejs check
 
 Install the recommended VS Code extensions that the app lists in `.vscode/extensions.json`:
 
-- **vibe.js** (`vibejs.vibejs`): syntax highlighting, and type checking, hover and go to definition in `.vibe` files.
+- **vibe.js** (`vibejs.vibejs`): syntax highlighting, and type checking, hover and go to definition in `.vibe` files. It is not published yet; [build it from the repository](./editors.md#vs-code).
 - **TypeScript 7** (`TypeScriptTeam.native-preview`): the TypeScript language service that checks `.vibe` files through the app's `@usevibejs/language-tools`.
 - **Oxc** (`oxc.oxc-vscode`): lint and format on save.
 

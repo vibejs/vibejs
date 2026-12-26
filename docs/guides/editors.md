@@ -30,6 +30,18 @@ Install two extensions (a new app recommends both in `.vscode/extensions.json`):
 - **vibe.js** (`vibejs.vibejs`): highlighting and editing rules for `.vibe` files, and the hand-off of `.vibe` files to the TypeScript 7 extension;
 - **TypeScript 7** (`TypeScriptTeam.native-preview`): the language server.
 
+The vibe.js extension is not published yet, neither in the Visual Studio Marketplace nor in Open VSX, so VS Code does not find it. Build it from the vibe.js repository and install the file:
+
+```sh
+git clone https://github.com/vibejs/vibejs.git
+cd vibejs
+pnpm install
+pnpm build
+cd packages/vscode
+pnpm run package
+code --install-extension vibejs-0.0.0.vsix
+```
+
 VS Code runs project code only in a trusted workspace. In Restricted Mode, `.vibe` files are highlighted but not type-checked, and the vibe.js extension shows [VIBE6102](/errors/VIBE6102). Trust the folder to turn type checking on.
 
 ## Neovim
@@ -65,7 +77,7 @@ These come from the TypeScript language server and are tracked upstream.
 
 - **Rename from the script does not update the template** ([#63879](https://github.com/microsoft/TypeScript/issues/63879)). Renaming a `<script setup>` binding edits the script only; the template keeps the old name, and the next type check reports it. Use find references first, or search and replace in the file. Renaming a tag, a prop key or an event name in the template is refused.
 - **Auto-import completions** ([#64119](https://github.com/microsoft/TypeScript/issues/64119)). Completion in a `.vibe` file does not offer exports that the file does not import yet. Write the `import` yourself, or complete the name in a `.ts` file and copy the import.
-- **Formatting** ([#64579](https://github.com/microsoft/TypeScript/issues/64579)). The language server does not format `.vibe` files. Format them with the app's formatter: `vibejs check` reports formatting problems.
+- **Formatting** ([#64579](https://github.com/microsoft/TypeScript/issues/64579)). The language server does not format `.vibe` files, and the app's formatter, oxfmt, skips them: `vibejs check` reports no formatting problems in them, and `vibejs check --fix` leaves their format as it is.
 
 ## Troubleshooting
 

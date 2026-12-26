@@ -124,7 +124,7 @@ const status = ref<'loading' | 'error' | 'ready'>('loading');
 
 ## Lists
 
-`v-for` renders an element for each item of an array, an iterable such as a `Map` or `Set`, the numbers from 1 to `n`, or the values of an object. Every element in a `v-for` needs a unique, stable `:key` ([VIBE2203](/errors/VIBE2203)); only a numeric range needs none.
+`v-for` renders an element for each item of an array, an iterable such as a `Map` or `Set`, the numbers from 1 to `n`, or the values of an object. Every element in a `v-for` needs a unique, stable `:key` ([VIBE2203](/errors/VIBE2203)); only a range written as a number, such as `n in 3`, needs none.
 
 ```vibe
 <script setup lang="ts">
