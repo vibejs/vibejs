@@ -290,6 +290,7 @@ describe('render', () => {
     expect(res.status).toBe(201);
     expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
     expect(res.headers.get('x-rendered')).toBe('1');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(await res.text()).toBe('<div id="app"></div>|/todos/1?x=1|ok|GET');
     expect((await app.request('/index.html', page)).status).toBe(201);
     expect(await (await app.request('/app.js', page)).text()).toBe('asset');
@@ -321,10 +322,13 @@ describe('render', () => {
     await app.close();
   });
 
-  it('keeps a content type the render sets', async () => {
+  it('keeps a content type and a cache-control the render sets', async () => {
     const { app } = await renderApp(`
-      export const render = async () => ({ html: 'x', headers: { 'content-type': 'text/html' } });`);
-    expect((await app.request('/', page)).headers.get('content-type')).toBe('text/html');
+      const headers = { 'content-type': 'text/html', 'cache-control': 'public, max-age=60' };
+      export const render = async () => ({ html: 'x', headers });`);
+    const res = await app.request('/', page);
+    expect(res.headers.get('content-type')).toBe('text/html');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=60');
     await app.close();
   });
 

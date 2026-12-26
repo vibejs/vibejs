@@ -107,6 +107,31 @@ describe('the written HTML', () => {
   });
 });
 
+test('a render that fails leaves nothing in the head', async () => {
+  const head = createHead();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an async setup from untyped code
+  const setup = (async () => {
+    useHead({ title: 'Ada' });
+  }) as unknown as ComponentDef['setup'];
+  const def: ComponentDef = { setup, render: () => document.createTextNode('') };
+  expect(thrownCode(() => renderToString(createApp(def).use(head)))).toBe('VIBE5204');
+  expect(head.tags()).toEqual([]);
+
+  // Without createHead(), useHead() makes a head of its own. The next render must not use it.
+  await expect(renderToStringAsync(createApp(page()), { state: 1n })).rejects.toMatchObject({
+    code: 'VIBE5309',
+  });
+  const next: ComponentDef = {
+    setup: () => {
+      useHead({ meta: [{ name: 'page', content: 'next' }] });
+    },
+    render: () => document.createTextNode(''),
+  };
+  expect(renderToString(createApp(next))).toContain(
+    '<head><meta content="next" data-vibe-head="" name="page"></head>',
+  );
+});
+
 describe('renderToStringAsync without a document', () => {
   test('installs a document, writes the state, and removes the document', async () => {
     const html = await renderToStringAsync(createApp(page()).use(createHead()), {

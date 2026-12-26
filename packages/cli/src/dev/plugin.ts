@@ -247,6 +247,7 @@ export function vibejsDev(o: {
           for (const [name, value] of headers) res.setHeader(name, value);
           if (!res.hasHeader('content-type'))
             res.setHeader('content-type', 'text/html; charset=utf-8');
+          if (!res.hasHeader('cache-control')) res.setHeader('cache-control', 'private, no-store');
           res.end(result.html);
         } catch (error) {
           const e = error instanceof Error ? error : new Error(String(error));

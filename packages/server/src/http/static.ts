@@ -204,6 +204,8 @@ export async function renderPage(
     if (typeof result?.html !== 'string') throw new TypeError('render() returned no html string');
     const headers = new Headers(result.headers);
     if (!headers.has('content-type')) headers.set('content-type', TYPES.html);
+    // A page can hold one visitor's data, so no cache keeps it unless the app says so.
+    if (!headers.has('cache-control')) headers.set('cache-control', 'private, no-store');
     return new Response(result.html, { status: result.status ?? 200, headers });
   } catch (error) {
     const { message, code } = vibeError('VIBE9412', { path: url.pathname });

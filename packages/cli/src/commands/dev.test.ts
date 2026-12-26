@@ -288,7 +288,7 @@ describe('pages', () => {
   if (url === '/empty') return {};
   const api = await (await fetch('/api/health')).text();
   const body = \`<body><p>\${url} \${api} \${request.headers.get('cookie')}</p>\`;
-  if (url === '/plain') return { html: 'plain', headers: { 'content-type': 'text/plain' } };
+  if (url === '/plain') return { html: 'plain', headers: { 'content-type': 'text/plain', 'cache-control': 'max-age=1' } };
   return { html: template.replace('<body>', body), status: 201, headers: { 'x-page': '1' } };
 }
 `,
@@ -299,11 +299,13 @@ describe('pages', () => {
     expect(res.status).toBe(201);
     expect(res.headers.get('x-page')).toBe('1');
     expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
     const html = await res.text();
     expect(html).toContain('<p>/todos?x=1 ok sid=1</p>');
     expect(html).toContain('/@vite/client');
     expect(html).toContain('<script type="module" src="/src/main.ts">');
     const plain = await page(r, '/plain');
+    expect(plain.headers.get('cache-control')).toBe('max-age=1');
     expect([plain.status, plain.headers.get('content-type'), await plain.text()]).toEqual([
       200,
       'text/plain',
