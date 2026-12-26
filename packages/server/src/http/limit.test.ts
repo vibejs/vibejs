@@ -147,6 +147,21 @@ it('leaves a files() route to its own limit, whatever other routes allow', async
   await app.close();
 });
 
+it('answers 400 to an upload with an 8 KB boundary, without a search for it', async () => {
+  const { app, url } = await listen();
+  const res = await fetch(new URL('api/upload', url), {
+    method: 'POST',
+    headers: { 'content-type': `multipart/form-data; boundary=${'-'.repeat(8000)}x` },
+    body: '-'.repeat(400_000),
+  });
+  expect(res.status).toBe(400);
+  expect(await res.json()).toMatchObject({
+    code: 'BAD_REQUEST',
+    detail: 'The multipart boundary is longer than 70 characters.',
+  });
+  await app.close();
+});
+
 it('limits an upload by the route that serves it, after middleware changed the path', async () => {
   const { app, url } = await listen({ middleware: [rewrite] });
   const body = new FormData();
