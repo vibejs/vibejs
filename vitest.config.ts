@@ -3,9 +3,12 @@ import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 // Packages resolve to src through the vibejs-source condition, except in the integration project.
+// Server code resolves as Node does, without Vite's `module` condition: the ESM build it picks in
+// `@opentelemetry/api` (imported by the MCP SDK) has extensionless imports that Node cannot load.
+const serverConditions = defaultServerConditions.filter((condition) => condition !== 'module');
 const source = {
   resolve: { conditions: ['vibejs-source', ...defaultClientConditions] },
-  ssr: { resolve: { conditions: ['vibejs-source', ...defaultServerConditions] } },
+  ssr: { resolve: { conditions: ['vibejs-source', ...serverConditions] } },
 };
 const special = ['**/*.browser.test.ts', '**/*.integration.test.ts', '**/*.vibe.test.ts'];
 const uiSetup = ['packages/ui/vitest.setup.ts'];
