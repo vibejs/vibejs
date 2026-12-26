@@ -23,7 +23,7 @@
     "jsdom": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }

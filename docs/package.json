@@ -13,7 +13,7 @@
     "@usevibejs/server": "workspace:*",
     "@usevibejs/ui": "workspace:*",
     "create-vibejs": "workspace:*",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "valibot": "catalog:",
     "vitepress": "catalog:",
     "vitest": "catalog:"

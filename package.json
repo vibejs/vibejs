@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "pretypecheck": "pnpm errors",
-    "typecheck": "tsc -b && pnpm --dir packages/vscode typecheck",
-    "lint": "tsc -b && pnpm --dir packages/vscode typecheck && oxlint --type-aware --deny-warnings --disable-nested-config && node scripts/lint-repo.ts && knip",
+    "typecheck": "tsc -b",
+    "lint": "tsc -b && oxlint --type-aware --deny-warnings --disable-nested-config && node scripts/lint-repo.ts && knip",
     "fmt": "oxfmt --disable-nested-config",
     "pretest": "pnpm errors",
     "test": "vitest --project node --project dom",

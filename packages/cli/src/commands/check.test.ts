@@ -47,7 +47,7 @@ beforeEach(() => {
     recursive: true,
     filter: (src) => !src.endsWith('.vibe'),
   });
-  install('typescript', '7.1.0-dev.20261015.1', 'bin/tsc');
+  install('typescript', '7.1.2', 'bin/tsc');
   install('oxlint', '1.88.0', 'bin/oxlint');
   install('oxfmt', '0.73.0', 'bin/oxfmt');
   install('vitest', '5.0.5', 'vitest.mjs');
@@ -269,8 +269,8 @@ describe('required tools', () => {
       () => rmSync(join(root, 'node_modules/@vitest'), { recursive: true }),
       '@vitest/coverage-v8',
     ],
-    ['typescript 7.0.2', () => install('typescript', '7.0.2', 'bin/tsc'), 'typescript@next'],
-    ['typescript 6.0.3', () => install('typescript', '6.0.3', 'bin/tsc'), 'typescript@next'],
+    ['typescript 7.0.2', () => install('typescript', '7.0.2', 'bin/tsc'), 'typescript@latest'],
+    ['typescript 6.0.3', () => install('typescript', '6.0.3', 'bin/tsc'), 'typescript@latest'],
     ['oxlint without a bin', () => install('oxlint', '1.88.0'), 'oxlint'],
   ])(
     '%s gives VIBE8005 with the install command, exit 2 and no tool run',
@@ -289,11 +289,11 @@ describe('required tools', () => {
   it('names every missing package in one error, and the 7.1 minimum for typescript alone', async () => {
     install('typescript', '7.0.2', 'bin/tsc');
     expect((await run()).r.error!.message).toBe(
-      '`typescript` is missing or older than 7.1; install it with `npm install -D typescript@next`.',
+      '`typescript` is missing or older than 7.1; install it with `npm install -D typescript@latest`.',
     );
     rmSync(join(root, 'node_modules/oxlint'), { recursive: true });
     expect((await run()).r.error!.message).toBe(
-      '`typescript, oxlint` is missing or older than the required version; install it with `npm install -D typescript@next oxlint`.',
+      '`typescript, oxlint` is missing or older than the required version; install it with `npm install -D typescript@latest oxlint`.',
     );
   });
 

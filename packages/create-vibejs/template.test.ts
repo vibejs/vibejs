@@ -5,30 +5,27 @@ const template = (file: string) =>
   readFileSync(new URL(`templates/fullstack/${file}`, import.meta.url), 'utf8');
 const json = (file: string) => JSON.parse(template(file));
 
-/** The repo's `catalog` versions, with `typescript` from `catalogs.ts-next`. */
+/** The repo's `catalog` versions. */
 function catalog(): Record<string, string> {
   const yaml = readFileSync(new URL('../../pnpm-workspace.yaml', import.meta.url), 'utf8');
   const versions: Record<string, string> = {};
   let section = '';
   for (const line of yaml.split(/\r?\n/)) {
     if (!line.startsWith(' ')) section = line;
-    else if (/^ {2}\S.*:$/.test(line)) section = line.trim();
     const entry = /^ +'?([^':]+)'?: (\S+)$/.exec(line);
-    if (entry && ['catalog:', 'ts-next:'].includes(section)) versions[entry[1]] = entry[2];
+    if (entry && section === 'catalog:') versions[entry[1]] = entry[2];
   }
   return versions;
 }
 
-it('pins the third-party tools to the repo catalog and TypeScript to the ts-next pin', () => {
-  const { dependencies, devDependencies, overrides, engines } = json('package.json');
+it('pins the third-party tools to the repo catalog, with a stable TypeScript', () => {
+  const { dependencies, devDependencies, engines } = json('package.json');
   const pins = catalog();
-  expect(pins.typescript).toMatch(/^7\.1\.0-dev\./);
+  expect(pins.typescript).toMatch(/^\d+\.\d+\.\d+$/);
   for (const [name, spec] of Object.entries({ ...dependencies, ...devDependencies })) {
     const expected = name.startsWith('@usevibejs/') ? '0.0.0-template' : pins[name];
     expect([name, spec]).toEqual([name, expected]);
   }
-  // npm reads a prerelease TypeScript as outside the optional `>=5` peer range of valibot.
-  expect(overrides).toEqual({ typescript: '$typescript' });
   expect(engines).toEqual({ node: '^24.15.0 || >=26' });
 });
 

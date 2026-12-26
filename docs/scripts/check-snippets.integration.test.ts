@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { main } from './check-snippets.ts';
 
-// The real ts-next tsc on the fixture pages. guides/start.md imports the built
+// The real tsc on the fixture pages. guides/start.md imports the built
 // @usevibejs/errors above `// ---cut---`; errors/VIBE0001.md holds a broken example.
 const FIXTURE = fileURLToPath(new URL('fixtures/docs', import.meta.url));
 const NODE_MODULES = fileURLToPath(new URL('../node_modules', import.meta.url));

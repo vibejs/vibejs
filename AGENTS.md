@@ -19,8 +19,8 @@ vibe.js: npm scope `@usevibejs`, CLI `vibejs` (never `vibe`). Not monday.com Vib
 - Coverage is 100% per file. The only ignore hint is `/* v8 ignore next|if|else|start|stop -- @preserve <reason> */`, and it needs a `{ file, reason }` entry in `coverage-ignores.json`. Forked upstream code uses `upstream-defensive:` reasons.
 - `__DEV__` is read only inside function bodies and only in `packages/ui/src`. Tests toggle it with `vi.stubGlobal('__DEV__', false)`.
 - Decorators: legacy decorators only in `packages/server/src` (and example/template servers). Never `emitDecoratorMetadata` or `reflect-metadata`.
-- Dependencies: every spec is `catalog:` (versions live in `pnpm-workspace.yaml`) or `workspace:*`. `catalog:ts-next` is only for language-tools, vscode, cli, examples and docs.
-- TypeScript: `pnpm typecheck` (`tsc -b`) runs 7.0.2. Only `catalog:ts-next` consumers run the 7.1 nightly.
+- Dependencies: every spec is `catalog:` (versions live in `pnpm-workspace.yaml`) or `workspace:*`.
+- TypeScript: one stable version for the whole repository, pinned in the catalog. `pnpm typecheck` runs `tsc -b`.
 - Public text: no local paths, no personal data, and describe vibe.js on its own terms; `scripts/lint-repo.ts` enforces this.
 
 ## Git

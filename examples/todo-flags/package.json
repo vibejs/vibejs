@@ -19,7 +19,7 @@
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

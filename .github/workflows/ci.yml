@@ -118,26 +118,6 @@ jobs:
       # `pnpm docs` is a pnpm command, so the script runs through `pnpm run`.
       - run: pnpm run docs
 
-  ts-next:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          install: false
-      - run: node scripts/use-ts-next.ts
-      - run: pnpm install --no-frozen-lockfile
-      # As in `integration`: the npm install test needs the npm of a supported Node.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm typecheck
-      - run: pnpm test --run
-      - run: pnpm test:integration
-
   secrets:
     runs-on: ubuntu-latest
     env:

@@ -107,14 +107,14 @@ export function installPnpm(app: string, tarballs: Packs['tarballs']): void {
 /** Points the `@usevibejs/*` packages of an npm app at the tarballs and installs it. */
 export function installNpm(app: string, tarballs: Packs['tarballs']): void {
   const file = join(app, 'package.json');
-  const pkg = JSON.parse(readFileSync(file, 'utf8'));
+  const { engines, ...pkg } = JSON.parse(readFileSync(file, 'utf8'));
   // npm accepts an override of a direct dependency only with the same spec. The keys stay
-  // sorted, as the app's formatter wants them.
+  // sorted and `engines` last, as the app's formatter wants them.
   const specs = Object.entries(tarballs).map(([name, tarball]) => [name, `file:${tarball}`]);
   for (const [name, spec] of specs) {
     for (const deps of [pkg.dependencies, pkg.devDependencies]) if (deps[name]) deps[name] = spec;
   }
-  pkg.overrides = { ...Object.fromEntries(specs), ...pkg.overrides };
-  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+  const overrides = Object.fromEntries(specs);
+  writeFileSync(file, `${JSON.stringify({ ...pkg, overrides, engines }, null, 2)}\n`);
   must(run('npm', ['install', '--no-audit', '--no-fund'], app));
 }

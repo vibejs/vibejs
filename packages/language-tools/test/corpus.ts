@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The pinned TypeScript 7.1 (catalog:ts-next) `tsc`. */
+/** The pinned TypeScript's `tsc`. */
 export const TSC: string = fileURLToPath(
   new URL('../node_modules/typescript/bin/tsc', import.meta.url),
 );

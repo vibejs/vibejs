@@ -25,7 +25,7 @@ export interface Snippet {
   name?: string;
 }
 
-// The docs' TypeScript (catalog:ts-next); its exports map hides the bin.
+// The docs' TypeScript; its exports map hides the bin.
 const TSC = createRequire(import.meta.url)
   .resolve('typescript/package.json')
   .replace(/package\.json$/, 'bin/tsc');

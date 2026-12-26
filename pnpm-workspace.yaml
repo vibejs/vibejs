@@ -17,7 +17,7 @@ overrides:
   '@vscode/vsce>minimatch': ^11.0.8
 
 catalog:
-  typescript: 7.0.2
+  typescript: 7.1.2
   vite: 8.4.2
   vitest: 5.1.2
   '@vitest/coverage-v8': 5.1.2
@@ -61,8 +61,6 @@ catalog:
   '@modelcontextprotocol/client': ^2.5.0
 
 catalogs:
-  ts-next:
-    typescript: 7.1.0-dev.20261015.1
   # Ranges for peerDependencies, which the exact pins above would publish as exact versions.
   peers:
     vite: ^8.3.7

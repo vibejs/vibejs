@@ -1,4 +1,4 @@
-// The typecheck corpus and the demo: the pinned TypeScript 7.1 (catalog:ts-next) runs the built
+// The typecheck corpus and the demo: the pinned TypeScript runs the built
 // content mapper through `tsc -b --runExternalCode` on temp copies of test/fixtures/typecheck.
 // Every run passes --force: tsc caches mapper output by package version, which stays the same
 // while the mapper changes in this repository.
