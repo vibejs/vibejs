@@ -49,6 +49,15 @@ function raw(body: string, boundary = 'bound'): Request {
   });
 }
 
+/** An upload of one file whose boundary has `length` characters. */
+function bounded(length: number): Request {
+  const boundary = 'b'.repeat(length);
+  return raw(
+    `--${boundary}\r\nContent-Disposition: form-data; name="a"; filename="a.png"\r\nContent-Type: image/png\r\n\r\nhi\r\n--${boundary}--\r\n`,
+    boundary,
+  );
+}
+
 async function failure(req: Request, limits = spec): Promise<unknown> {
   try {
     await readFiles(req, limits);
@@ -85,6 +94,25 @@ describe('readFiles', () => {
       headers: { 'content-type': 'multipart/form-data; boundary="abc"' },
     });
     expect(await failure(nobody)).toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('accepts a boundary of 70 characters and rejects a longer one with 400', async () => {
+    await expect(readFiles(bounded(70), spec)).resolves.toMatchObject([{ filename: 'a.png' }]);
+    expect(await failure(bounded(71))).toMatchObject({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'The multipart boundary is longer than 70 characters.',
+    });
+  });
+
+  it.each([
+    ['filename="../../x"; name="doc"', 'doc', 'x'],
+    ['filename="a; name=evil"; name="doc"', 'doc', 'a; name=evil'],
+    ['filename="a\\"; name=\\"evil"; name="doc"', 'doc', 'a"; name="evil'],
+    ['name="doc"; name="evil"; FileName="a.png"', 'doc', 'a.png'],
+  ])('takes no parameter from inside a value: %s', async (parameters, name, filename) => {
+    const body = `${part(`Content-Disposition: form-data; ${parameters}\r\nContent-Type: image/png`)}--bound--\r\n`;
+    await expect(readFiles(raw(body), spec)).resolves.toMatchObject([{ name, filename }]);
   });
 
   it('reads quoted, plain and extended filenames, and an empty file list', async () => {
@@ -124,6 +152,39 @@ describe('readFiles', () => {
     );
     expect(tight).toMatchObject([{ filename: 'a.png', bytes: expect.any(Uint8Array) }]);
     expect(tight[0]?.bytes).toEqual(new Uint8Array([104, 105]));
+  });
+
+  it.each([
+    ['../../etc/x', 'x'],
+    ['..\\..\\etc\\x', 'x'],
+    ['C:\\fakepath\\a.png', 'a.png'],
+    ['/etc\\../x', 'x'],
+    ['a/\n../b\n.png', 'b.png'],
+    ['a\u0000\u007f\u0085\t.png', 'a.png'],
+    ['a/\u2028/../../x', 'x'],
+    ['.env', '.env'],
+    ['...', '...'],
+    ['résumé 1.png', 'résumé 1.png'],
+    ['.', ''],
+    ['..', ''],
+    ['a/..', ''],
+    ['a/', ''],
+    ['.\u0000.', ''],
+  ])('keeps only the last path part of the filename %j', async (sent, filename) => {
+    const extended = `filename*=UTF-8''${encodeURIComponent(sent)}`;
+    const headers = `Content-Disposition: form-data; name="doc"; ${extended}\r\nContent-Type: image/png`;
+    const [file] = await readFiles(raw(`${part(headers)}--bound--\r\n`), spec);
+    expect(file.filename).toBe(filename);
+  });
+
+  it.each([
+    ['../../etc/x', 'x'],
+    ['..\\..\\etc\\x', 'x'],
+    ['', ''],
+  ])('does the same for the quoted filename %j', async (sent, filename) => {
+    const headers = `Content-Disposition: form-data; name="doc"; filename="${sent}"\r\nContent-Type: image/png`;
+    const [file] = await readFiles(raw(`${part(headers)}--bound--\r\n`), spec);
+    expect(file.filename).toBe(filename);
   });
 
   it('rejects a bad filename encoding, a text field, a truncated body and a boundary without a break', async () => {
@@ -226,6 +287,17 @@ describe('readFiles', () => {
 });
 
 describe('files() route', () => {
+  it('gives the handler no path from a filename sent over a real connection', async () => {
+    const { logger } = captureLog();
+    const app = await VibeFactory.create(AppModule, { logger });
+    const { url } = await app.listen(0, '127.0.0.1');
+    const body = new FormData();
+    body.append('doc', new File(['png'], '../../etc/x', { type: 'image/png' }));
+    const res = await fetch(new URL('uploads', url), { method: 'POST', body });
+    expect(await res.json()).toMatchObject([{ name: 'doc', filename: 'x' }]);
+    await app.close();
+  });
+
   it('gives the handler the files and answers limit and type failures as problems', async () => {
     const { lines, logger } = captureLog('debug');
     const app = await VibeFactory.create(AppModule, { logger, bodyLimit: 8 });

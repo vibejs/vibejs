@@ -11,7 +11,12 @@ export interface FilesBody {
 /** One file part of a `files()` upload. `bytes.length` of every file sums to at most `maxBytes`. */
 export interface UploadedFile {
   readonly name: string;
+  /**
+   * The name the client gave the file: the last path part, without control characters. It is `''`
+   * when the client sent no name, `.` or `..`. Two files can have the same name.
+   */
   readonly filename: string;
+  /** The media type the client sent. The server does not compare it with `bytes`. */
   readonly type: string;
   readonly bytes: Uint8Array;
 }
