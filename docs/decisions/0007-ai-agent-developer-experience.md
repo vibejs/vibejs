@@ -14,7 +14,7 @@ A large share of application code is now written or edited by coding agents. Age
 - **Introspection.** `vibejs routes`, `di`, `components`, `request`, `errors`, `logs` and `explain` expose the running application and the error catalog.
 - **MCP server.** `vibejs mcp` is a stdio Model Context Protocol server built on the official TypeScript SDK. It discovers the running dev server, exposes a fixed, small set of tools in a deterministic order, each wrapping a `--json` command, plus search over the bundled docs. `--read-only` registers only non-mutating tools.
 - **Skills.** Skills cover multi-step workflows only (`vibejs-dev-loop`, `vibejs-add-resource`, `vibejs-cover-100`); `vibejs agents sync` writes them where agents look for them.
-- **Evaluation.** Before release, a fixed set of tasks is run with several coding agents, with and without the managed block, to measure task success and tune the block and the docs index.
+- **Evaluation.** Before release, a fixed set of tasks is run with several coding agents, with and without the managed block, to measure task success and tune the block and the docs index. _Correction, 2026-12-26: this was not done. v0.1.0 was released without a run against a real agent, so nothing here is backed by a measurement of vibe.js. The evaluation script was removed from this repository._
 
 ## Consequences
 
