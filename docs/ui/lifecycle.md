@@ -41,6 +41,8 @@ onBeforeUnmount(() => observer.disconnect());
 
 Effects that set up something outside the component, such as listeners on `window`, a timer or an observer, start in `onMounted` and stop in `onBeforeUnmount` or `onUnmounted`. Watchers and computed values created in setup stop by themselves. `onScopeDispose()` registers a cleanup that runs at unmount too, and also works in composables called outside a component.
 
+A [server render](./ssr.md) runs setup and none of the hooks in the table except `onErrorCaptured`; the others run in the browser, after hydration. So read `window` and other browser globals in `onMounted`, and give what setup itself starts a cleanup with `onScopeDispose()`, which runs on the server too.
+
 ## Hook order
 
 - **Mounting:** each component creates its DOM, then runs `onBeforeMount`, then inserts the DOM. A child creates and inserts its DOM while its parent builds its own, so a child's `onBeforeMount` and `onMounted` run before its parent's. When `onMounted` runs, the whole subtree is in the document.

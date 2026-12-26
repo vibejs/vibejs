@@ -20,6 +20,8 @@ const html = renderToString(createApp(App).use(createHead()));
 
 `renderToString()` mounts the app once, reads the document, and unmounts it. The same app cannot be mounted again. A second call throws [VIBE5306](/errors/VIBE5306). Create a new app for each render.
 
+Setup runs on the server; `onMounted()` and the other [lifecycle hooks](./lifecycle.md) of mounting, updating and unmounting do not. They run in the browser, after hydration.
+
 `renderToStringAsync()` waits until the installed router's first navigation settles, then returns the same kind of document. A redirect or a lazy page is included. An app with no router renders the same tree as `renderToString()`. A navigation that throws rejects the render with that error. A guard that cancels the first navigation leaves the document on the start location.
 
 `options.state` is a JSON value. It is written into `<script type="application/json" id="vibe-state">` in the head, with `<` escaped. `readServerState()` parses it. Pass the object returned by `dehydrate` from `@usevibejs/query`, and pass `readServerState()` to that package's `hydrate` before the client renders, so the query cache matches the document. A value JSON cannot write throws [VIBE5309](/errors/VIBE5309). Damaged JSON throws [VIBE5310](/errors/VIBE5310).

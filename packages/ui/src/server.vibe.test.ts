@@ -3,6 +3,7 @@ import { createApp } from '@usevibejs/ui';
 import { renderToString, renderToStringAsync } from '@usevibejs/ui/server';
 import { describe, expect, test } from 'vitest';
 import Escape from '../test/server/Escape.vibe';
+import Hooks from '../test/server/Hooks.vibe';
 
 const template =
   '<!doctype html><html><head><title>App</title></head><body><div id="app"></div></body></html>';
@@ -41,4 +42,19 @@ describe('text from a user stays text', () => {
     expect(html).not.toContain('<script');
     expect(html).toContain('<main data-ok="1">');
   });
+});
+
+test('no lifecycle hook runs on the server', async () => {
+  const hooks: string[] = [];
+  const rejected: unknown[] = [];
+  const onRejection = (reason: unknown) => rejected.push(reason);
+  process.on('unhandledRejection', onRejection);
+  const app = () => createApp(Hooks, { log: (hook: string) => hooks.push(hook) });
+  const html = renderToString(app());
+  expect(await renderToStringAsync(app(), { template })).toContain('<p>0px</p>');
+  await new Promise((done) => setTimeout(done));
+  process.off('unhandledRejection', onRejection);
+  expect(html).toContain('<p>0px</p>');
+  expect(rejected).toEqual([]);
+  expect(hooks).toEqual([]);
 });
