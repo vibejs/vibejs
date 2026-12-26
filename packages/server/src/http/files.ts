@@ -1,4 +1,5 @@
 import type { FilesBody, UploadedFile } from '@usevibejs/contract';
+import { limitBody } from './body.ts';
 import { HttpError } from './errors.ts';
 
 const encoder = new TextEncoder();
@@ -94,7 +95,7 @@ function parse(body: Uint8Array, spec: FilesBody, marker: Uint8Array): UploadedF
     if (end >= 2 && body[end - 2] === 13 && body[end - 1] === 10) end -= 2;
     const bytes = body.subarray(pos, end);
     if (total + bytes.byteLength > spec.maxBytes) {
-      throw new HttpError(413, 'VIBE9506', `The upload is larger than ${spec.maxBytes} bytes.`);
+      throw tooLarge(spec);
     }
     total += bytes.byteLength;
     files.push({ name, filename, type, bytes: bytes.slice() });
@@ -102,6 +103,16 @@ function parse(body: Uint8Array, spec: FilesBody, marker: Uint8Array): UploadedF
   }
   return files;
 }
+
+const tooLarge = (spec: FilesBody): HttpError =>
+  new HttpError(413, 'VIBE9506', `The upload is larger than ${spec.maxBytes} bytes.`);
+
+/** The largest multipart body of `spec`: `maxBytes` plus a small allowance for part headers. */
+const capOf = (spec: FilesBody): number => spec.maxBytes + 4096 + spec.maxFiles * 512;
+
+/** `limitBody` for a files() route. */
+export const limitFiles = (req: Request, spec: FilesBody): Request =>
+  limitBody(req, capOf(spec), () => tooLarge(spec));
 
 /**
  * The file parts of `req`. Reads at most `maxBytes` plus a small per-file header allowance, then
@@ -116,7 +127,7 @@ export async function readFiles(req: Request, spec: FilesBody): Promise<readonly
   const boundary = boundaryOf(header);
   if (!boundary) throw bad('The multipart body has no boundary.');
   if (!req.body) throw bad('The request has no body.');
-  const cap = spec.maxBytes + 4096 + spec.maxFiles * 512;
+  const cap = capOf(spec);
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -126,7 +137,7 @@ export async function readFiles(req: Request, spec: FilesBody): Promise<readonly
       if (read.done) break;
       size += read.value.byteLength;
       if (size > cap) {
-        throw new HttpError(413, 'VIBE9506', `The upload is larger than ${spec.maxBytes} bytes.`);
+        throw tooLarge(spec);
       }
       chunks.push(read.value);
     }

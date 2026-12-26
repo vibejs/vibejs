@@ -1,5 +1,5 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
-import type { HttpMethod } from '@usevibejs/contract';
+import { isFilesBody, type HttpMethod, type RouteDef } from '@usevibejs/contract';
 import {
   get,
   instantiate,
@@ -14,6 +14,7 @@ import { JsonLogger, Logger } from '../logger.ts';
 import { Module } from '../module/decorators.ts';
 import { scan, type DynamicModule, type ModuleImport } from '../module/graph.ts';
 import { init, shutdown } from '../module/lifecycle.ts';
+import { limitBody } from './body.ts';
 import {
   createContext,
   type CanActivate,
@@ -21,6 +22,7 @@ import {
   type Interceptor,
 } from './context.ts';
 import { HttpError, problem, renderError } from './errors.ts';
+import { limitFiles } from './files.ts';
 import { createPipeline } from './pipeline.ts';
 import { createRouter, handlerName } from './router.ts';
 import {
@@ -45,7 +47,7 @@ export interface AppOptions {
   readonly filters?: readonly (new () => ExceptionFilter)[];
   /** The application logger, provided globally as `Logger`; default `new JsonLogger()`. */
   readonly logger?: Logger;
-  /** The largest request body in bytes; default 1 MiB. */
+  /** The largest request body in bytes, also for middleware; default 1 MiB. `files()` has its own. */
   readonly bodyLimit?: number;
   /** How long `close()` waits for running requests, in ms; default 10 000. */
   readonly shutdownTimeout?: number;
@@ -225,6 +227,19 @@ export async function createApp(
   let server: { readonly url?: string; close(force?: boolean): Promise<void> } | undefined;
   const hooks = new Map<string, () => void>();
 
+  /** `req` with the body limit of its route: a files() route has its own, others have `bodyLimit`. */
+  const limited = (req: Request): Request => {
+    try {
+      const found = router.match(req.method, new URL(req.url).pathname);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
+      const body = 'binding' in found && (found.binding.route.def as RouteDef).body;
+      if (isFilesBody(body)) return limitFiles(req, body);
+    } catch {
+      // No such route: middleware may still answer, or dispatch() reports it.
+    }
+    return limitBody(req, bodyLimit);
+  };
+
   /** Routes a request and runs its pipeline; every error becomes a problem response. */
   async function dispatch(req: Request, requestId: string, headers: Headers): Promise<Response> {
     const log = logger.child({ requestId });
@@ -303,7 +318,8 @@ export async function createApp(
     try {
       let res: Response;
       try {
-        res = await run(0, req);
+        // Before the middleware, so that a body it reads is limited too.
+        res = await run(0, limited(req));
       } catch (error) {
         res = renderError(error, requestId, logger.child({ requestId }));
       }
