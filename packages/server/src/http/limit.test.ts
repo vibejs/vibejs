@@ -2,13 +2,13 @@
 import { Agent, request as send } from 'node:http';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { defineContract, files, post } from '@usevibejs/contract';
+import { defineContract, files, get, post } from '@usevibejs/contract';
 import * as v from 'valibot';
 import { expect, it, vi } from 'vitest';
 import { captureLog } from '../../test/log.ts';
 import { Controller, Handle, Module, UseGuards } from '../module/decorators.ts';
 import { VibeFactory, type AppOptions, type Middleware } from './app.ts';
-import type { CanActivate, Ctx } from './context.ts';
+import type { CanActivate, Ctx, RequestContext } from './context.ts';
 import { HttpError } from './errors.ts';
 
 const LIMIT = 256 * 1024;
@@ -21,6 +21,10 @@ const api = defineContract('/api', {
     response: text,
   }),
   secret: post('/secret', { response: text }),
+  who: get('/who', { response: text }),
+  copy: get('/copy', { response: text }),
+  wait: get('/wait', { response: text }),
+  feed: post('/feed', { response: text }),
 });
 
 class Deny implements CanActivate {
@@ -29,8 +33,27 @@ class Deny implements CanActivate {
   }
 }
 
+let aborted = 0;
+
 @Controller(api)
 class ApiController {
+  @Handle(api.who)
+  who(ctx: Ctx<typeof api.who>): string {
+    return `${String(ctx.ip)} ${String(ctx.req.headers.get('x-user'))}`;
+  }
+  @Handle(api.copy)
+  copy(ctx: Ctx<typeof api.copy>): string {
+    return new Request(ctx.req).url;
+  }
+  @Handle(api.wait)
+  wait(ctx: RequestContext): Response {
+    ctx.signal.addEventListener('abort', () => aborted++);
+    return new Response(new ReadableStream({ start: (c) => c.enqueue(new Uint8Array(1)) }));
+  }
+  @Handle(api.feed)
+  feed(ctx: RequestContext): Response {
+    return this.wait(ctx);
+  }
   @Handle(api.json)
   json(ctx: Ctx<typeof api.json>): Response {
     return new Response(`${String(ctx.ip)} ${JSON.stringify(ctx.body)}`);
@@ -71,6 +94,9 @@ const replace: Middleware = (req, next) => {
 };
 
 const rewrite: Middleware = (req, next) => next(new Request(req.url.replace('/v1/', '/api/'), req));
+
+const readdress: Middleware = (req, next) =>
+  next(Object.assign(new Request(req.url), { ip: '203.0.113.7' }));
 
 /** Passes on an upload before the request itself. */
 const twice: Middleware = async (req, next) => {
@@ -287,4 +313,46 @@ it('cancels the body of an in-process request when middleware does', async () =>
   expect((await app.fetch(new Request('http://localhost/drop', init))).status).toBe(200);
   expect(cancel).toHaveBeenCalledOnce();
   expect(await (await app.request('/drop', { method: 'POST' })).text()).toBe('dropped');
+});
+
+it.each(['GET', 'HEAD', 'POST'])('serves a %s request that middleware replaced', async (method) => {
+  const { app, url } = await listen({ middleware: [replace] });
+  const res = await fetch(new URL(method === 'POST' ? 'api/raw' : 'api/who', url), { method });
+  expect(res.status).toBe(200);
+  expect(await res.text()).toBe({ GET: '127.0.0.1 grace', HEAD: '', POST: '0' }[method]);
+  await app.close();
+});
+
+it('keeps the address of a replaced request, unless middleware sets one', async () => {
+  const { app, url } = await listen({ middleware: [readdress, replace] });
+  expect(await (await fetch(new URL('api/who', url))).text()).toBe('203.0.113.7 grace');
+  await app.close();
+});
+
+it('gives handlers a request that new Request() accepts', async () => {
+  const { app, url } = await listen();
+  expect(await (await fetch(new URL('api/copy', url))).text()).toBe(
+    String(new URL('api/copy', url)),
+  );
+  await app.close();
+});
+
+it.each([
+  ['GET', 'api/wait', []],
+  ['GET', 'api/wait', [replace]],
+  ['POST', 'api/feed', []],
+])('aborts the signal of a %s to /%s after a garbage collection', async (method, path, list) => {
+  aborted = 0;
+  const { app, url } = await listen({ middleware: list });
+  const client = new AbortController();
+  const res = await fetch(new URL(path, url), { method, signal: client.signal });
+  await res.body!.getReader().read();
+  setFlagsFromString('--expose-gc');
+  for (let i = 0; i < 5; i++) {
+    runInNewContext('gc()');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  client.abort();
+  await vi.waitFor(() => expect(aborted).toBe(1));
+  await app.close();
 });

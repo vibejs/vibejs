@@ -14,7 +14,7 @@ import { JsonLogger, Logger } from '../logger.ts';
 import { Module } from '../module/decorators.ts';
 import { scan, type DynamicModule, type ModuleImport } from '../module/graph.ts';
 import { init, shutdown } from '../module/lifecycle.ts';
-import { limitBody, type BodyCap } from './body.ts';
+import { limitBody, replace, type BodyCap } from './body.ts';
 import {
   createContext,
   type CanActivate,
@@ -322,7 +322,9 @@ export async function createApp(
     const run = (i: number, current: Request): Promise<Response> => {
       const next = middleware.at(i);
       return next
-        ? next(current, (replaced = current) => run(i + 1, replaced))
+        ? next(current, (sent = current) =>
+            run(i + 1, sent === current ? sent : replace(current, sent)),
+          )
         : dispatch(current, requestId, headers, cap);
     };
     try {
