@@ -11,6 +11,7 @@ import type { Signature, Type } from 'typescript/sync';
 import { vibeError } from '../errors.gen.ts';
 import type { Rule } from './engine.ts';
 import { outcome } from './outcome.ts';
+import { template } from './template.ts';
 
 /**
  * Where a result ends up: something reads its failure, only its success is used, nothing reads it,
@@ -40,20 +41,32 @@ const declarationOf = (signature: Signature | undefined) =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a signature is declared by one
   signature?.declaration?.resolve() as SignatureDeclaration | undefined;
 
+/** Whether `type` is what `useAsync()` returns. */
+const isAsync = (type: Type) =>
+  ['refresh', 'loading', 'error', 'data'].every((name) => type.getProperty(name));
+
+const isPromise = (type: Type): boolean =>
+  type.isUnionType() ? type.getTypes().some(isPromise) : type.getSymbol()?.name === 'Promise';
+
 const signatureOf = (type: Type) => type.getCallSignatures().at(0);
 
 /**
  * The client never throws, so the result of an API call must be read (VIBE8701), and its failure
- * must reach something (VIBE8709). Follows the result of each call through awaits, variables,
+ * must reach something (VIBE8709). `useAsync()` splits a result into `data` and `error`, so its
+ * `error` must be read (VIBE8702). Follows the result of each call through awaits, variables,
  * callbacks and functions of the project; anything it cannot follow counts as a read.
  */
 export const apiResult: Rule = ({ ts, checker, own, report }) => {
   const { isLog, acts, isHandled } = outcome({ ts, checker });
+  const { isShown, nameInTemplate } = template({ ts });
   const held = new Map<number, boolean>();
   const sources = new Map<Node, boolean>();
   const following = new Set<number>();
 
-  /** Whether `type` is an `ApiResult` (`ok` tells its members apart, each has `response`), or a promise or an array of it. */
+  /**
+   * Whether `type` is an `ApiResult` (`ok` tells its members apart, each has `response`), what
+   * `useAsync()` returns, or a promise or an array of them.
+   */
   function holds(type: Type): boolean {
     let known = held.get(type.id);
     if (known === undefined) {
@@ -68,9 +81,10 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
         known = (oks.includes(true) && oks.includes(false)) || types.some(holds);
       } else {
         known =
-          type.isTypeReference() &&
-          (type.isTupleType() || CONTAINERS.has(type.getSymbol()!.name)) &&
-          checker.getTypeArguments(type).some(holds);
+          (type.isTypeReference() &&
+            (type.isTupleType() || CONTAINERS.has(type.getSymbol()!.name)) &&
+            checker.getTypeArguments(type).some(holds)) ||
+          isAsync(type);
       }
       held.set(type.id, known);
     }
@@ -98,12 +112,6 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
       IGNORES_RETURN.test(declaration.getSourceFile().fileName)
     );
   }
-
-  /** Whether `node` is `(value);`, which is how the virtual code of a template shows a value. */
-  const isShown = (node: Node) =>
-    ts.isExpressionStatement(node) &&
-    ts.isParenthesizedExpression(node.expression) &&
-    node.getSourceFile().spanMap !== undefined;
 
   /** Where the value of `e` goes; `index` is its place in the array it was put in. */
   function flow(e: Node, index?: number): Flow {
@@ -202,6 +210,8 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     const f = declarationOf(checker.getResolvedSignature(call));
     if (!f) return 'read';
     if (hasBody(f)) return parameter(f, at, call);
+    // `useAsync(call)` has a rule of its own.
+    if (isUseAsync(f)) return 'read';
     if (ignoresReturn(call.arguments[at])) return 'dropped';
     // `Promise.all(calls)`, `todos.map((todo) => call(todo))`: the call holds what it was given.
     const generic = 'typeParameters' in f && f.typeParameters?.length;
@@ -273,8 +283,8 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
   /** Where the parts of a result go. */
   const uses = new Map<string, (node: Node) => Flow>([
     ['ok', (node) => status(node, true)],
-    ['data', () => 'success'],
     ['error', failure],
+    ...['data', 'loading', 'refresh'].map((name) => [name, () => 'success'] as const),
   ]);
 
   /** The value a declaration binds to `name`; a hole in an array pattern has no name. */
@@ -312,6 +322,8 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
       references.map((handle): Flow => {
         const node = handle.resolve()!;
         const p = node.parent;
+        const shown = nameInTemplate(node);
+        if (shown) return variable(shown, use);
         const declares = 'name' in p && p.name === node && !ts.isShorthandPropertyAssignment(p);
         const writes =
           ts.isBinaryExpression(p) &&
@@ -341,9 +353,52 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     return (ts.isArrowFunction(f) || ts.isFunctionExpression(f) ? callback(f) : undefined) ?? f;
   }
 
+  const isUseAsync = (f: SignatureDeclaration) =>
+    ts.isFunctionDeclaration(f) && f.name?.text === 'useAsync';
+
+  /**
+   * Whether a run of `fn`, the argument of `useAsync()`, can end in `error`: it resolves to an API
+   * result, throws, or awaits what can reject. A function that catches or reads the failure of its
+   * own calls does not count.
+   */
+  function canFail(fn: Expression): boolean {
+    const signature = signatureOf(checker.getTypeAtLocation(fn));
+    if (!signature) return false;
+    if (holds(signature.getReturnType())) return true;
+    const seen = new Set<Node>();
+    const found = { rejects: false, catches: false };
+    /** Whether `node`, or an own function that it calls, throws. */
+    const throws = (node: Node): boolean => {
+      if (ts.isThrowStatement(node) && acts(node)) return true;
+      if (ts.isCatchClause(node)) found.catches = true;
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression.getText();
+        const type = checker.getTypeAtLocation(node);
+        // `load.catch(f);` handles a copy: the failure of `load` itself goes on.
+        if ((callee.endsWith('.catch') && !isDiscarded(node)) || holds(type)) {
+          found.catches = true;
+        }
+        const f = declarationOf(checker.getResolvedSignature(node));
+        if (!f || !hasBody(f)) {
+          found.rejects ||= !callee.startsWith('Promise.') && isPromise(type);
+        } else if (!seen.has(f)) {
+          seen.add(f);
+          if (throws(f)) return true;
+        }
+      }
+      return node.forEachChild((child) => throws(child) || undefined) === true;
+    };
+    const f = declarationOf(signature);
+    return !f || !hasBody(f) || throws(f) || (found.rejects && !found.catches);
+  }
+
   /** Whether calling `f` gives the result of an API call that `f` did not read. */
   function isSource(f: SignatureDeclaration): boolean {
-    if (!own(f)) return ts.isTypeAliasDeclaration(f.parent) && f.parent.name.text === 'CallFn';
+    if (!own(f)) {
+      return (
+        isUseAsync(f) || (ts.isTypeAliasDeclaration(f.parent) && f.parent.name.text === 'CallFn')
+      );
+    }
     if (!hasBody(f)) return true;
     let known = sources.get(f);
     if (known === undefined) {
@@ -361,7 +416,8 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     if (ts.isCallExpression(node)) {
       if (!holds(checker.getTypeAtLocation(node))) return undefined;
       const f = declarationOf(checker.getResolvedSignature(node));
-      return f && isSource(f) ? flow(node) : undefined;
+      if (!f || !isSource(f) || (isUseAsync(f) && !canFail(node.arguments[0]))) return undefined;
+      return flow(node);
     }
     if (!ts.isIdentifier(node) && !ts.isPropertyAccessExpression(node)) return undefined;
     const p = node.parent;
@@ -380,6 +436,8 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     if (to !== 'dropped' && to !== 'success') return;
     const text = ts.isCallExpression(node) ? `${node.expression.getText()}()` : node.getText();
     const call = text.replace(/\s+/g, '');
-    report(node, vibeError(to === 'dropped' ? 'VIBE8701' : 'VIBE8709', { call }));
+    if (ts.isCallExpression(node) && isAsync(checker.getTypeAtLocation(node))) {
+      report(node, vibeError('VIBE8702', { call }));
+    } else report(node, vibeError(to === 'dropped' ? 'VIBE8701' : 'VIBE8709', { call }));
   };
 };

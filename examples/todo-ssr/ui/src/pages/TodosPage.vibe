@@ -6,10 +6,14 @@ import { API, TODOS } from '../api.ts';
 const api = inject(API)!;
 // The list the server rendered, until the first load in the browser is done.
 const rendered = inject(TODOS, undefined);
-const { data, refresh } = useAsync((signal) => api.todos.list(undefined, { signal }));
-const todos = computed(() => (data.value?.ok ? data.value.data : rendered));
+const {
+  data,
+  error: loadError,
+  refresh,
+} = useAsync((signal) => api.todos.list(undefined, { signal }));
+const todos = computed(() => data.value ?? rendered);
 const title = ref('');
-// The code of the last failed request.
+// The code of the last failed change.
 const error = ref<string>();
 
 async function add() {
@@ -34,6 +38,7 @@ async function toggle(id: string) {
       <button>Add</button>
     </form>
     <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="loadError" class="error">{{ loadError.code }}</p>
     <div v-if="todos">
       <ul>
         <li v-for="todo in todos" :key="todo.id">

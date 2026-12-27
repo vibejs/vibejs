@@ -1,18 +1,18 @@
 ---
 title: Data loading
-description: Load data with useAsync, keep it in sync with the route, abort stale requests, narrow typed API results and share state between components.
+description: Load data with useAsync, keep it in sync with the route, abort stale requests, show typed failures and share state between components.
 ---
 
 # Data loading
 
-`useAsync()` from `@usevibejs/ui` loads data in a component and keeps it current. Together with the typed API client, every request is aborted when it is no longer needed, and every outcome, failures included, is a typed value.
+`useAsync()` from `@usevibejs/ui` loads data in a component and keeps it current. Together with the typed API client, every request is aborted when it is no longer needed, and both the data and the failure are typed.
 
 ## useAsync
 
 `useAsync(fn)` calls `fn(signal)` right away and returns four values:
 
-- `data`: a ref with the value that the last run resolved to, or `undefined` before the first one finished.
-- `error`: a ref with what the last run threw, or `undefined`.
+- `data`: a ref with the value that the last run resolved to, or `undefined` before the first one finished. For a call of the API client it holds the response data.
+- `error`: a ref with the failure of the last run, or `undefined`: a failed request of the API client, or what `fn` threw.
 - `loading`: a ref that is `true` while a run is in progress.
 - `refresh()`: runs `fn` again; the promise resolves once that run is over and never rejects.
 
@@ -28,15 +28,17 @@ The todo page of the example app loads one todo by the id in the URL:
 <script setup lang="ts">
 import { useAsync } from '@usevibejs/ui';
 
-const { data, loading, refresh } = useAsync(async (signal) => {
+const { data, error, loading, refresh } = useAsync(async (signal) => {
   const res = await fetch('/api/health', { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as { status: string };
 });
 </script>
 
 <template>
   <p v-if="loading">Loading…</p>
-  <p v-else>Status: {{ data?.status ?? 'unknown' }}</p>
+  <p v-else-if="error">The server does not answer.</p>
+  <p v-else>Status: {{ data?.status }}</p>
   <button type="button" :disabled="loading" @click="refresh()">Reload</button>
 </template>
 ```
@@ -59,33 +61,46 @@ const results = useAsync(async (signal) => {
 });
 ```
 
+Show `results.error` as well as `results.data` ([Failures](#failures)).
+
 ## Aborting
 
 Each run gets its own `AbortSignal`. When a new run starts, the previous signal aborts; when the component unmounts, the current one aborts. Pass the signal to the client call, `{ signal }`, or to `fetch`, so that the request stops. An aborted run never writes `data`, `error` or `loading`, so a slow response can never overwrite a newer one.
 
 `useAsync()` belongs in setup or in a composable that setup calls; it needs a component or an effect scope that owns it ([VIBE7301](/errors/VIBE7301)).
 
-## Typed results
+## Failures
 
-The API client never rejects for an HTTP or network failure: each call resolves to a result that is either `{ ok: true, data }` or `{ ok: false, error }`. So with the client, failures arrive in `data`, and `error` holds only real bugs, such as an exception in `fn`.
+The API client never rejects for an HTTP or network failure: each call resolves to `{ ok: true, data }` or `{ ok: false, error }`. `useAsync()` opens this result. After a success `data` holds the response data. After a failure `error` holds the failure and `data` is `undefined`, so a page never shows the data of another request next to it.
 
-The same holds for a call in an event handler: read its result and show the failure. `vibejs check` reports a result that nothing reads as [VIBE8701](/errors/VIBE8701), and a result whose failure nobody sees as [VIBE8709](/errors/VIBE8709).
+Show `error` in every component that loads data. A request that failed otherwise looks like one that is still running, or like an empty list:
 
-Narrow on `ok` before reading the payload: in the template with `v-if="data?.ok"`, and in the script with `data.value?.ok`.
+```vibe
+<script setup lang="ts">
+import { useAsync } from '@usevibejs/ui';
 
-```ts
-import { computed, useAsync } from '@usevibejs/ui';
-type Result = { ok: true; data: { status: 'ok' } } | { ok: false; error: { code: string } };
-declare function health(options: { signal: AbortSignal }): Promise<Result>;
-// ---cut---
-const { data } = useAsync((signal) => health({ signal }));
+type Result =
+  | { ok: true; data: { status: string }; response: Response }
+  | { ok: false; error: { code: string }; response: Response | undefined };
+const props = defineProps<{ health: (options: { signal: AbortSignal }) => Promise<Result> }>();
 
-const status = computed(() =>
-  data.value?.ok ? data.value.data.status : (data.value?.error.code ?? 'checking'),
-);
+const { data, error } = useAsync((signal) => props.health({ signal }));
+</script>
+
+<template>
+  <p v-if="error">Failed: {{ error.code }}</p>
+  <p v-else-if="data">Status: {{ data.status }}</p>
+  <p v-else>Loading…</p>
+</template>
 ```
 
 `error.code` is one of the codes that the route declares in its contract, or a client code such as `NETWORK_ERROR`, so a `switch` over it is checked by TypeScript.
+
+An exception in `fn` is in `error` too. A function that does not return an API result can only fail this way: then the type of `error` is `unknown`, and `data` keeps the value of the last run that succeeded.
+
+`vibejs check` reports a component that never reads the `error` of its `useAsync()` as [VIBE8702](/errors/VIBE8702).
+
+A call in an event handler has no `useAsync()` around it: read its result and show the failure. `vibejs check` reports a result that nothing reads as [VIBE8701](/errors/VIBE8701), and a result whose failure nobody sees as [VIBE8709](/errors/VIBE8709).
 
 ## Shared state
 

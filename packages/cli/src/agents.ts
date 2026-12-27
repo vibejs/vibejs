@@ -58,7 +58,7 @@ export function renderBlock(exec: string, index: string): string {
     'Rules:',
     '',
     '- `.vibe` files use `<script setup lang="ts">` only; template refs use `useTemplateRef` only.',
-    '- UI: import `RouterLink`/`RouterView` explicitly; guards return `false` or a location, never call `next()`; load data with `useAsync` and narrow `data.value?.ok`.',
+    '- UI: import `RouterLink`/`RouterView` explicitly; guards return `false` or a location, never call `next()`; load data with `useAsync` and show its `error`.',
     '- UI tests: `mount()` from `@usevibejs/ui/testing` with `plugins: [router]` and `createMemoryHistory()`.',
     '- Services are injected into fields: `private readonly users = inject(UsersService)`. No constructor injection, no parameter decorators.',
     '- A handler takes one `ctx: Ctx<typeof contract.route>` and returns the route response type.',

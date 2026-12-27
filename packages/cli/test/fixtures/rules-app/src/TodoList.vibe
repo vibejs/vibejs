@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { useAsync } from '@usevibejs/ui';
+import type { Todo } from './api.ts';
+
+defineProps<{ todos: ReturnType<typeof useAsync<Todo>> }>();
+</script>
+
+<template>
+  <p v-if="todos.error.value">Failed</p>
+  <p v-else>{{ todos.data.value?.title }}</p>
+</template>

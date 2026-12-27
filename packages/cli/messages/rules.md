@@ -23,6 +23,42 @@ async function toggle(id: string) {
 }
 ```
 
+## VIBE8702: Failure of useAsync that nobody sees
+
+> Nothing reads the `error` of `{call}`, so a failed request looks like one that is still running.
+
+`useAsync()` puts the data of a request into `data` and a failure into `error`: a failed call of the typed client, or what the function threw. A component that shows only `data` or `loading` stays empty after a failure, and the user cannot tell why.
+
+`vibejs check` reports a `useAsync()` whose `error` nothing reads, in the script or the template. A `console` call alone does not count, because no user reads the console of the browser. When a function of the project returns the whole object, the rule checks the code that calls it.
+
+It reports nothing when the object is passed on as a whole, when another file can read it, and when the function given to `useAsync()` handles its failures itself: it has a `catch`, or it reads the result of its API calls without throwing.
+
+### Fix
+
+- Take `error` from `{call}` and show it, as in `<p v-if="error">Loading failed</p>`.
+- Return `error` next to `data` when `{call}` is in a composable.
+- When the user does not need to know, say why on the line before: `// vibe-allow VIBE8702: reason`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { inject, useAsync } from '@usevibejs/ui';
+import { API } from '../api.ts';
+
+const api = inject(API)!;
+const { data: todos, error } = useAsync((signal) => api.todos.list(undefined, { signal }));
+</script>
+
+<template>
+  <p v-if="error">{{ error.code }}</p>
+  <ul v-else-if="todos">
+    <li v-for="todo in todos" :key="todo.id">{{ todo.title }}</li>
+  </ul>
+  <p v-else>Loading…</p>
+</template>
+```
+
 ## VIBE8707: Form that reloads the page
 
 > Nothing prevents the submit after `@{event}`, so the browser loads the page again and the input is lost.

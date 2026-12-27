@@ -5,7 +5,7 @@ import { API } from './api.ts';
 
 const api = inject(API)!;
 const route = useRoute('user');
-const { data, loading } = useAsync((signal) =>
+const { data: user, error, loading } = useAsync((signal) =>
   api.users.one({ params: { id: Number(route.params.id) } }, { signal }),
 );
 const draft = ref('');
@@ -16,8 +16,8 @@ onBeforeRouteLeave(() => draft.value === '');
 <template>
   <section>
     <p v-if="loading" class="loading">Loading</p>
-    <h1 v-else-if="data?.ok">{{ data.data.name }}</h1>
-    <p v-else-if="data" class="error">{{ data.error.message }}</p>
+    <p v-else-if="error" class="error">{{ error.message }}</p>
+    <h1 v-else-if="user">{{ user.name }}</h1>
     <input v-model="draft" />
   </section>
 </template>

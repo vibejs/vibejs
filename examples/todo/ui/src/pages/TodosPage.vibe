@@ -6,9 +6,13 @@ import { API } from '../api.ts';
 
 const api = inject(API)!;
 const canRemoveDone = useFlag('removeDone');
-const { data: list, refresh } = useAsync((signal) => api.todos.list(undefined, { signal }));
+const {
+  data: list,
+  error: loadError,
+  refresh,
+} = useAsync((signal) => api.todos.list(undefined, { signal }));
 const title = ref('');
-// The code of the last failed request.
+// The code of the last failed change.
 const error = ref<string>();
 
 async function add() {
@@ -42,14 +46,15 @@ async function removeDone(todos: readonly { id: string; done: boolean }[]) {
       <button>Add</button>
     </form>
     <p v-if="error" class="error">{{ error }}</p>
-    <div v-if="list?.ok">
+    <p v-if="loadError" class="error">{{ loadError.code }}</p>
+    <div v-if="list">
       <ul>
-        <li v-for="todo in list.data" :key="todo.id">
+        <li v-for="todo in list" :key="todo.id">
           <input type="checkbox" :checked="todo.done" @change="toggle(todo.id)" />
           <RouterLink :to="{ name: 'todo', params: { id: todo.id } }">{{ todo.title }}</RouterLink>
         </li>
       </ul>
-      <button v-if="canRemoveDone" class="remove-done" @click="removeDone(list.data)">
+      <button v-if="canRemoveDone" class="remove-done" @click="removeDone(list)">
         Remove done
       </button>
     </div>

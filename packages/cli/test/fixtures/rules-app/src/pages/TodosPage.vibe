@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { computed, ref, useAsync } from '@usevibejs/ui';
+import { api } from '../api.ts';
+import { message, notify, unwrap } from '../notify.ts';
+import TodoList from '../TodoList.vibe';
+
+const page = ref(1);
+const { data: todos, error, loading, refresh } = useAsync((signal) => {
+  void page.value;
+  return api.todos.list(undefined, { signal });
+});
+// A component that gets the whole object shows its failure.
+const first = useAsync(async () => unwrap(await api.todos.one({ params: { id: '1' } })));
+const open = computed(() => todos.value?.filter((todo) => !todo.done).length ?? 0);
+// Shows its own failure, so nothing is left for `error`.
+const { data: second } = useAsync(async () => {
+  const r = await api.todos.one({ params: { id: '2' } });
+  if (r.ok) return r.data;
+  notify(r.error.code);
+  return undefined;
+});
+
+async function remove(id: string) {
+  const r = await api.todos.remove({ params: { id } });
+  if (!r.ok) return notify(r.error.code);
+  await refresh();
+}
+</script>
+
+<template>
+  <p v-if="loading">Loading…</p>
+  <p v-else-if="error">{{ error.code }}</p>
+  <template v-else>
+    <p>{{ open }} open</p>
+    <button v-for="todo in todos" :key="todo.id" type="button" @click="remove(todo.id)">
+      {{ todo.title }}
+    </button>
+  </template>
+  <p v-if="message">{{ message }}</p>
+  <p>{{ second?.title }}</p>
+  <TodoList :todos="first" />
+  <button type="button" @click="page++">Next</button>
+</template>
