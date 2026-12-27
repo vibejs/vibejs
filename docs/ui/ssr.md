@@ -82,7 +82,7 @@ await hydrateAsync(createApp(App).use(router), '#app');
 
 `hydrate()` attaches a new app to the nodes that string already contains. The same nodes stay when the client render matches. A different tag or text throws [VIBE5307](/errors/VIBE5307) and the container is left as it was. `mount()` still replaces its container. `hydrateAsync()` waits for the same first navigation, then hydrates, so a routed page matches the server HTML. Both take an element or a selector, as `mount()` does.
 
-Child components, slots, `v-if`, `v-for` and `RouterView` hydrate too. The server HTML marks the content of each block with `<!--[-->` and `<!--]-->` comments, and the client claims the nodes from there. Leave these comments in the HTML: a server node the client render does not claim is a mismatch.
+Child components, slots, `v-if`, `v-for` and `RouterView` hydrate too. The server HTML marks the content of each block with `<!--[-->` and `<!--]-->` comments, and the client claims the nodes from there. The comment after a `v-if`, a slot or a dynamic component names what the server chose, such as `<!--1-->` or `<!--HomePage-->`. Leave these comments in the HTML: a server node the client render does not claim, or another choice than on the server, is a mismatch. Bound attributes that differ are not: hydration writes the value of the browser.
 
 ```ts
 import { createApp, hydrate, type Component } from '@usevibejs/ui';

@@ -207,7 +207,7 @@ describe('renderToStringAsync', () => {
       ],
     });
     const html = await renderToStringAsync(createApp(RouterView).use(router));
-    expect(html).toContain('<body><p>home</p><!----></body>');
+    expect(html).toContain('<body><p>home</p><!--1--></body>');
     expect(router.currentRoute.value.path).toBe('/home');
   });
 

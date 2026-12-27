@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import Notice from './Notice.vibe';
+import Warning from './Warning.vibe';
+
+defineProps<{ off?: boolean; warn?: boolean }>();
+</script>
+
+<template>
+  <a v-if="off" href="/off">link</a>
+  <a v-else href="/on">link</a>
+  <component :is="warn ? Warning : Notice" />
+</template>

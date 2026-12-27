@@ -7,7 +7,7 @@ import { toRaw } from '../reactivity/dep.ts';
 import { isObject, looseToNumber, toText } from '../shared.ts';
 import { getValue, modelSync, setAttr, setText, shown } from './dom.ts';
 import { on } from './events.ts';
-import { isMarkingRanges } from './hydrateState.ts';
+import { isHydrating, isMarkingRanges } from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
 import { queuePostFlushCb } from './scheduler.ts';
 
@@ -52,15 +52,25 @@ function setChecked(el: HTMLInputElement, checked: boolean): void {
 /** Inputs in an IME composition: their value is not assigned until it ends. */
 const composing = new WeakSet<EventTarget>();
 
+/** Holds the display of an element that a server render hides, whose style has only `none`. */
+const DISPLAY = 'data-vibe-display';
+
 /**
  * Hides `el` with `display: none` while `get()` is falsy and restores its own display (or the
  * display of its `:style` binding) when shown. Codegen emits it for `v-show` on an element.
  */
 export function applyVShow(el: HTMLElement, get: () => unknown): void {
   const state = { display: el.style.display === 'none' ? '' : el.style.display, hidden: false };
+  if (isHydrating() && el.hasAttribute(DISPLAY)) {
+    state.display = el.getAttribute(DISPLAY)!;
+    el.removeAttribute(DISPLAY);
+  }
   shown.set(el, state);
   renderEffect(() => {
     state.hidden = !get();
+    if (isMarkingRanges() && state.hidden && state.display) {
+      el.setAttribute(DISPLAY, state.display);
+    }
     el.style.display = state.hidden ? 'none' : state.display;
   });
 }

@@ -25,6 +25,19 @@ import {
 import { currentInstance } from './instance.ts';
 
 /**
+ * The template node of each root claimed from the server. It has the static class and style, which
+ * the server's node holds mixed with the inherited ones.
+ */
+const origins = new WeakMap<Node, Node>();
+
+/** A static attribute of `el`: what its template says. */
+const staticAttr = (el: Element, name: string): string => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the template node of an element is one
+  const origin = (origins.get(el) ?? el) as Element;
+  return origin.getAttribute(name) ?? '';
+};
+
+/**
  * Returns a factory of the node that `html` parses to. `html` has exactly one root and parses
  * the same in any parent (codegen splits invalid nesting into its own template); with `ns` it is
  * parsed inside `<svg>` or `<math>`. The HTML is parsed on the first call; each call returns a
@@ -40,8 +53,10 @@ export function template(html: string, ns?: 'svg' | 'math'): () => Node {
       if (ns) node = node.firstChild!;
     }
     const clone = document.importNode(node, true);
-    if (!isHydrating()) return clone;
-    return claimHydrationNode(clone.nodeName) ?? clone;
+    const claimed = isHydrating() && claimHydrationNode(clone.nodeName);
+    if (!claimed) return clone;
+    origins.set(claimed, clone);
+    return claimed;
   };
 }
 
@@ -213,7 +228,7 @@ function normalizeClass(value: unknown): string {
  */
 export function setClass(el: Element, v: unknown, fallthrough = false): void {
   let slots = classes.get(el);
-  if (!slots) classes.set(el, (slots = [el.getAttribute('class') ?? '', '']));
+  if (!slots) classes.set(el, (slots = [staticAttr(el, 'class'), '']));
   slots[+fallthrough] = normalizeClass(v);
   const [own, inherited] = slots;
   const names = own.split(/\s+/);
@@ -282,8 +297,8 @@ function setStyleValue(style: CSSStyleDeclaration, name: string, value: unknown)
 export function setStyle(el: Element, v: unknown, fallthrough = false): void {
   let slots = styles.get(el);
   if (!slots) {
-    const initial = normalizeStyle(el.getAttribute('style') ?? '');
-    styles.set(el, (slots = [initial, {}, initial]));
+    const applied = normalizeStyle(el.getAttribute('style') ?? '');
+    styles.set(el, (slots = [normalizeStyle(staticAttr(el, 'style')), {}, applied]));
   }
   slots[+fallthrough] = normalizeStyle(v);
   const merged = { ...slots[0], ...slots[1] };

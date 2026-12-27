@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+const rows = ref(['a', 'b']);
+</script>
+
+<template>
+  <button @click="rows.push('c')">add</button>
+  <table>
+    <caption>
+      rows
+    </caption>
+    <tr>
+      <th>name</th>
+    </tr>
+    <tr v-for="row in rows" :key="row">
+      <td>{{ row }}</td>
+    </tr>
+    <tfoot></tfoot>
+  </table>
+</template>

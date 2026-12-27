@@ -4,6 +4,7 @@
 // getter. Node has no document, so the render installs one for the call and removes it.
 import { parseHTML } from 'linkedom';
 import { vibeError } from './errors.gen.ts';
+import { ROWS } from './runtime/hydrate.ts';
 import { isAppMounted, type App } from './runtime/app.ts';
 import { isolateHead, setTitle } from './runtime/head.ts';
 import { waitForInstalledRouter } from './router/router.ts';
@@ -45,7 +46,14 @@ const UNSAFE_NAME = /[\s"'<>/=]/;
 
 /** Escapes text for an element or a quoted attribute. */
 function escapeHtml(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  return (
+    value
+      .replaceAll('&', '&amp;')
+      .replaceAll('"', '&quot;')
+      .replaceAll('<', '&lt;')
+      // The parser turns a written one into a line feed.
+      .replaceAll('\r', '&#13;')
+  );
 }
 
 /** The start tag of `el` with `attrs`. */
@@ -79,7 +87,18 @@ function nodeHtml(node: Node): string {
 function childrenHtml(el: Element): string {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the tag name says so
   const parent = el.localName === 'template' ? (el as HTMLTemplateElement).content : el;
-  return [...parent.childNodes].map((node) => nodeHtml(node)).join('');
+  const table = el.localName === 'table';
+  let html = '';
+  let inRows = false;
+  for (const node of parent.childNodes) {
+    // The parser puts rows that are directly in a table into a tbody, which hydration removes.
+    if (table && node.nodeType === 1 && (node.nodeName.toLowerCase() === 'tr') !== inRows) {
+      inRows = !inRows;
+      html += inRows ? `<tbody ${ROWS}>` : '</tbody>';
+    }
+    html += nodeHtml(node);
+  }
+  return inRows ? `${html}</tbody>` : html;
 }
 
 /** One head tag, with attributes in name order so the string does not depend on the DOM. */

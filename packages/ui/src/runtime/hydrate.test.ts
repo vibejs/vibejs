@@ -7,8 +7,8 @@ import { thrownCode } from '../../test/codes.ts';
 import type { ComponentDef } from '../internal.ts';
 import { ref } from '../reactivity/ref.ts';
 import { createApp, type App } from './app.ts';
-import { enter, insert } from './block.ts';
-import { createComponent } from './component.ts';
+import { createIf, enter, insert } from './block.ts';
+import { createComponent, createDynamicComponent } from './component.ts';
 import { child, nthChild, setText, template, txt } from './dom.ts';
 import { renderToString, renderToStringAsync } from '../server.ts';
 import { hydrate, hydrateAsync } from './hydrate.ts';
@@ -25,6 +25,7 @@ import {
 import { renderEffect } from './renderEffect.ts';
 import { onErrorCaptured } from './lifecycle.ts';
 import { nextTick } from './scheduler.ts';
+import { applyVShow } from './vModel.ts';
 
 /** A root whose text is `read()`. The compiler emits this shape: one template, then `setText`. */
 function paragraph(read: () => string): ComponentDef {
@@ -320,6 +321,67 @@ describe('hydrate nested blocks', () => {
     fail = false;
     hydrate(createApp(parent), host);
     expect(host.innerHTML).toBe('<main><!--[--><p>child</p><!--]--><!----></main>');
+  });
+
+  test('keeps rows without a tbody', () => {
+    const table = template('<table><caption></caption></table>');
+    const row = template('<tr></tr>');
+    const make = (foot: boolean) => () =>
+      createApp({
+        render: () => {
+          const el = table();
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the template is an element
+          const parent = el as Element;
+          enter(parent);
+          insert([row(), row(), ...(foot ? [template('<tfoot></tfoot>')()] : [])], parent);
+          return el;
+        },
+      });
+    for (const foot of [false, true]) {
+      const host = serverHost(make(foot));
+      expect(host.querySelectorAll('tbody > tr')).toHaveLength(2);
+      hydrate(make(foot)(), host);
+      expect(host.querySelector('tbody')).toBeNull();
+      expect(host.querySelectorAll('table > tr')).toHaveLength(2);
+    }
+  });
+
+  test('throws VIBE5307 when a branch or a component is not the one of the server', () => {
+    const view = template('<p>same</p>');
+    const named = (name: string): ComponentDef => ({ name, render: () => view() });
+    const branch = (on: boolean) => () =>
+      createApp({ render: () => createIf(() => on, view, view) });
+    const dynamic = (name: string) => () =>
+      createApp({ render: () => createDynamicComponent(() => named(name)) });
+    for (const [server, client] of [
+      [branch(true), branch(false)],
+      [dynamic('Home'), dynamic('About')],
+    ]) {
+      const host = serverHost(server);
+      expect(thrownCode(() => hydrate(client(), host))).toBe('VIBE5307');
+      hydrate(server(), host);
+      expect(host.textContent).toBe('same');
+    }
+  });
+
+  test('shows an element with its own display that the server hid', async () => {
+    const view = template('<i style="display: flex"></i>');
+    const on = ref(false);
+    const make = () =>
+      createApp({
+        render: () => {
+          const el = view();
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the template is an element
+          applyVShow(el as HTMLElement, () => on.value);
+          return el;
+        },
+      });
+    const host = serverHost(make);
+    hydrate(make(), host);
+    expect(host.innerHTML).toBe('<i style="display: none;"></i>');
+    on.value = true;
+    await nextTick();
+    expect(host.innerHTML).toBe('<i style="display: flex;"></i>');
   });
 
   test('throws VIBE5307 when the server range of a block is missing or has more nodes', () => {

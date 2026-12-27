@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import Notice from './Notice.vibe';
+
+const on = ref(true);
+</script>
+
+<template>
+  <button @click="on = !on">toggle</button>
+  <Notice :class="{ on }" :style="{ opacity: on ? 1 : null }" />
+  <i v-show="!on" style="display: flex">off</i>
+</template>
