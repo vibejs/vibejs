@@ -24,6 +24,11 @@ export type ParamKeys<P extends string> = P extends `${string}:${infer K}/${infe
 
 /** What a route declares besides its method and path. */
 export interface RouteDef<P extends string = string> {
+  /**
+   * Who may call the route: `'public'`, or a name such as `'user'` that a guard of the route grants
+   * with `static access`.
+   */
+  readonly access: 'public' | (string & {});
   /** Validates the route's own path params; it must cover every one of them. */
   readonly params?: [ParamKeys<P>] extends [never]
     ? never
@@ -73,7 +78,7 @@ export function isRouteSpec(value: unknown): value is RouteSpec {
   return typeof value === 'object' && value !== null && specs.has(value);
 }
 
-function route(method: HttpMethod, path: string, def: RouteDef = {}): RouteSpec {
+function route(method: HttpMethod, path: string, def: Partial<RouteDef> = {}): RouteSpec {
   checkPath(path, false);
   // A fetch Request rejects a GET with a body, so no client could call the route.
   if (method === 'GET' && def.body !== undefined) throw vibeError('VIBE9004', { path });
@@ -87,55 +92,47 @@ type Def<P extends string, D> = RouteDef<P> & {
   readonly [K in Exclude<keyof D, keyof RouteDef>]: never;
 };
 
-// Each builder has an overload without a def (or with `undefined`), so that a call's context (such as the routes record
-// of defineContract) cannot infer the def type: a route without a def has the def type `{}`.
-
 /** Declares a GET route. */
-export function get<const P extends string>(path: P, def?: undefined): RouteSpec<'GET', P, {}>;
 export function get<const P extends string, const D extends Def<P, D> & { readonly body?: never }>(
   path: P,
-  def: D | undefined,
+  def: D,
 ): RouteSpec<'GET', P, D>;
-export function get(path: string, def?: RouteDef): RouteSpec {
+export function get(path: string, def: RouteDef): RouteSpec {
   return route('GET', path, def);
 }
 
 /** Declares a POST route. */
-export function post<const P extends string>(path: P, def?: undefined): RouteSpec<'POST', P, {}>;
 export function post<const P extends string, const D extends Def<P, D>>(
   path: P,
-  def: D | undefined,
+  def: D,
 ): RouteSpec<'POST', P, D>;
-export function post(path: string, def?: RouteDef): RouteSpec {
+export function post(path: string, def: RouteDef): RouteSpec {
   return route('POST', path, def);
 }
 
 /** Declares a PUT route. */
-export function put<const P extends string>(path: P, def?: undefined): RouteSpec<'PUT', P, {}>;
 export function put<const P extends string, const D extends Def<P, D>>(
   path: P,
-  def: D | undefined,
+  def: D,
 ): RouteSpec<'PUT', P, D>;
-export function put(path: string, def?: RouteDef): RouteSpec {
+export function put(path: string, def: RouteDef): RouteSpec {
   return route('PUT', path, def);
 }
 
 /** Declares a PATCH route. */
-export function patch<const P extends string>(path: P, def?: undefined): RouteSpec<'PATCH', P, {}>;
 export function patch<const P extends string, const D extends Def<P, D>>(
   path: P,
-  def: D | undefined,
+  def: D,
 ): RouteSpec<'PATCH', P, D>;
-export function patch(path: string, def?: RouteDef): RouteSpec {
+export function patch(path: string, def: RouteDef): RouteSpec {
   return route('PATCH', path, def);
 }
 
 /** Declares a DELETE route. */
-export function del<const P extends string>(path: P, def?: undefined): RouteSpec<'DELETE', P, {}>;
 export function del<const P extends string, const D extends Def<P, D>>(
   path: P,
-  def: D | undefined,
+  def: D,
 ): RouteSpec<'DELETE', P, D>;
-export function del(path: string, def?: RouteDef): RouteSpec {
+export function del(path: string, def: RouteDef): RouteSpec {
   return route('DELETE', path, def);
 }

@@ -12,13 +12,25 @@ import { VibeFactory, type AppOptions } from './app.ts';
 import type { Ctx } from './context.ts';
 
 const api = defineContract('/api', {
-  shared: get('/shared', { response: { kind: 'raw', contentType: 'text/plain' } }),
-  hello: get('/hello', { response: { kind: 'raw', contentType: 'text/plain' } }),
-  ip: get('/ip', { response: { kind: 'raw', contentType: 'text/plain' } }),
-  slow: get('/slow'),
-  stream: get('/stream', { response: { kind: 'raw', contentType: 'text/plain' } }),
-  broken: get('/broken/:as', { response: { kind: 'raw', contentType: 'text/plain' } }),
-  follow: get('/follow', { response: { kind: 'raw', contentType: 'text/plain' } }),
+  shared: get('/shared', {
+    access: 'public',
+    response: { kind: 'raw', contentType: 'text/plain' },
+  }),
+  hello: get('/hello', { access: 'public', response: { kind: 'raw', contentType: 'text/plain' } }),
+  ip: get('/ip', { access: 'public', response: { kind: 'raw', contentType: 'text/plain' } }),
+  slow: get('/slow', { access: 'public' }),
+  stream: get('/stream', {
+    access: 'public',
+    response: { kind: 'raw', contentType: 'text/plain' },
+  }),
+  broken: get('/broken/:as', {
+    access: 'public',
+    response: { kind: 'raw', contentType: 'text/plain' },
+  }),
+  follow: get('/follow', {
+    access: 'public',
+    response: { kind: 'raw', contentType: 'text/plain' },
+  }),
 });
 
 let log: string[] = [];

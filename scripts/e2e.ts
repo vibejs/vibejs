@@ -252,7 +252,7 @@ async function onStep(s: TutorialStep, out: StepOutput) {
     clean(out.output());
     vibejs('agents', 'sync', '--check');
   } else if (s.command === 'pnpm vibejs g component UserCard') {
-    const [{ ops = [] }] = json(vibejs('g', 'resource', 'users'));
+    const [{ ops = [] }] = json(vibejs('g', 'resource', 'users', '--access', 'public'));
     same([...new Set(ops.map((o: { op: string }) => o.op))], ['skip']);
   } else if (s.command === 'pnpm vibejs build') {
     audit(out.cwd, 'tutorial', BUDGETS.template);

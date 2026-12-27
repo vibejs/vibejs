@@ -9,7 +9,7 @@ import type { ModuleImport } from '../module/graph.ts';
 import { inspect, VibeFactory } from './app.ts';
 import type { CanActivate } from './context.ts';
 
-const contract = defineContract('/things', { list: get('/') });
+const contract = defineContract('/things', { list: get('/', { access: 'public' }) });
 
 describe('inspect', () => {
   it('constructs no provider, controller, enhancer or lifecycle hook', () => {
@@ -61,6 +61,7 @@ describe('inspect', () => {
           method: 'GET',
           path: '/things',
           handler: 'ThingsController.list',
+          access: 'public',
           guards: ['Deny', 'Deny'],
           interceptors: [],
           filters: [],
@@ -101,7 +102,7 @@ describe('inspect', () => {
     imports.push(Back);
     expect(await both(Loop)).toMatchObject({ code: 'VIBE9202' });
 
-    const twin = defineContract('/things', { all: get('/') });
+    const twin = defineContract('/things', { all: get('/', { access: 'public' }) });
     @Controller(contract)
     class A {
       @Handle(contract.list)

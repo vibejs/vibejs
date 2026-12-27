@@ -68,7 +68,7 @@ class TodosService {
 }
 // ---cut---
 export const todos = defineContract('/todos', {
-  findOne: get('/:id', { response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
+  findOne: get('/:id', { access: 'public', response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
 });
 
 @Controller(todos)
@@ -81,6 +81,8 @@ export class TodosController {
   }
 }
 ```
+
+A route also says who may call it. NestJS protects a route only when somebody adds `@UseGuards()`; here `access: 'user'` without a guard that grants `user` is an error.
 
 The UI calls the same route with `api.todos.findOne({ params: { id } })` and narrows the result to `TODO_NOT_FOUND` with status 404.
 

@@ -11,6 +11,7 @@ export type {
   CanActivate,
   Ctx,
   ExceptionFilter,
+  GuardClass,
   Interceptor,
   RequestContext,
   RequestState,

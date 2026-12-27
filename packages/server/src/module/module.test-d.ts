@@ -11,7 +11,7 @@ import type {
   OnModuleInit,
 } from './lifecycle.ts';
 
-const contract = defineContract('/items', { list: get('/') });
+const contract = defineContract('/items', { list: get('/', { access: 'public' }) });
 
 class Service {}
 class WithParams {

@@ -124,7 +124,7 @@ const limit: Middleware = (req, next) => {
 };
 
 describe('cors in a listening app', () => {
-  const api = defineContract('/api', { slow: get('/slow') });
+  const api = defineContract('/api', { slow: get('/slow', { access: 'public' }) });
   let release: (() => void) | undefined;
   const started = vi.fn<() => void>();
 

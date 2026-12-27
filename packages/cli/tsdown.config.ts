@@ -5,7 +5,7 @@ import { base } from '../../tsdown.base.ts';
 export default defineConfig({
   ...base,
   platform: 'node',
-  entry: ['src/bin.ts'],
+  entry: ['src/bin.ts', 'src/codemods/route-access.ts'],
   exports: false,
   attw: false,
 });

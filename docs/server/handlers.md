@@ -14,9 +14,14 @@ import * as v from 'valibot';
 const Todo = v.object({ id: v.string(), title: v.string(), done: v.boolean() });
 type Todo = v.InferOutput<typeof Todo>;
 const todos = defineContract('/todos', {
-  list: get('/', { response: v.array(Todo) }),
-  create: post('/', { body: v.object({ title: v.string() }), response: Todo, status: 201 }),
-  remove: del('/:id', { errors: { TODO_NOT_FOUND: 404 } }),
+  list: get('/', { access: 'public', response: v.array(Todo) }),
+  create: post('/', {
+    access: 'public',
+    body: v.object({ title: v.string() }),
+    response: Todo,
+    status: 201,
+  }),
+  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
 });
 class TodosService {
   list(): Todo[] {
@@ -120,7 +125,7 @@ import { defineContract, get } from '@usevibejs/contract';
 import { Controller, Handle, type Ctx } from '@usevibejs/server';
 import * as v from 'valibot';
 const users = defineContract('/users', {
-  one: get('/:id', { response: v.object({ id: v.string() }) }),
+  one: get('/:id', { access: 'public', response: v.object({ id: v.string() }) }),
 });
 // ---cut---
 @Controller(users)

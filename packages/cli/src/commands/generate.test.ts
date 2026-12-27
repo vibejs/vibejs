@@ -50,7 +50,7 @@ async function run(
 
 it('writes nothing in a dry run and returns every op with its content', async () => {
   const before = snapshot();
-  const r = await run(['resource', 'users'], { 'dry-run': true });
+  const r = await run(['resource', 'users'], { access: 'public', 'dry-run': true });
   expect(snapshot()).toEqual(before);
   expect(r).toMatchObject({ ok: true, kind: 'resource', name: 'users', dryRun: true });
   expect(r.ops).toHaveLength(7);
@@ -59,7 +59,7 @@ it('writes nothing in a dry run and returns every op with its content', async ()
 });
 
 it('writes the files without contents in the result, then only skips', async () => {
-  const r = await run(['resource', 'users']);
+  const r = await run(['resource', 'users'], { access: 'public' });
   expect(exitCode(r)).toBe(0);
   for (const op of r.ops) expect(op).not.toHaveProperty('content');
   expect(readFileSync(join(root, 'server/src/users/users.module.ts'), 'utf8')).toContain(
@@ -67,7 +67,7 @@ it('writes the files without contents in the result, then only skips', async () 
   );
   expect(generate.human(r).split('\n')[0]).toBe('create   contracts/src/users.contract.ts');
 
-  const again = await run(['resource', 'users']);
+  const again = await run(['resource', 'users'], { access: 'public' });
   expect(again.ok).toBe(true);
   expect(again.ops.map((o) => o.op)).toEqual(Array(7).fill('skip'));
 });
@@ -144,23 +144,33 @@ it('reports manual registrations in next and in the human text, with exit 0', as
 
 it('rejects an invalid name with VIBE8403, exit 2 and a corrected command', async () => {
   for (const [kind, name, singular, next] of [
-    ['resource', 'my-thing', undefined, 'vibejs generate resource myThing'],
-    ['resource', '123', undefined, 'vibejs generate resource users'],
-    ['resource', 'delete', undefined, 'vibejs generate resource users'],
+    ['resource', 'my-thing', undefined, 'vibejs generate resource myThing --access admin'],
+    ['resource', '123', undefined, 'vibejs generate resource users --access admin'],
+    ['resource', 'delete', undefined, 'vibejs generate resource users --access admin'],
     ['component', 'userCard', undefined, 'vibejs generate component UserCard'],
-    ['resource', 'people', 'Person', 'vibejs generate resource people --singular person'],
+    [
+      'resource',
+      'people',
+      'Person',
+      'vibejs generate resource people --access admin --singular person',
+    ],
     ['component', 'userCard', 'x', 'vibejs generate component UserCard'],
   ] as const) {
-    const r = await run([kind, name], singular ? { singular } : {});
+    const r = await run([kind, name], { access: 'admin', ...(singular && { singular }) });
     expect(r).toMatchObject({ ok: false, error: { code: 'VIBE8403' }, next: [next] });
     expect(exitCode(r)).toBe(2);
   }
 });
 
 it('uses --singular for the resource names', async () => {
-  const r = await run(['resource', 'people'], { singular: 'person', 'dry-run': true });
+  const r = await run(['resource', 'people'], {
+    access: 'org:admin',
+    singular: 'person',
+    'dry-run': true,
+  });
   const contract = r.ops.find((o) => o.path === 'contracts/src/people.contract.ts');
   expect(contract).toMatchObject({ content: expect.stringContaining('PERSON_NOT_FOUND: 404') });
+  expect(contract).toMatchObject({ content: expect.stringContaining("access: 'org:admin'") });
 });
 
 it('renders on the server with g ssr, then only skips', async () => {
@@ -186,6 +196,25 @@ it('needs a name for every kind but ssr, with VIBE8003', async () => {
   expect(exitCode(r)).toBe(2);
 });
 
+it('asks who may call a resource, and never suggests public', async () => {
+  const example = 'vibejs generate resource users --access user';
+  const access = { name: 'access', flag: '--access', example };
+  expect(await run(['resource', 'users'])).toMatchObject({
+    next: [example],
+    error: { code: 'VIBE8003', missing: [access] },
+  });
+  expect(await run(['resource'])).toMatchObject({
+    next: [example],
+    error: { code: 'VIBE8003', missing: [{ name: 'name', example }, access] },
+  });
+  for (const invalid of ['', "it's"]) {
+    expect(await run(['resource', 'users'], { access: invalid })).toMatchObject({
+      next: [example],
+      error: { code: 'VIBE8403' },
+    });
+  }
+});
+
 it('needs a project and a known kind', async () => {
   const outside = await run(['resource', 'users'], {}, { cwd: tmpdir() });
   expect(outside).toMatchObject({ ok: false, error: { code: 'VIBE8001' } });
@@ -202,7 +231,7 @@ it('needs a project and a known kind', async () => {
 it('rethrows an error other than a VibeError', async () => {
   failure.error = new TypeError('boom');
   try {
-    await expect(run(['resource', 'users'])).rejects.toThrow('boom');
+    await expect(run(['resource', 'users'], { access: 'public' })).rejects.toThrow('boom');
   } finally {
     failure.error = undefined;
   }

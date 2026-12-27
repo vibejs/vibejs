@@ -194,6 +194,7 @@ isAllowedGlobal(name); isSimpleHandler(expr); resolveComponentTag(tag, analysis,
   - `@usevibejs/contract` imports nothing from `node:*`, srvx or the server, and is built against lib es2022+dom.
   - `*.contract.ts` files import only the contract package and a schema library.
   - An oxlint override forbids importing `@usevibejs/server` under `ui/**`.
+- **Route access.** `RouteDef.access` is required: `'public'` or a name. `VibeFactory.create` and `inspect` throw VIBE9308 for a route without it, and VIBE9309 when it is not `'public'` and no guard of the method, the controller or `AppOptions.guards` has that name in its `static access` (a string or a list). `AppInspection.routes` has `access`.
 - **Contracts** declare errors as `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE', detail?)`.
 - **Client.** `createClient(contracts, { baseUrl, fetch?, headers? })`. A call has the shape `(input?, { signal?, headers? }) => Promise<ApiResult<R>>` and never throws for HTTP or network failures.
 

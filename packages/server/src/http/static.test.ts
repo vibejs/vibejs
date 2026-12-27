@@ -24,8 +24,8 @@ import {
 } from './static.ts';
 
 const health = defineContract('/health', {
-  get: get('/', { response: v.object({ status: v.literal('ok') }) }),
-  refresh: get('/refresh'),
+  get: get('/', { access: 'public', response: v.object({ status: v.literal('ok') }) }),
+  refresh: get('/refresh', { access: 'public' }),
 });
 
 @Controller(health)

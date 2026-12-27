@@ -12,8 +12,15 @@ describe('raw', () => {
 
 describe('route builders', () => {
   it('build frozen specs with their method', () => {
-    const def = { summary: 'x' };
-    const specs = [get('/', def), post('/'), put('/'), patch('/'), del('/')];
+    const def = { access: 'public', summary: 'x' };
+    const specs = [
+      get('/', def),
+      // @ts-expect-error a route needs a def with `access`
+      post('/'),
+      put('/', { access: 'public' }),
+      patch('/', { access: 'public' }),
+      del('/', { access: 'public' }),
+    ];
     expect(specs.map((spec) => spec.method)).toEqual(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
     for (const spec of specs) {
       expect(Object.isFrozen(spec)).toBe(true);
@@ -28,7 +35,7 @@ describe('route builders', () => {
   it.each(['/', '/users', '/users/:id', '/a.b~c-d/:x_1', '/:_a/b/:C9', '/.well-known/...'])(
     'accepts %j',
     (path) => {
-      expect(get(path).path).toBe(path);
+      expect(get(path, { access: 'public' }).path).toBe(path);
     },
   );
 
@@ -46,7 +53,7 @@ describe('route builders', () => {
     ['/..', '..'],
     ['/users/./x', '.'],
   ])('rejects %j with VIBE9001', (path, segment) => {
-    expect(() => get(path)).toThrow(
+    expect(() => get(path, { access: 'public' })).toThrow(
       expect.objectContaining({ code: 'VIBE9001', args: { path, segment }, fixes: nonEmpty }),
     );
   });
@@ -58,10 +65,10 @@ describe('get', () => {
       '~standard': { version: 1, vendor: 'test', validate: () => ({ value: 1 }) },
     } as const;
     // @ts-expect-error a GET route takes no body
-    expect(() => get('/search', { body })).toThrow(
+    expect(() => get('/search', { access: 'public', body })).toThrow(
       expect.objectContaining({ code: 'VIBE9004', args: { path: '/search' }, fixes: nonEmpty }),
     );
-    expect(post('/search', { body }).def.body).toBe(body);
+    expect(post('/search', { access: 'public', body }).def.body).toBe(body);
   });
 
   describe('with NODE_ENV=production', () => {
@@ -73,7 +80,7 @@ describe('get', () => {
       vi.stubEnv('NODE_ENV', 'production');
       const body = { '~standard': { version: 1, vendor: 'test', validate: () => ({ value: 1 }) } };
       // @ts-expect-error a GET route takes no body
-      expect(() => get('/search', { body })).toThrow(
+      expect(() => get('/search', { access: 'public', body })).toThrow(
         expect.objectContaining({
           code: 'VIBE9004',
           message: '[VIBE9004] https://vibejs.org/v0/errors/VIBE9004?path=%2Fsearch',

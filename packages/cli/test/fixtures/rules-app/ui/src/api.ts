@@ -5,10 +5,10 @@ const Todo = z.object({ id: z.string(), title: z.string(), done: z.boolean() });
 export type Todo = z.infer<typeof Todo>;
 
 const todos = defineContract('/todos', {
-  list: get('/', { response: z.array(Todo) }),
-  one: get('/:id', { response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
-  create: post('/', { body: z.object({ title: z.string() }), response: Todo }),
-  remove: del('/:id', { errors: { TODO_NOT_FOUND: 404 } }),
+  list: get('/', { access: 'public', response: z.array(Todo) }),
+  one: get('/:id', { access: 'public', response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
+  create: post('/', { access: 'public', body: z.object({ title: z.string() }), response: Todo }),
+  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
 });
 
 export const api = createClient({ todos }, { baseUrl: '/api' });

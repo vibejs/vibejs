@@ -44,6 +44,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
   ],
   "routes": [
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "TodosController.list",
@@ -52,6 +53,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
       "path": "/api/todos",
     },
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "TodosController.get",
@@ -60,6 +62,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
       "path": "/api/todos/:id",
     },
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "TodosController.create",
@@ -68,6 +71,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
       "path": "/api/todos",
     },
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "TodosController.toggle",
@@ -76,6 +80,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
       "path": "/api/todos/:id",
     },
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "TodosController.remove",
@@ -84,6 +89,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
       "path": "/api/todos/:id",
     },
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "HealthController.check",
@@ -92,6 +98,7 @@ exports[`describes the routes and modules without constructing anything 1`] = `
       "path": "/api/health",
     },
     {
+      "access": "public",
       "filters": [],
       "guards": [],
       "handler": "FlagsController.list",

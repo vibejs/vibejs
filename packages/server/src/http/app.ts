@@ -1,5 +1,5 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
-import { isFilesBody, type HttpMethod, type RouteDef } from '@usevibejs/contract';
+import { isFilesBody, type HttpMethod, type Route, type RouteDef } from '@usevibejs/contract';
 import {
   get,
   instantiate,
@@ -14,13 +14,13 @@ import { tokenName, type Token } from '../di/token.ts';
 import { vibeError } from '../errors.gen.ts';
 import { JsonLogger, Logger } from '../logger.ts';
 import { Module } from '../module/decorators.ts';
-import { scan, type DynamicModule, type ModuleImport } from '../module/graph.ts';
+import { scan, type DynamicModule, type ModuleImport, type RouteBinding } from '../module/graph.ts';
 import { init, shutdown } from '../module/lifecycle.ts';
 import { limitBody, replace, type BodyCap } from './body.ts';
 import {
   createContext,
-  type CanActivate,
   type ExceptionFilter,
+  type GuardClass,
   type Interceptor,
 } from './context.ts';
 import { corsMiddleware } from './cors.ts';
@@ -43,7 +43,7 @@ export interface AppOptions {
   /** Fetch-level middleware around every request; the first one is the outermost. */
   readonly middleware?: readonly Middleware[];
   /** Global guards, built in the root module's scope. */
-  readonly guards?: readonly (new () => CanActivate)[];
+  readonly guards?: readonly GuardClass[];
   /** Global interceptors, built in the root module's scope. */
   readonly interceptors?: readonly (new () => Interceptor)[];
   /** Global exception filters, built in the root module's scope. */
@@ -84,6 +84,8 @@ export interface AppInspection {
     readonly path: string;
     /** `UsersController.get`. */
     readonly handler: string;
+    /** `public`, or the name that a guard of the route grants. */
+    readonly access: string;
     /** In run order, globals included. */
     readonly guards: readonly string[];
     readonly interceptors: readonly string[];
@@ -117,6 +119,9 @@ export interface App extends Injector {
   inspect(): AppInspection;
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
+const accessOf = (route: Route) => (route.def as RouteDef).access;
+
 const REQUEST_ID = /^[\w.-]{1,128}$/;
 
 /** A global module that provides `logger` as `Logger`. */
@@ -133,6 +138,28 @@ const names = (list: readonly (ProviderRecord | Token<unknown>)[]): string[] =>
   list.map((item) => tokenName('token' in item ? item.token : item));
 
 /**
+ * Throws unless every route says who may call it (VIBE9308) and, when that is not everyone, has a
+ * guard that grants it (VIBE9309).
+ */
+function checkAccess(routes: readonly RouteBinding[], globals: readonly GuardClass[]): void {
+  for (const { route, key, controller, guards } of routes) {
+    const args = {
+      controller: tokenName(controller.token),
+      method: String(key),
+      route: `${route.method} ${route.path}`,
+    };
+    const access = accessOf(route);
+    if (typeof access !== 'string' || !access) throw vibeError('VIBE9308', args);
+    const granted = [...globals, ...guards.map((guard) => guard.token)].flatMap((guard): unknown =>
+      Reflect.get(guard, 'access'),
+    );
+    if (access !== 'public' && !granted.includes(access)) {
+      throw vibeError('VIBE9309', { ...args, access });
+    }
+  }
+}
+
+/**
  * Validates the options, scans `root` with the generated logger module and routes it. Nothing is
  * constructed.
  */
@@ -146,6 +173,7 @@ function scanApp(
   const dynamic: DynamicModule = typeof root === 'function' ? { module: root } : root;
   const internal = loggerModule(logger);
   const graph = scan({ ...dynamic, imports: [internal, ...(dynamic.imports ?? [])] }, overrides);
+  checkAccess(graph.routes, options.guards ?? []);
   return { graph, internal, router: createRouter(graph.routes, basePath) };
 }
 
@@ -159,6 +187,7 @@ function describeApp(
       method: binding.route.method,
       path: basePath + binding.route.path,
       handler: handlerName(binding),
+      access: accessOf(binding.route),
       guards: names([...guards, ...binding.guards]),
       interceptors: names([...interceptors, ...binding.interceptors]),
       filters: names([...binding.filters, ...filters]),

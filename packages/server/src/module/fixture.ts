@@ -27,7 +27,10 @@ import {
 let log: string[] = [];
 
 const users = defineContract('/users', {
-  one: get('/:id', { response: v.object({ id: v.string(), greeting: v.string() }) }),
+  one: get('/:id', {
+    access: 'public',
+    response: v.object({ id: v.string(), greeting: v.string() }),
+  }),
 });
 
 const Roles = createMetadata<string[]>('roles');

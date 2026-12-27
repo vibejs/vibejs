@@ -39,8 +39,12 @@ function hooked(log: string[], name: string) {
   };
 }
 
-const names = defineContract('/names', { read: get('/', { response: v.string() }) });
-const locals = defineContract('/local', { read: get('/', { response: v.string() }) });
+const names = defineContract('/names', {
+  read: get('/', { access: 'public', response: v.string() }),
+});
+const locals = defineContract('/local', {
+  read: get('/', { access: 'public', response: v.string() }),
+});
 
 @Controller(names)
 class NamesController {
@@ -207,7 +211,7 @@ describe('overrideProvider', () => {
   it('routes injected Logger calls to an overridden Logger, framework logs to the logger option', async () => {
     const framework = captureLog('debug');
     const app = captureLog('debug');
-    const hello = defineContract('/hello', { say: get('/') });
+    const hello = defineContract('/hello', { say: get('/', { access: 'public' }) });
     @Controller(hello)
     class HelloController {
       readonly log = inject(Logger);
@@ -270,7 +274,7 @@ describe('lifecycle', () => {
 
 describe('compiled app', () => {
   const echo = defineContract('/echo', {
-    send: post('/', { body: v.object({ n: v.number() }), response: v.number() }),
+    send: post('/', { access: 'public', body: v.object({ n: v.number() }), response: v.number() }),
   });
   class Deny implements CanActivate {
     readonly name = inject(Name);
@@ -328,8 +332,9 @@ describe('example', () => {
     createdAt: v.string(),
   });
   const users = defineContract('/users', {
-    findOne: get('/:id', { response: User, errors: { USER_NOT_FOUND: 404 } }),
+    findOne: get('/:id', { access: 'public', response: User, errors: { USER_NOT_FOUND: 404 } }),
     create: post('/', {
+      access: 'public',
       body: v.object({ email: v.pipe(v.string(), v.email()) }),
       response: User,
       status: 201,

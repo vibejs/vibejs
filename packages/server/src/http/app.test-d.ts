@@ -54,8 +54,11 @@ export const unchecked: AppOptions = { validateResponses: false };
 export const withStatic: AppOptions = { static: { root: 'ui/dist', spa: true } };
 
 const search = defineContract('/search', {
-  list: get('/', { query: v.object({ tags: v.array(v.string()), page: v.optional(v.string()) }) }),
-  all: get('/all'),
+  list: get('/', {
+    access: 'public',
+    query: v.object({ tags: v.array(v.string()), page: v.optional(v.string()) }),
+  }),
+  all: get('/all', { access: 'public' }),
 });
 declare const listCtx: Ctx<typeof search.list>;
 expectTypeOf(listCtx.query).toEqualTypeOf<{ tags: string[]; page?: string | undefined }>();
