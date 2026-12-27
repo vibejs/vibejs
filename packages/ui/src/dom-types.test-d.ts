@@ -7,6 +7,7 @@ import type {
   StyleValue,
 } from './index.ts';
 import { customElement, el, tags } from './tooling.ts';
+import { trustHtml } from './trusted-html.ts';
 
 // Every HTML element has attributes except <search>, which upstream lacks, and <slot>, which is a
 // slot outlet in a template.
@@ -53,12 +54,18 @@ el(tags.button)({
   },
 });
 
-// innerHTML (v-html) and textContent (v-text) take strings.
-el(tags.div)({ innerHTML: '<b>x</b>' });
+// textContent (v-text) takes a string; innerHTML (v-html) and srcdoc only what `trustHtml()` made.
+el(tags.div)({ innerHTML: trustHtml('<b>x</b>') });
+el(tags.iframe)({ srcdoc: trustHtml('<b>x</b>'), sandbox: '' });
+expectTypeOf(trustHtml('')).toExtend<string>();
 el(tags.p)({ textContent: 'x' });
 el(tags.div)({
-  // @ts-expect-error v-html takes a string
-  innerHTML: 1,
+  // @ts-expect-error v-html takes no plain string
+  innerHTML: '<b>x</b>',
+});
+el(tags.iframe)({
+  // @ts-expect-error neither does srcdoc
+  srcdoc: '<b>x</b>',
 });
 
 // Element-specific attributes and the reserved props.

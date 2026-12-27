@@ -196,6 +196,20 @@ describe('enrich', () => {
     expect(enrich(ts1241, [], line)).toBe(ts1241);
   });
 
+  it('says how a string becomes TrustedHtml', () => {
+    const message = "Type 'string' is not assignable to type 'string & MadeByTrustHtml'.";
+    const d = { ...ts1241, code: 'TS2322', message };
+    expect(enrich(d, [])).toEqual({
+      ...d,
+      docs: 'https://vibejs.org/v0/ui/template-syntax#trusted-html',
+      fixes: [
+        'show text with `{{ text }}`; for HTML, sanitize it and pass `trustHtml(sanitize(html))` from `@usevibejs/ui`',
+      ],
+    });
+    const other = { ...d, message: "Type 'string' is not assignable to type 'number'." };
+    expect(enrich(other, [])).toBe(other);
+  });
+
   it('gives a VIBE code of the catalog its docs and fixes, and passes others through', () => {
     const vibe = { ...ts1241, code: 'VIBE6001' };
     expect(enrich(vibe, [entry])).toEqual({ ...vibe, docs: entry.docs, fixes: ['Remove it.'] });

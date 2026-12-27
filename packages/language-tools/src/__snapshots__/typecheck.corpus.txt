@@ -13,6 +13,8 @@ cases/_fail_fragment/App.vibe(2,34): error TS2339: Property 'missing' does not e
 cases/_fail_globals/App.vibe(5,14): error TS2339: Property 'alert' does not exist on type '{}'.
 cases/_fail_globals/App.vibe(5,30): error TS2339: Property 'window' does not exist on type '{}'.
 cases/_fail_html-parse/App.vibe(6,17): error VIBE1102: The attribute `:id` appears more than once on this element. Remove the second `:id`. Merge both values into one `:id` attribute. https://vibejs.org/v0/errors/VIBE1102
+cases/_fail_inner-html/App.vibe(6,7): error TS2322: Type 'string' is not assignable to type 'string & MadeByTrustHtml'.
+  Type 'string' is not assignable to type 'MadeByTrustHtml'.
 cases/_fail_missing-prop/App.vibe(6,4): error TS2345: Argument of type '{ count: number; }' is not assignable to parameter of type 'PropsOf<__VibeProps, __VibeEmits, __VibeModels>'.
   Property 'title' is missing in type '{ count: number; }' but required in type '__VibeProps'.
 cases/_fail_model-checkbox/App.vibe(7,26): error TS2322: Type 'string' is not assignable to type 'any[] | Set<any> | Booleanish | undefined'.
@@ -44,10 +46,17 @@ cases/_fail_slot-outlet-declared/Panel.vibe(8,4): error TS2741: Property 'title'
 cases/_fail_slot-param-type/App.vibe(8,57): error TS2339: Property 'toFixed' does not exist on type 'Item'.
 cases/_fail_slot-unknown-name/App.vibe(8,33): error TS2339: Property 'nope' does not exist on type '__VibeSlots'.
 cases/_fail_slot-unknown-param/App.vibe(8,41): error TS2339: Property 'nope' does not exist on type '{ item: Item; }'.
+cases/_fail_spread-html/App.vibe(6,5): error TS2345: Argument of type '{ innerHTML: string; }' is not assignable to parameter of type 'HTMLAttributes & EventHandlers<Events> & ReservedProps<Element | null>'.
+  Type '{ innerHTML: string; }' is not assignable to type 'HTMLAttributes'.
+    Types of property 'innerHTML' are incompatible.
+      Type 'string' is not assignable to type 'string & MadeByTrustHtml'.
+        Type 'string' is not assignable to type 'MadeByTrustHtml'.
 cases/_fail_spread-type/App.vibe(7,4): error TS2345: Argument of type '{ count: string; title: string; }' is not assignable to parameter of type 'PropsOf<__VibeProps, __VibeEmits, __VibeModels>'.
   Type '{ count: string; title: string; }' is not assignable to type '__VibeProps'.
     Types of property 'count' are incompatible.
       Type 'string' is not assignable to type 'number'.
+cases/_fail_srcdoc/App.vibe(6,12): error TS2322: Type 'string' is not assignable to type 'string & MadeByTrustHtml'.
+  Type 'string' is not assignable to type 'MadeByTrustHtml'.
 cases/_fail_static-number-prop/App.vibe(6,20): error TS2322: Type 'string' is not assignable to type 'number'.
 cases/_fail_string-is/App.vibe(5,19): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Component<any>'.
   Type 'string' is not assignable to type 'ComponentDef'.
@@ -60,6 +69,8 @@ cases/_fail_unknown-prop/App.vibe(6,20): error TS2353: Object literal may only s
 cases/_fail_unresolved-tag/App.vibe(5,4): error TS2304: Cannot find name 'Missing'.
 cases/_fail_utf16-bom/App.vibe(6,30): error TS2551: Property 'toFixed' does not exist on type 'string'. Did you mean 'fixed'?
 cases/_fail_utf16-crlf/App.vibe(6,24): error TS2339: Property 'mising' does not exist on type '{}'.
+cases/_fail_v-html/App.vibe(6,6): error TS2322: Type 'string' is not assignable to type 'string & MadeByTrustHtml'.
+  Type 'string' is not assignable to type 'MadeByTrustHtml'.
 cases/_fail_v-text/App.vibe(6,6): error TS2322: Type 'number' is not assignable to type 'string'.
 cases/_fail_write-const/App.vibe(6,19): error TS2540: Cannot assign to 'total' because it is a read-only property.
 cases/_fail_write-import/App.vibe(6,19): error TS2540: Cannot assign to 'limit' because it is a read-only property.

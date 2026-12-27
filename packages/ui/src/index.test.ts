@@ -23,6 +23,7 @@ describe('@usevibejs/ui', () => {
         'isRef',
         'isShallow',
         'toRaw',
+        'trustHtml',
         'isProxy',
         'markRaw',
         'reactive',
