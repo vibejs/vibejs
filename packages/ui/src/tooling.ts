@@ -94,8 +94,9 @@ export declare function dynamicComponent(
 /** The template view of the setup bindings: refs are unwrapped one level. */
 export declare function unrefs<S extends object>(setup: S): Readonly<ShallowUnwrapRef<S>>;
 /**
- * The write targets of the template. Refs and the `let` bindings `L` are writable, refs with their
- * setter type. Everything else is readonly: computed refs, consts, props and imports.
+ * The write targets of the template. Refs are writable with their setter type, and so are the
+ * `let` bindings `L`, which a `:ref` function writes. Everything else is readonly: computed refs,
+ * consts, other `let` bindings, props and imports.
  */
 export declare function writable<S extends object, L extends keyof S>(setup: S): Writable<S, L>;
 /** The template globals: the props, plus `$attrs`, `$slots`, `$emit` and `$props`. */

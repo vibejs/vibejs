@@ -68,6 +68,17 @@ describe('JsonLogger', () => {
     expect(lines[0].error).not.toHaveProperty('cause.cause');
   });
 
+  it('serializes the parts of an AggregateError', () => {
+    const { lines, logger } = captureLog();
+    const cause = new AggregateError([new TypeError('db'), 'cache'], 'close failed');
+    logger.error('shutdown failed', { cause });
+    expect(lines[0].cause).toMatchObject({
+      name: 'AggregateError',
+      message: 'close failed',
+      errors: [{ name: 'TypeError', message: 'db', stack: expect.any(String) }, 'cache'],
+    });
+  });
+
   it('writes BigInt as a string and ends an object cycle', () => {
     const { lines, logger } = capture();
     const loop: Record<string, unknown> = { n: 1n };

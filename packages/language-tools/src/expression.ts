@@ -18,6 +18,8 @@ export interface Names {
   unknown: boolean;
   /** Whether the template writes to a setup binding. */
   writes: boolean;
+  /** The setup bindings that a `:ref` function writes. */
+  refWrites: Set<string>;
 }
 
 type Ref = [name: string, start: number, end: number, info: { local: boolean; writeRoot: boolean }];
@@ -124,6 +126,8 @@ export interface Mode {
   pattern?: boolean;
   /** The range is an assignment target (a `v-model` value): its root is a write root. */
   target?: boolean;
+  /** The range is a `:ref` function, which may write a plain `let` (VIBE2512). */
+  ref?: boolean;
   /** The features of every span, instead of EXPR and BOUND. */
   features?: number;
 }
@@ -144,7 +148,7 @@ export function expression(
   source: string,
   range: [number, number],
   locals: ReadonlySet<string>,
-  { pattern = false, target = false, features }: Mode = PLAIN,
+  { pattern = false, target = false, ref = false, features }: Mode = PLAIN,
 ): void {
   // Index reads: destructuring a tuple allocates an iterator until the function is optimized.
   const start = range[0];
@@ -176,6 +180,7 @@ export function expression(
       // An Atom on the empty range before the name, so an assignment error lands on the name.
       b.atom(setup ? '__vibe_w.' : '__vibe_ctx.', from, from, Preset.NONE);
       names.writes ||= setup;
+      if (ref) names.refWrites.add(name);
     }
     b.verbatim(from, to, features ?? Preset.BOUND);
     at = to;

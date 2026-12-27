@@ -205,7 +205,7 @@ describe('hydrate nested blocks', () => {
   test('marks where inserted content starts and ends in the server HTML', () => {
     const host = serverHost(() => createApp(List, { title: 'Todo', items: entries }));
     expect(host.querySelector('section')!.innerHTML).toMatch(
-      /^<h2>Todo<\/h2><input><!--\[--><ul><!--\[--><li/,
+      /^<h2>Todo<\/h2><input value=""><!--\[--><ul><!--\[--><li/,
     );
   });
 

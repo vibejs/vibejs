@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+const text = ref('a & "b"');
+const note = ref('</textarea><b>');
+const empty = ref<string>();
+const agree = ref(true);
+const tags = ref(['y']);
+const plan = ref('pro');
+const color = ref('Dark blue');
+const sizes = ref([2, 3]);
+const letters = ref(new Set(['q']));
+const options = ['x', 'y'];
+</script>
+
+<template>
+  <form>
+    <input v-model="text" />
+    <input v-model.trim="text" type="search" />
+    <textarea v-model="note"></textarea>
+    <input v-model="empty" class="empty" />
+    <textarea v-model="empty" class="empty"></textarea>
+    <input v-model="agree" type="checkbox" />
+    <input v-for="tag in options" :key="tag" v-model="tags" type="checkbox" :value="tag" />
+    <input v-model="plan" type="radio" value="free" />
+    <input v-model="plan" type="radio" value="pro" />
+    <select v-model="color">
+      <option>Red</option>
+      <option>
+        Dark
+        blue
+      </option>
+      <option>Dark blue</option>
+    </select>
+    <select v-model.number="sizes" multiple>
+      <option v-for="size in 3" :key="size" :value="size">{{ size }}</option>
+    </select>
+    <select v-model="letters" multiple>
+      <option>p</option>
+      <option>q</option>
+    </select>
+  </form>
+</template>

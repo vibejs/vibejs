@@ -36,6 +36,15 @@ describe('rewriteExpr', () => {
     expect(code).toBe(expected);
   });
 
+  it('reports a write to a plain let, not a read or a write of its property', () => {
+    const scope = scopeOf({ v: 'let', r: 'let' }, [], {}, [], ['v']);
+    const written = (template: string) =>
+      rewrite(template, scope).diagnostics.map((d) => [d.code, d.start.column]);
+    expect(written('<p @click="v = !v" />')).toStrictEqual([['VIBE2512', 22]]);
+    expect(written('<p @click="r = !v" />')).toStrictEqual([]);
+    expect(written('<p @click="v.a = 1" />')).toStrictEqual([]);
+  });
+
   it.each([
     ['$attrs', '$ctx.attrs'],
     ['$slots', '$ctx.slots'],

@@ -85,3 +85,14 @@ Each file part must match a type in `files()`. A type ending in `/*` matches tha
 
 - Send a file of an allowed type.
 - Add the type to `types`, such as `image/png` or `image/*`.
+
+## VIBE9509: Broken response body
+
+> The response body of {route} failed after the status was sent, so the client received only a part of it.
+
+A stream that a handler returned threw an error. The status and the headers were already sent, so the connection is closed instead of a problem response. The `cause` is the error of the stream. A stream that fails because its client is gone is not logged.
+
+### Fix
+
+- Read the logged `cause` and fix the code that produces the stream.
+- Catch an expected error in the stream and send it as data, such as an `error` event of an event stream.

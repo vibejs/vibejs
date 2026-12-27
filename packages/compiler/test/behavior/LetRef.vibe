@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+let open = ref(false);
+let button: Element | null = null;
+const tag = () => button?.tagName;
+</script>
+
+<template>
+  <div>
+    <button :ref="(el) => (button = el)" @click="open = !open">{{ open }} {{ open && tag() }}</button>
+  </div>
+</template>

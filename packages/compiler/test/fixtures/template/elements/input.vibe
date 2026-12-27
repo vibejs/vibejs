@@ -20,5 +20,5 @@ const { label } = defineProps<{ label: string }>()
 const text = ref('')
 const items = ref([{ id: 1, done: false }])
 const fixed = { a: 1 }
-let count = 0
+const count = ref(0)
 </script>

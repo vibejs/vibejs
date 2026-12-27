@@ -20,6 +20,7 @@ function emit(
     usedCtx: new Set<string>(),
     unknown: false,
     writes: false,
+    refWrites: new Set<string>(),
   };
   const w = {
     b,

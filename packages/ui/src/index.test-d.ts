@@ -107,3 +107,12 @@ expectTypeOf<{ color: 'red'; '--gap': 2 }>().toExtend<CSSProperties>();
 // @ts-expect-error an unknown CSS property
 const style: CSSProperties = { colour: 'red' };
 expectTypeOf(style).toEqualTypeOf<CSSProperties>();
+// A number is a value of unitless properties only: the browser drops `width: 100`.
+expectTypeOf<{
+  width: 0;
+  lineHeight: 1.5;
+  zIndex: 2;
+  'stroke-width': 2;
+}>().toExtend<CSSProperties>();
+expectTypeOf<{ width: number }>().not.toExtend<CSSProperties>();
+expectTypeOf<{ 'margin-top': number }>().not.toExtend<CSSProperties>();

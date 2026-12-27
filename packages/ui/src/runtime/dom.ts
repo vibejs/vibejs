@@ -88,7 +88,7 @@ export function setText(n: Node, text: string): void {
 const xlinkNS = 'http://www.w3.org/1999/xlink';
 /** Boolean attributes: present for a truthy value or `''`, removed otherwise. */
 const booleanAttrs = /* @__PURE__ */ new Set(
-  'itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly,async,autofocus,autoplay,controls,default,defer,disabled,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected'.split(
+  'itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly,async,autofocus,autoplay,controls,default,defer,disabled,hidden,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected'.split(
     ',',
   ),
 );
@@ -97,7 +97,7 @@ const includeBooleanAttr = (value: unknown): boolean => !!value || value === '';
 
 /**
  * Sets an attribute. `null` and `undefined` remove it; a boolean attribute is removed for a
- * falsy value other than `''`; `xlink:*` attributes use the xlink namespace. Codegen emits it for
+ * falsy value other than `''` (`hidden` keeps `until-found`); `xlink:*` attributes use the xlink namespace. Codegen emits it for
  * a bound key that is not a DOM property of the element (see `setProp`).
  */
 export function setAttr(el: Element, key: string, v: unknown): void {
@@ -108,11 +108,14 @@ export function setAttr(el: Element, key: string, v: unknown): void {
   }
   const isBoolean = booleanAttrs.has(key);
   if (v == null || (isBoolean && !includeBooleanAttr(v))) el.removeAttribute(key);
-  else el.setAttribute(key, isBoolean ? '' : toText(v));
+  else el.setAttribute(key, isBoolean && v !== 'until-found' ? '' : toText(v));
 }
 
 /** The last value of each key written by `setProp`; `value` keeps the raw (unstringified) value. */
 const written = new WeakMap<Element, Record<string, unknown>>();
+
+/** What a `v-model` runs again when the bound `value` of its input changes: that binding may run after it. */
+export const modelSync: WeakMap<Element, () => void> = new WeakMap();
 
 /** The value of an input or option: the raw value bound with `setProp`, else the DOM value. */
 export function getValue(el: HTMLInputElement | HTMLOptionElement): unknown {
@@ -136,9 +139,13 @@ export function setProp(el: Element, key: string, v: unknown): void {
     // An <option> falls back to its text, so compare with the attribute.
     const old = tag === 'OPTION' ? (el.getAttribute('value') ?? '') : Reflect.get(el, 'value');
     const text = v == null ? (Reflect.get(el, 'type') === 'checkbox' ? 'on' : '') : toText(v);
-    if (old !== text || !('value' in props)) Reflect.set(el, 'value', text);
+    // An option is written for a new raw value too: `v-model` on its select observes the write.
+    if (old !== text || !('value' in props) || (tag === 'OPTION' && props.value !== v)) {
+      Reflect.set(el, 'value', text);
+    }
     if (v == null) el.removeAttribute(key);
     props.value = v;
+    modelSync.get(el)?.();
     return;
   }
   if (key in props && Object.is(props[key], v)) return;

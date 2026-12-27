@@ -19,7 +19,8 @@ export interface CookieOptions {
 export interface Cookies {
   get(name: string): string | undefined;
   set(name: string, value: string, options?: CookieOptions): void;
-  delete(name: string, options?: { readonly path?: string; readonly domain?: string }): void;
+  /** Pass the options that the cookie was set with, or the browser may keep it. */
+  delete(name: string, options?: Omit<CookieOptions, 'maxAge' | 'expires'>): void;
 }
 
 // An RFC 9110 token.

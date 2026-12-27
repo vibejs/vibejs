@@ -142,7 +142,7 @@ const open = defineModel<boolean>('open', { default: () => false });
 </template>
 ```
 
-The parent binds the default model with `v-model="text"` and a named one with `v-model:open="visible"`. `v-model` is the `modelValue` prop plus the `onUpdate:modelValue` event, and `v-model:open` is `open` plus `onUpdate:open`. A listener such as `@update:modelValue` next to `v-model` is called as well. Without `required` or a `default`, the model's type includes `undefined`. A model whose parent binds nothing keeps a local value.
+The parent binds the default model with `v-model="text"` and a named one with `v-model:open="visible"`. `v-model` is the `modelValue` prop plus the `onUpdate:modelValue` event, and `v-model:open` is `open` plus `onUpdate:open`. A listener such as `@update:modelValue` next to `v-model` is called as well. With `v-model.trim` and `v-model.number` the parent receives the trimmed or converted value, and `const [text, modifiers] = defineModel<string>()` gives the component the modifiers. Without `required` or a `default`, the model's type includes `undefined`. A model whose parent binds nothing keeps a local value.
 
 ## Attributes
 

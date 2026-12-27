@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import Field from './Field.vibe';
+
+const { later = [] } = defineProps<{ later?: { id: number; value: unknown }[] }>();
+const plan = ref('pro');
+const tags = ref(['pro']);
+const ids = ref(['free', 'pro']);
+const picked = ref<unknown>('b');
+const many = ref(['b', 'c']);
+const age = ref<unknown>(1);
+const name = ref('');
+</script>
+
+<template>
+  <form>
+    <input v-for="(id, i) in ids" :key="i" v-model="plan" type="radio" class="radio" :value="id" />
+    <input v-for="id in ids" :key="id" v-model="tags" type="checkbox" class="box" :value="id" />
+    <input v-model="plan" type="radio" class="spread" v-bind="{ value: 'pro' }" />
+    <select v-model="picked" class="one">
+      <option v-for="o in later" :key="o.id" :value="o.value">{{ o.id }}</option>
+    </select>
+    <select v-model="many" class="many" multiple>
+      <option v-for="o in later" :key="o.id" :value="o.value">{{ o.id }}</option>
+    </select>
+    <Field v-model.number="age" class="number" />
+    <Field v-model:my-title.trim="name" class="trim" />
+    <output>{{ JSON.stringify([age, name]) }}</output>
+    <button type="button" @click="ids = ['pro', 'free']">swap</button>
+  </form>
+</template>

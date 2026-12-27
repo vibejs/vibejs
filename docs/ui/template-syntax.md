@@ -25,7 +25,7 @@ const html = '<em>Welcome back</em>';
 </template>
 ```
 
-`v-text="value"` sets the text content of an element and `v-html="value"` its inner HTML. `v-html` renders the string as HTML: only pass it content you trust.
+`v-text="value"` sets the text content of an element and `v-html="value"` its inner HTML. `v-html` renders the string as HTML: only pass it content you trust. `:innerHTML` does the same, with the same risk, and `:textContent` sets the text.
 
 ## Attributes
 
@@ -49,7 +49,7 @@ The `.prop` modifier always sets a DOM property and `.attr` always an attribute;
 
 ## Class and style
 
-`:class` takes a string, an object whose keys are added when their values are truthy, or an array of these. `:style` takes a string, an object of CSS properties in camelCase or kebab-case, or an array. CSS custom properties (`--name`) and `!important` work in both forms. A static `class` or `style`, the bound one and the one of a `v-bind` object are merged, on elements and on components.
+`:class` takes a string, an object whose keys are added when their values are truthy, or an array of these. `:style` takes a string, an object of CSS properties in camelCase or kebab-case, or an array. CSS custom properties (`--name`) and `!important` work in both forms. A length needs its unit, as in `` `${size}px` ``: `width: 100` is a type error, because the browser ignores it. A static `class` or `style`, the bound one and the one of a `v-bind` object are merged, on elements and on components.
 
 ```vibe
 <script setup lang="ts">
@@ -191,7 +191,7 @@ const color = ref('red');
 - Text inputs and `<textarea>` update on `input`. `.lazy` updates on `change` instead, `.trim` trims the value and `.number` converts it to a number (an `<input type="number">` always does). While an input method composes text, the model is updated when the composition ends.
 - A checkbox binds a boolean, or adds and removes its `value` in an array or a `Set`; `true-value` and `false-value` replace `true` and `false`.
 - A radio button sets the model to its `value`.
-- `<select>` binds the selected option's value; `<select multiple>` binds an array of values.
+- `<select>` binds the selected option's value; `<select multiple>` binds an array of values. The selection follows the model when the options change later.
 
 [Components](./components.md#v-model) can take `v-model` too.
 

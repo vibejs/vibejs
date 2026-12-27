@@ -25,11 +25,13 @@ export function scopeOf(
   locals: string[][] = [],
   propAliases: Record<string, string> = {},
   refImports: string[] = [],
+  plainLets: string[] = [],
 ): ExprScope {
   return {
     bindings: new Map(Object.entries(bindings)),
     propAliases: new Map(Object.entries(propAliases)),
     refImports: new Set(refImports),
+    plainLets: new Set(plainLets),
     locals: locals.map((names): LocalScope => ({ names: new Set(names) })),
   };
 }

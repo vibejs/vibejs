@@ -12,6 +12,7 @@ import {
 } from '../expr/rewrite.ts';
 import { isIdentifier } from '../expr/walk.ts';
 import type { InternalAnalysis } from '../script/analyze.ts';
+import { modifiersKey } from '../script/keys.ts';
 import type { SFCDescriptor } from '../sfc/parse.ts';
 import {
   ElementTypes,
@@ -70,7 +71,9 @@ type Item =
   | { k: 'block'; id: Ref; make: MakeIR; after: Op[] };
 
 /** Attributes that are set as DOM properties. */
-const PROPS = new Set(['value', 'checked', 'selected', 'muted', 'indeterminate']);
+const PROPS = new Set(
+  'value checked selected muted indeterminate innerHTML textContent'.split(' '),
+);
 const MODIFIERS = new Set(
   'stop prevent self exact ctrl alt shift meta left middle right'.split(' '),
 );
@@ -143,8 +146,9 @@ function expr(
   exp: SimpleExpressionNode,
   env: Env,
   mode: 'expression' | 'handler' = 'expression',
+  plainLets = s.a.scope.plainLets,
 ): ExprIR {
-  const scope = { ...s.a.scope, locals: env.locals };
+  const scope = { ...s.a.scope, plainLets, locals: env.locals };
   const out = rewriteExpr(exp, mode, scope, s.ctx) ?? empty();
   if (out.parts.some((p) => p === '_unref(' || p === '(_unref(')) s.abi.add('unref');
   return out;
@@ -543,6 +547,9 @@ function elementProps(
         }
         const name = mods.has('camel') ? camelize(arg.content) : arg.content;
         const value = bound(s, p, env);
+        if (/^(innerHTML|textContent)$/.test(name) && el.children.length > 0) {
+          err(s, vibeError('VIBE2704', { directive: p.rawName! }), span(p.loc));
+        }
         if (fold) add(name, merged(name, value));
         else if (name === 'class' || name === 'style') dynamic[name] = [value, loc];
         else {
@@ -683,7 +690,8 @@ function modelTarget(s: State, p: DirectiveNode, env: Env): { get: ExprIR; set: 
       if (env.locals.some((l) => l.names.has(name))) err(s, vibeError('VIBE2503', { name }), at);
       else if (kind === 'prop' || kind === 'prop-alias') {
         err(s, vibeError('VIBE2504', { name }), at);
-      } else if (s.a.scope.refImports.has(name)) target = [`${name}.value`];
+      } else if (s.a.scope.plainLets.has(name)) err(s, vibeError('VIBE2512', { name }), at);
+      else if (s.a.scope.refImports.has(name)) target = [`${name}.value`];
       else if (kind === 'import' || kind === 'const') {
         err(s, vibeError('VIBE2505', { name }), at);
       }
@@ -754,7 +762,8 @@ function stringRef(s: State, p: AttributeNode, target: Ref, env: Env, ops: Op[])
 
 /** `:ref="fn"`: a function or a member path that holds one. */
 function fnRef(s: State, p: DirectiveNode, target: Ref, env: Env, ops: Op[]): void {
-  const e = p.exp ? expr(s, p.exp, env, 'handler') : null;
+  // `(el) => (input = el)` keeps the element for the script, so it may write a plain `let`.
+  const e = p.exp ? expr(s, p.exp, env, 'handler', new Set()) : null;
   if (!e || e.kind === 'statements') {
     return err(s, vibeError('VIBE2702'), span(p.exp?.loc ?? p.loc));
   }
@@ -896,7 +905,7 @@ function componentItem(s: State, el: ElementNode, env: Env): Item {
         add({ key: `onUpdate:${camelize(name)}`, value: target.set, loc });
         if (p.modifiers.length > 0) {
           const mods = p.modifiers.map((m) => `${JSON.stringify(m.content)}: true`);
-          add({ key: `${name}Modifiers`, value: join(`{ ${mods.join(', ')} }`), loc });
+          add({ key: modifiersKey(name), value: join(`{ ${mods.join(', ')} }`), loc });
         }
         break;
       }

@@ -9,8 +9,9 @@ import { afterEach, describe, expect, it, test, vi } from 'vitest';
 import { reactive } from '../reactivity/reactive.ts';
 import { ref, shallowRef, type Ref } from '../reactivity/ref.ts';
 import { setProp, setStyle } from './dom.ts';
+import { markRanges } from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
-import { nextTick } from './scheduler.ts';
+import { flushPostFlushCbs, nextTick } from './scheduler.ts';
 import {
   applyCheckboxModel,
   applyRadioModel,
@@ -673,6 +674,85 @@ describe('vModel', () => {
     data.value = { 0: 1 };
     await nextTick();
     expect(el.checked).toBe(false);
+  });
+});
+
+describe('a value or options bound after the model', () => {
+  it('checks a radio button and a checkbox when their value is bound', async () => {
+    const [plan, getPlan, setPlan] = model<string>('pro');
+    const [, getTags, setTags] = model(['pro']);
+    const [radio, box] = [input('radio'), input('checkbox')];
+    applyRadioModel(radio, getPlan, setPlan);
+    applyCheckboxModel(box, getTags, setTags);
+    expect([radio.checked, box.checked]).toEqual([false, false]);
+    for (const el of [radio, box]) setProp(el, 'value', 'pro');
+    expect([radio.checked, box.checked]).toEqual([true, true]);
+    for (const el of [radio, box]) setProp(el, 'value', 'free');
+    expect([radio.checked, box.checked]).toEqual([false, false]);
+    plan.value = 'free';
+    await nextTick();
+    expect(radio.checked).toBe(true);
+  });
+
+  it('selects again when an option is added or gets another value', async () => {
+    const [, get, set] = model<unknown>({ id: 2 });
+    const el = select(['a']);
+    applySelectModel(el, get, set);
+    await nextTick();
+    expect(el.selectedIndex).toBe(-1);
+    const option = new Option('b');
+    setProp(option, 'value', { id: 1 });
+    el.add(option);
+    await nextTick();
+    expect(el.selectedIndex).toBe(-1);
+    setProp(option, 'value', { id: 2 });
+    await nextTick();
+    expect(el.selectedIndex).toBe(1);
+  });
+});
+
+/** The HTML of `el` after `apply` ran in a server render. */
+const rendered = (el: Element, apply: () => void): string => {
+  markRanges(true);
+  try {
+    apply();
+    flushPostFlushCbs();
+  } finally {
+    markRanges(false);
+  }
+  return el.outerHTML;
+};
+
+const noop = () => {};
+
+describe('a server render', () => {
+  it('writes the value of a text field', () => {
+    const area = document.createElement('textarea');
+    const cases: [HTMLInputElement | HTMLTextAreaElement, unknown, string][] = [
+      [input(), 'a', '<input type="text" value="a">'],
+      [input(), null, '<input type="text">'],
+      [area, 'a', '<textarea>a</textarea>'],
+      [area, null, '<textarea></textarea>'],
+    ];
+    for (const [el, value, html] of cases) {
+      expect(rendered(el, () => applyTextModel(el, () => value, noop))).toBe(html);
+    }
+  });
+
+  it('writes checked and selected', () => {
+    const radio = input('radio', 'a');
+    expect(rendered(radio, () => applyRadioModel(radio, () => 'a', noop))).toContain('checked=""');
+    const selected = (value: unknown, multiple = false) => {
+      const el = select(['a', 'b', 'b'], multiple);
+      el.append(document.createElement('option'));
+      el.options[3].textContent = ' c\n d ';
+      rendered(el, () => applySelectModel(el, () => value, noop));
+      return [...el.options].map((option) => option.hasAttribute('selected'));
+    };
+    expect(selected('b')).toEqual([false, true, false, false]);
+    expect(selected('c d')).toEqual([false, false, false, true]);
+    expect(selected(['a', 'b'], true)).toEqual([true, true, true, false]);
+    expect(selected(new Set(['a']), true)).toEqual([true, false, false, false]);
   });
 });
 

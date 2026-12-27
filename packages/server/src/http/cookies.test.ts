@@ -40,9 +40,11 @@ describe('cookies', () => {
     const { cookies, headers } = jar();
     cookies.delete('session');
     cookies.delete('pref', { path: '/app', domain: 'example.com' });
+    cookies.delete('local', { secure: false, httpOnly: false, sameSite: 'Strict' });
     expect(headers.getSetCookie()).toEqual([
       'session=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax',
       'pref=; Path=/app; Domain=example.com; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax',
+      'local=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict',
     ]);
   });
 
