@@ -71,7 +71,7 @@ Without a query cache, load the data in the server entry before the render, prov
 - `vibejs build` writes the entry to `ui/dist-server/entry-server.js`, outside the served `ui/dist`.
 - The template's `server/src/main.ts` passes that file to `static.render` when it exists, so `node server/dist/main.js` renders pages. See [Server rendering](../server/index.md#server-rendering) in the server guide for the requests it renders and its error codes.
 
-A page request is a GET whose `Accept` header includes `text/html` and whose last path segment has no extension or ends in `.html`. A client route whose last segment contains a dot, such as `/users/ada.lovelace`, is served as a single-page app.
+A page request is a GET or HEAD outside `basePath` whose `Accept` header includes `text/html` and whose last path segment has no extension or ends in `.html`. A client route whose last segment contains a dot, such as `/users/ada.lovelace`, is served as a single-page app.
 
 ## Limits
 

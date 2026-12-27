@@ -63,18 +63,20 @@ Register the controller in the `controllers` of a module. At startup the applica
 
 A handler receives one argument, `ctx: Ctx<typeof contract.route>`:
 
-| Field                                | Value                                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `params`, `query`, `headers`, `body` | The validated request parts; each exists only when the route declares it (params always). |
-| `fail(code, detail?)`                | Ends the request with a declared error code of the route.                                 |
-| `req`, `url`                         | The `Request` and its parsed URL.                                                         |
-| `requestId`                          | The `x-request-id` header, or a generated id; it is sent back on the response.            |
-| `log`                                | The application logger with the `requestId` attached.                                     |
-| `cookies`                            | `get`, `set` and `delete`; see [Configuration](./configuration.md#cookies).               |
-| `responseHeaders`                    | Headers added to the response.                                                            |
-| `signal`                             | Aborted when the client disconnects.                                                      |
-| `state`                              | Values that guards and interceptors share with the handler.                               |
-| `getMetadata(key)`                   | Metadata set with `createMetadata`; see [Pipeline](./pipeline.md#metadata).               |
+| Field                                         | Value                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `params`, `query`, `headers`, `body`, `files` | The validated request parts; each exists only when the route declares it (params always).                     |
+| `fail(code, detail?)`                         | Ends the request with a declared error code of the route.                                                     |
+| `req`, `url`                                  | The `Request` and its parsed URL.                                                                             |
+| `route`                                       | The route that the request matched; its `def` holds what the contract says, such as `access`.                 |
+| `ip`                                          | The address of the client; behind a reverse proxy it needs [`trustProxy`](./configuration.md#behind-a-proxy). |
+| `requestId`                                   | The `x-request-id` header, or a generated id; it is sent back on the response.                                |
+| `log`                                         | The application logger with the `requestId` attached.                                                         |
+| `cookies`                                     | `get`, `set` and `delete`; see [Configuration](./configuration.md#cookies).                                   |
+| `responseHeaders`                             | Headers added to the response.                                                                                |
+| `signal`                                      | Aborted when the client disconnects.                                                                          |
+| `state`                                       | Values that guards and interceptors share with the handler.                                                   |
+| `getMetadata(key)`                            | Metadata set with `createMetadata`; see [Pipeline](./pipeline.md#metadata).                                   |
 
 A handler may be async. It returns the route's response type: the schema's input type for a JSON response, nothing for a route without a response, and a `Response` or a body for a `raw()` route. Returning a `Response` from any handler sends it as is; one from `fetch()` has a decoded body, so it is sent without its `content-encoding`.
 

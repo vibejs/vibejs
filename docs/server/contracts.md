@@ -167,11 +167,12 @@ Schemas run on the server. It validates the request parts before the handler run
 `createClient(contracts, options)` returns one function per route. A call never throws for HTTP or network failures; it resolves to an `ApiResult` that you narrow on `ok`, then on `error.code`:
 
 ```ts
-import { createClient, defineContract, get } from '@usevibejs/contract';
+import { createClient, defineContract, patch } from '@usevibejs/contract';
 import * as v from 'valibot';
 const todos = defineContract('/todos', {
-  one: get('/:id', {
+  toggle: patch('/:id', {
     access: 'public',
+    invalidates: [],
     response: v.object({ title: v.string() }),
     errors: { TODO_NOT_FOUND: 404 },
   }),
@@ -179,7 +180,7 @@ const todos = defineContract('/todos', {
 // ---cut---
 const api = createClient({ todos }, { baseUrl: '/api' });
 
-const result = await api.todos.one({ params: { id: '7' } });
+const result = await api.todos.toggle({ params: { id: '7' } });
 if (result.ok) {
   console.log(result.data.title);
 } else if (result.error.code === 'TODO_NOT_FOUND') {
