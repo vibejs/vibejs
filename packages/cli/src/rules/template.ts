@@ -6,6 +6,8 @@ interface Template {
   isShown: (node: Node) => boolean;
   /** The variable that the template reads for `node`, the name of a value in the script. */
   nameInTemplate: (node: Node) => Identifier | undefined;
+  /** The opposite: the name in the script of `node`, which declares a variable of the template. */
+  nameInScript: (node: Node) => Node | undefined;
 }
 
 /** Reads the virtual code that `@usevibejs/language-tools` generates for a template. */
@@ -32,6 +34,28 @@ export const template = ({ ts }: Pick<RuleContext, 'ts'>): Template => ({
       return name ? true : child.forEachChild(visit);
     };
     visit(block);
+    return name;
+  },
+
+  nameInScript(node) {
+    if (!ts.isBindingElement(node)) return undefined;
+    const from = node.parent.parent;
+    if (
+      !ts.isVariableDeclaration(from) ||
+      from.initializer?.getText() !== '__vibe.unrefs(__vibe_setup)'
+    ) {
+      return undefined;
+    }
+    const block = from.parent.parent.parent;
+    const { statements } = node.getSourceFile();
+    let name: Identifier | undefined;
+    const visit = (child: Node): boolean | undefined => {
+      if (ts.isIdentifier(child) && ts.isShorthandPropertyAssignment(child.parent)) {
+        if (child.text === node.getText()) name = child;
+      }
+      return name ? true : child.forEachChild(visit);
+    };
+    visit(statements[statements.findIndex((s) => s === block) - 1]);
     return name;
   },
 });

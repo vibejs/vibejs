@@ -173,6 +173,8 @@ A path is a list of segments separated by `/`. Each segment is static text or ex
 
 Paths match case-insensitively, a trailing slash is optional, and the most specific path wins regardless of the order of the records. When you navigate, params also accept numbers. `/:pathMatch(.*)*` matches every path that no other route matches.
 
+`vibejs check` reports a link in the app that no route matches ([VIBE8703](/errors/VIBE8703)). The not-found route does not count.
+
 ## Navigating
 
 `router.push(to)` and `router.replace(to)` take the same locations as `RouterLink`. They resolve once the navigation is over: with `undefined` when it succeeded, or with a navigation failure when a guard cancelled it, a newer navigation replaced it, or the target is the current route. They reject only when a guard, a redirect or a lazy loader throws, after the error reached `router.onError()`.

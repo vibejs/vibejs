@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { RouterLink, useRoute } from '@usevibejs/ui/router';
+
+const route = useRoute();
+const links = [
+  { to: '/todos', text: 'All todos' },
+  { to: '/todos/new', text: 'New todo' },
+];
+</script>
+
+<template>
+  <p>Nothing at {{ route.path }}</p>
+  <RouterLink v-for="link in links" :key="link.to" :to="link.to">{{ link.text }}</RouterLink>
+  <a href="/api/openapi">API</a>
+  <a href="/manual.pdf">Manual</a>
+  <a href="https://example.com/help">Help</a>
+</template>
