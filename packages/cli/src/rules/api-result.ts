@@ -10,12 +10,19 @@ import type {
 import type { Signature, Type } from 'typescript/sync';
 import { vibeError } from '../errors.gen.ts';
 import type { Rule } from './engine.ts';
+import { outcome } from './outcome.ts';
 
-/** Where a value ends up: something reads it, nothing does, or this function returns it. */
-type Flow = 'read' | 'dropped' | SignatureDeclaration;
+/**
+ * Where a result ends up: something reads its failure, only its success is used, nothing reads it,
+ * or this function returns it.
+ */
+type Flow = 'read' | 'success' | 'dropped' | SignatureDeclaration;
 
 const merge = (flows: Flow[]): Flow =>
-  flows.includes('read') ? 'read' : (flows.find((flow) => flow !== 'dropped') ?? 'dropped');
+  flows.includes('read')
+    ? 'read'
+    : (flows.find((flow) => typeof flow === 'object') ??
+      (flows.includes('success') ? 'success' : 'dropped'));
 
 /** The types that hold a result until it is awaited or read. */
 const CONTAINERS = new Set([
@@ -36,11 +43,12 @@ const declarationOf = (signature: Signature | undefined) =>
 const signatureOf = (type: Type) => type.getCallSignatures().at(0);
 
 /**
- * VIBE8701: the result of an API call must be read, because the client never throws. Follows the
- * result of each call through awaits, variables, callbacks and functions of the project; anything
- * it cannot follow counts as a read.
+ * The client never throws, so the result of an API call must be read (VIBE8701), and its failure
+ * must reach something (VIBE8709). Follows the result of each call through awaits, variables,
+ * callbacks and functions of the project; anything it cannot follow counts as a read.
  */
 export const apiResult: Rule = ({ ts, checker, own, report }) => {
+  const { isLog, acts, isHandled } = outcome({ ts, checker });
   const held = new Map<number, boolean>();
   const sources = new Map<Node, boolean>();
   const following = new Set<number>();
@@ -91,6 +99,12 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     );
   }
 
+  /** Whether `node` is `(value);`, which is how the virtual code of a template shows a value. */
+  const isShown = (node: Node) =>
+    ts.isExpressionStatement(node) &&
+    ts.isParenthesizedExpression(node.expression) &&
+    node.getSourceFile().spanMap !== undefined;
+
   /** Where the value of `e` goes; `index` is its place in the array it was put in. */
   function flow(e: Node, index?: number): Flow {
     const p = e.parent;
@@ -103,10 +117,7 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     ) {
       return flow(p, index);
     }
-    // `(value);` is how the virtual code of a template shows a value.
-    if (ts.isExpressionStatement(p)) {
-      return ts.isParenthesizedExpression(e) && p.getSourceFile().spanMap ? 'read' : 'dropped';
-    }
+    if (ts.isExpressionStatement(p)) return isShown(p) ? 'read' : 'dropped';
     if (ts.isVoidExpression(p) || ts.isPrefixUnaryExpression(p)) return 'dropped';
     if (
       ts.isIfStatement(p) ||
@@ -155,11 +166,13 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
   function receiver(p: PropertyAccessExpression): Flow {
     const name = p.name.text;
     if (name === 'length') return 'dropped';
+    const use = uses.get(name);
+    if (use) return use(p);
     const call = p.parent;
     if (!ts.isCallExpression(call) || call.expression !== p) return 'read';
     if (name === 'push' || name === 'unshift') return 'dropped';
     if (name === 'catch' || name === 'finally') return flow(call);
-    if (name !== 'then') return 'read';
+    if (name !== 'then' && name !== 'forEach') return 'read';
     const then = call.arguments.at(0);
     if (!then) return flow(call);
     const f = functionOf(then);
@@ -177,6 +190,7 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
   }
 
   function argument(call: CallExpression, at: number, index?: number): Flow {
+    if (isLog(call)) return 'success';
     const callee = call.expression;
     if (
       ts.isPropertyAccessExpression(callee) &&
@@ -194,12 +208,87 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     return generic && holds(checker.getTypeAtLocation(call)) ? flow(call, index) : 'read';
   }
 
+  /** Where `e` goes, which is truthy exactly when the call succeeded (`ok`), or when it failed. */
+  function status(e: Node, ok: boolean): Flow {
+    const p = e.parent;
+    if (ts.isParenthesizedExpression(p)) return status(p, ok);
+    if (ts.isPrefixUnaryExpression(p)) return status(p, !ok);
+    if (ts.isIfStatement(p)) return isHandled(p, ok) ? 'read' : 'success';
+    if (ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) {
+      return variable(p.name, (node) => status(node, ok));
+    }
+    if (ts.isConditionalExpression(p) && e === p.condition) {
+      return acts(ok ? p.whenFalse : p.whenTrue) || !isDiscarded(p) ? 'read' : 'success';
+    }
+    if (ts.isBinaryExpression(p)) {
+      const operator = p.operatorToken.kind;
+      const and = operator === ts.SyntaxKind.AmpersandAmpersandToken;
+      if (and || operator === ts.SyntaxKind.BarBarToken) {
+        return e === p.left && and !== ok && acts(p.right) ? 'read' : status(p, ok);
+      }
+      const other = e === p.left ? p.right : p.left;
+      const same = other.kind === ts.SyntaxKind.TrueKeyword;
+      if (same || other.kind === ts.SyntaxKind.FalseKeyword) {
+        if (operator === ts.SyntaxKind.EqualsEqualsEqualsToken) return status(p, same ? ok : !ok);
+        if (operator === ts.SyntaxKind.ExclamationEqualsEqualsToken) {
+          return status(p, same ? !ok : ok);
+        }
+      }
+    }
+    return isDiscarded(e) ? 'success' : 'read';
+  }
+
+  /** Whether nothing gets the value of `e`. */
+  function isDiscarded(e: Node): boolean {
+    const p = e.parent;
+    if (ts.isExpressionStatement(p)) return !isShown(p);
+    if (ts.isParenthesizedExpression(p) || ts.isAwaitExpression(p) || ts.isVoidExpression(p)) {
+      return isDiscarded(p);
+    }
+    if (ts.isConditionalExpression(p)) return isDiscarded(p);
+    if (ts.isBinaryExpression(p)) {
+      return !ts.isAssignmentOperator(p.operatorToken.kind) && isDiscarded(p);
+    }
+    if (ts.isPropertyAccessExpression(p)) {
+      return /^(?:catch|finally)$/.test(p.name.text) && isDiscarded(p.parent);
+    }
+    if (!ts.isArrowFunction(p)) return false;
+    const call = p.parent;
+    return ts.isCallExpression(call) && call.expression.getText().endsWith('.then')
+      ? isDiscarded(call)
+      : ignoresReturn(p);
+  }
+
+  /** Where the `error` of a result goes: logging it, or testing it to do nothing, tells no user. */
+  function failure(e: Node): Flow {
+    if (isLog(e)) return 'success';
+    if (ts.isFunctionLike(e)) return 'read';
+    if (ts.isVariableDeclaration(e)) {
+      return ts.isIdentifier(e.name) && !acts(e.initializer) ? variable(e.name, failure) : 'read';
+    }
+    if (ts.isStatement(e)) return isShown(e) || acts(e) ? 'read' : 'success';
+    return failure(e.parent);
+  }
+
+  /** Where the parts of a result go. */
+  const uses = new Map<string, (node: Node) => Flow>([
+    ['ok', (node) => status(node, true)],
+    ['data', () => 'success'],
+    ['error', failure],
+  ]);
+
   /** The value a declaration binds to `name`; a hole in an array pattern has no name. */
   function binding(name: BindingName | undefined, index?: number): Flow {
     if (!name) return 'dropped';
     if (ts.isIdentifier(name)) return variable(name);
     if (ts.isObjectBindingPattern(name)) {
-      return name.elements.some((el) => binding(el.name) !== 'dropped') ? 'read' : 'dropped';
+      return merge(
+        name.elements.map((el) => {
+          const use = uses.get((el.propertyName ?? el.name)!.getText());
+          if (use && ts.isIdentifier(el.name!)) return variable(el.name, use);
+          return binding(el.name) === 'dropped' ? 'dropped' : 'read';
+        }),
+      );
     }
     const { elements } = name;
     const rest = elements.findIndex((el) => el.dotDotDotToken);
@@ -208,7 +297,8 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
     return merge(at.map((el) => binding(el?.name)));
   }
 
-  function variable(id: Identifier): Flow {
+  /** Where the values of `id` go, as far as `use` can tell for one of them. */
+  function variable(id: Identifier, use: (node: Node) => Flow = flow): Flow {
     const symbol = checker.getSymbolAtLocation(id);
     if (!symbol || following.has(symbol.id)) return 'dropped';
     const statement = symbol.valueDeclaration?.resolve()?.parent.parent;
@@ -227,7 +317,7 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
           ts.isBinaryExpression(p) &&
           p.left === node &&
           ts.isAssignmentOperator(p.operatorToken.kind);
-        return declares || writes ? 'dropped' : flow(node);
+        return declares || writes ? 'dropped' : use(node);
       }),
     );
     following.delete(symbol.id);
@@ -286,8 +376,10 @@ export const apiResult: Rule = ({ ts, checker, own, report }) => {
   }
 
   return (node) => {
-    if (origin(node) !== 'dropped') return;
-    const call = ts.isCallExpression(node) ? `${node.expression.getText()}()` : node.getText();
-    report(node, vibeError('VIBE8701', { call: call.replace(/\s+/g, '') }));
+    const to = origin(node);
+    if (to !== 'dropped' && to !== 'success') return;
+    const text = ts.isCallExpression(node) ? `${node.expression.getText()}()` : node.getText();
+    const call = text.replace(/\s+/g, '');
+    report(node, vibeError(to === 'dropped' ? 'VIBE8701' : 'VIBE8709', { call }));
   };
 };
