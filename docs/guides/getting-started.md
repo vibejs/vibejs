@@ -66,4 +66,5 @@ For Neovim and other editors, the known limitations and troubleshooting, see [Ed
 
 ## Next
 
-Follow the [tutorial](./tutorial.md) to add an API resource and a page that shows it.
+- Learn `.vibe` components in the browser with the [interactive tutorial](https://vibejs.org/tutorial).
+- Follow the [full-stack tutorial](./tutorial.md) to add an API resource and a page that shows it.
