@@ -89,3 +89,26 @@ A component wrapper reads its element, attributes, classes and visibility from t
 
 - Check that the document has an element that matches {selector} before calling `mount()`.
 - Pass the element itself instead of a selector.
+
+## VIBE7209: Expected warning did not appear
+
+> The test expects the warning {code}, but it did not appear.
+
+`expectWarning()` says that a test causes a warning on purpose. When the test finishes without the warning, the code no longer does what the test describes.
+
+### Fix
+
+- Remove the `expectWarning('{code}')` when the code is right without the warning.
+- Await the action that causes the warning, such as `trigger()` or `flushPromises()`, before the test ends.
+- Look for another code in the failures of the test: the code may cause a different warning.
+
+## VIBE7210: expectWarning outside a test
+
+> expectWarning('{code}') was called outside of a test.
+
+An expected warning belongs to one test. Outside of a test, for example in `beforeAll()` or at the top level of the file, a warning is an unhandled error, which fails the run.
+
+### Fix
+
+- Call `expectWarning()` in the test, or in `beforeEach()`.
+- Mount the component that causes the warning in the test instead of in `beforeAll()`.

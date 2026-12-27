@@ -4,6 +4,7 @@ import { thrownCode } from '../../test/codes.ts';
 import { handlers, page } from '../../test/router/components.ts';
 import { computed } from '../reactivity/computed.ts';
 import { inject } from '../runtime/inject.ts';
+import { expectWarning } from '../testing/expect-warning.ts';
 import { flushPromises, mount, mountComposable } from '../testing/mount.ts';
 import { RouterView } from './components.ts';
 import {
@@ -191,11 +192,11 @@ describe('install', () => {
 
 describe('useRouter and useRoute', () => {
   it('throw VIBE7111 without a router', () => {
+    expectWarning('VIBE5205');
     const errors: unknown[] = [];
     mountComposable(() => useRoute(), { plugins: [handlers((err) => errors.push(err))] });
     expect(isVibeError(errors[0], 'VIBE7111')).toBe(true);
     expect(errors[0]).toMatchObject({ args: { api: 'useRoute()' } });
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(thrownCode(() => useRouter())).toBe('VIBE7111');
   });
 
@@ -233,6 +234,7 @@ describe('useRouter and useRoute', () => {
 
 describe('onBeforeRouteLeave and onBeforeRouteUpdate', () => {
   it('warn VIBE7112 outside a RouterView and register nothing', () => {
+    expectWarning('VIBE7112');
     const { router } = setup();
     const warns: string[] = [];
     mountComposable(

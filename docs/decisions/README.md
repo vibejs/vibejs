@@ -23,6 +23,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0023](0023-use-async-opens-api-results.md)     | `useAsync` opens API results                                       | Accepted |
 | [0026](0026-module-graph-in-check.md)           | The module graph in `vibejs check`                                 | Accepted |
 | [0027](0027-route-access.md)                    | Every route says who may call it                                   | Accepted |
+| [0034](0034-warnings-fail-tests.md)             | Warnings fail tests                                                | Accepted |
 | [0038](0038-stale-reads.md)                     | A change names the reads that it makes stale                       | Accepted |
 
 ## Proposing a decision

@@ -1,0 +1,1 @@
+import '@usevibejs/ui/testing';
