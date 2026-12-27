@@ -14,7 +14,14 @@ const schema = <T>(): StandardSchemaV1<T> => ({
 const users = defineContract('/orgs/:orgId/users', {
   list: get('/', {
     access: 'public',
-    query: schema<{ a?: string; tag: string[]; at: Date; n: number; b: boolean }>(),
+    query: schema<{
+      a?: string;
+      z: null;
+      tag: (string | null)[];
+      at: Date;
+      n: number;
+      b: boolean;
+    }>(),
     response: schema<unknown>(),
   }),
   one: get('/:id', {
@@ -106,12 +113,12 @@ describe('createClient: requests', () => {
     expect(requests[0].url).toBe('http://localhost/api/orgs/a%2Fb/users/42');
   });
 
-  it('builds the query: undefined skipped, arrays repeated, dates as ISO strings', async () => {
+  it('builds the query: undefined and null skipped, arrays repeated, dates as ISO strings', async () => {
     const { api, requests } = client(() => json({}));
     const at = new Date('2026-01-02T03:04:05.000Z');
     await api.users.list({
       params: { orgId: 'o' },
-      query: { a: undefined, tag: ['x', 'y'], at, n: 1, b: false },
+      query: { a: undefined, z: null, tag: ['x', null, 'y'], at, n: 1, b: false },
     });
     expect(new URL(requests[0].url).search).toBe(
       '?tag=x&tag=y&at=2026-01-02T03%3A04%3A05.000Z&n=1&b=false',
@@ -179,15 +186,18 @@ describe('createClient: requests', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it.each(['', '.', '..'])('rejects with VIBE9091 for the path param %j', async (id) => {
-    const { api, fetch } = client();
-    const error: unknown = await api.users
-      .one({ params: { orgId: 'o', id } })
-      .catch((e: unknown) => e);
-    expect(isVibeError(error, 'VIBE9091')).toBe(true);
-    expect(error).toMatchObject({ args: { param: 'id', path: '/orgs/:orgId/users/:id' } });
-    expect(fetch).not.toHaveBeenCalled();
-  });
+  it.each(['', '.', '..', JSON.parse('null')])(
+    'rejects with VIBE9091 for the path param %j',
+    async (id) => {
+      const { api, fetch } = client();
+      const error: unknown = await api.users
+        .one({ params: { orgId: 'o', id } })
+        .catch((e: unknown) => e);
+      expect(isVibeError(error, 'VIBE9091')).toBe(true);
+      expect(error).toMatchObject({ args: { param: 'id', path: '/orgs/:orgId/users/:id' } });
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
 
   it('accepts a path param that only contains dots or is 0', async () => {
     const { api, requests } = client();

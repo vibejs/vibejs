@@ -23,6 +23,7 @@ import {
   type GuardClass,
   type Interceptor,
 } from './context.ts';
+import { copyResponse } from './copy.ts';
 import { corsMiddleware } from './cors.ts';
 import { HttpError, problem, renderError } from './errors.ts';
 import { uploadCap } from './files.ts';
@@ -360,7 +361,7 @@ export async function createApp(
     // its producer.
     const head = req.method === 'HEAD';
     if (head) res.body?.cancel().catch(() => {});
-    const out = new Response(head ? null : res.body, res);
+    const out = copyResponse(res, head ? null : res.body);
     for (const [name, value] of headers) {
       if (name === 'set-cookie') out.headers.append(name, value);
       else out.headers.set(name, value);

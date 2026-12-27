@@ -13,7 +13,7 @@ import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { DOCS_BASE as ERRORS_DOCS_BASE } from '@usevibejs/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DOCS_BASE, EXEC, main, MESSAGES, nodeCtx } from './bin.js';
+import { DOCS_BASE, EXEC, main, MESSAGES, nodeCtx, USAGE } from './bin.js';
 
 type Ctx = Parameters<typeof main>[1];
 
@@ -66,6 +66,23 @@ function setup(
 const files = (dir: string) =>
   readdirSync(join(cwd, dir), { recursive: true }).map((f) => String(f).replaceAll('\\', '/'));
 const read = (path: string) => readFileSync(join(cwd, path), 'utf8');
+
+describe('--help', () => {
+  it.each(['--help', '-h'])(
+    'answers %s with the usage, also with other arguments',
+    async (flag) => {
+      const t = setup();
+      expect(await main([flag], t.ctx)).toBe(0);
+      expect(t.json()).toEqual({ ok: true, command: 'help', version: '1.2.3', usage: USAGE });
+      const human = setup({ agent: false });
+      expect(await main(['my-app', flag], human.ctx)).toBe(0);
+      expect(human.out).toEqual([`${USAGE}\n`]);
+      expect(human.err).toEqual([]);
+      expect(human.ctx.prompt).not.toHaveBeenCalled();
+      expect(readdirSync(cwd)).toEqual(['agents']);
+    },
+  );
+});
 
 describe('agent mode', () => {
   it('answers a missing dir with one VIBE8104 object and exit 2, without prompting', async () => {

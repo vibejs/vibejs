@@ -150,15 +150,15 @@ exports[`the recorded output of broken/ > gives exactly the eight seeded diagnos
       "code": "test-failed",
       "severity": "error",
       "file": "src/app.test.ts",
-      "loc": "src/app.test.ts:10:1",
+      "loc": "src/app.test.ts:11:19",
       "range": {
         "start": {
-          "line": 9,
-          "character": 0
+          "line": 10,
+          "character": 18
         },
         "end": {
-          "line": 9,
-          "character": 0
+          "line": 10,
+          "character": 18
         }
       },
       "message": "AssertionError: expected 1 to be 2 // Object.is equality"
@@ -243,7 +243,7 @@ src/handler.ts:29:4  error  TS1241  Unable to resolve signature of method decora
             Type '(ctx: Ctx<{ path: string; sample: { id: string; name: string; }; }>) => number' is not assignable to type '(ctx: Ctx<{ path: string; sample: { id: string; name: string; }; }>) => Promise<{ id: string; name: string; }> | { id: string; name: string; }'.
               Type 'number' is not assignable to type 'Promise<{ id: string; name: string; }> | { id: string; name: string; }'.
 src/math.ts:1:14  error  TS2322  Type 'string' is not assignable to type 'number'.
-src/app.test.ts:10:1  error  test-failed  AssertionError: expected 1 to be 2 // Object.is equality
+src/app.test.ts:11:19  error  test-failed  AssertionError: expected 1 to be 2 // Object.is equality
 src/math.ts:2:22  error  unicorn(no-useless-spread)  Using a spread operator here creates a new array unnecessarily.
 src/math.ts  error  VIBE8303  \`src/math.ts\` is not formatted.
 src/math.ts:5:3  warning  VIBE8302  \`src/math.ts\` is not fully covered: statements 5:14; branches 5:3.

@@ -167,7 +167,7 @@ function sender(route: Route, options: ClientOptions) {
     const path = route.path.replace(/:(\w+)/g, (_, param: string) => {
       const params = input.params ?? {};
       const value = Object.hasOwn(params, param) ? params[param] : undefined;
-      const text = value === undefined ? '' : String(value);
+      const text = String(value ?? '');
       // `''`, `.` and `..` would build the URL of another route
       if (['', '.', '..'].includes(text)) throw vibeError('VIBE9091', { param, path: route.path });
       return encodeURIComponent(text);
@@ -179,7 +179,7 @@ function sender(route: Route, options: ClientOptions) {
     );
     for (const [key, value] of Object.entries(input.query ?? {})) {
       for (const item of [value].flat()) {
-        if (item === undefined) continue;
+        if (item === undefined || item === null) continue;
         // oxlint-disable-next-line typescript/no-base-to-string -- query inputs are scalars or dates
         url.searchParams.append(key, item instanceof Date ? item.toISOString() : String(item));
       }

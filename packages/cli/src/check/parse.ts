@@ -1,6 +1,7 @@
 // Pure parsers of the tool outputs `vibejs check` reads. Each returns null for output it cannot
 // read (VIBE8301). Paths become root-relative POSIX paths.
 import { relative, resolve } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import type { Diagnostic } from '@usevibejs/compiler';
 import type { ExecResult } from '../ctx.ts';
 import { vibeError } from '../errors.gen.ts';
@@ -165,7 +166,37 @@ interface VitestReport {
   }[];
 }
 
-const firstLine = (s: string) => s.split('\n', 1)[0];
+/** The most lines and characters of a failure in the output. */
+const LINES = 20;
+const LENGTH = 1000;
+
+const FRAME = /^\s+at (?:async )?(?:.* \()?(?:file:\/\/)?([^()]+?):(\d+):(\d+)\)?$/;
+
+/**
+ * The text of a failure without its stack, and its position in the test `file`: the line of the
+ * test, not of a helper that it calls. The text ends with the place of the throw when that is
+ * another one.
+ */
+function failure(raw: string, root: string, file: string): { message: string; pos?: Pos } {
+  const lines = stripVTControlCharacters(raw)
+    .split('\n')
+    .filter((line) => line.trim());
+  const frames = lines.flatMap((line) => {
+    const [, path, row, column] = FRAME.exec(line) ?? [];
+    if (!path || path.includes('/node_modules/')) return [];
+    const name = rel(root, path);
+    if (/^\.\.|:/.test(name)) return [];
+    return [{ file: name, line: Number(row), column: Number(column) }];
+  });
+  const pos = frames.findLast((frame) => frame.file === file);
+  const [thrown] = frames;
+  const kept = lines.filter((line) => !/^\s+at /.test(line));
+  const message = kept.slice(0, LINES).join('\n').slice(0, LENGTH);
+  const cut = message.length < kept.join('\n').length ? '\n…' : '';
+  const place =
+    frames.length && thrown !== pos ? `\nat ${thrown.file}:${thrown.line}:${thrown.column}` : '';
+  return { message: message + cut + place, pos: pos && { line: pos.line, column: pos.column } };
+}
 
 /** The Vitest JSON report (`--reporter=json --includeTaskLocation`). */
 export function parseVitest(
@@ -186,12 +217,13 @@ export function parseVitest(
       const file = rel(root, result.name);
       const failed = result.assertionResults.filter((a) => a.status === 'failed');
       for (const a of failed) {
-        const message = firstLine(a.failureMessages[0]);
-        diagnostics.push(at('vitest', 'test-failed', 'error', file, message, a.location));
+        const { message, pos = a.location } = failure(a.failureMessages[0], root, file);
+        diagnostics.push(at('vitest', 'test-failed', 'error', file, message, pos));
       }
       // A file that failed outside any test: a syntax error or a throw at import.
       if (result.status === 'failed' && !failed.length) {
-        diagnostics.push(at('vitest', 'test-failed', 'error', file, firstLine(result.message)));
+        const { message, pos } = failure(result.message, root, file);
+        diagnostics.push(at('vitest', 'test-failed', 'error', file, message, pos));
       } else {
         for (const { status, fullName: name, location } of result.assertionResults) {
           if (status === 'passed' || status === 'failed') continue;

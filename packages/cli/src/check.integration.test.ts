@@ -184,6 +184,42 @@ it('fails a vitest run with a leaked rejection and no failed test', { timeout: 6
   expect(r.diagnostics[0].message).toContain('leaked');
 });
 
+it('shows where a test fails and what it expected', { timeout: 60_000 }, () => {
+  const dir = copy('clean');
+  writeFileSync(
+    join(dir, 'src/name.ts'),
+    'export const name = (user: { name: string }) => user.name;\n',
+  );
+  writeFileSync(
+    join(dir, 'src/name.test.ts'),
+    `import { expect, it } from 'vitest';
+import { name } from './name.ts';
+
+it('compares', () => {
+  const user = { id: 1, name: 'a name that is long', tags: ['a', 'b', 'c', 'd'] };
+  expect(user).toEqual({ ...user, tags: ['a', 'b', 'c', 'e'] });
+});
+it('throws', () => {
+  name(null as never);
+});
+`,
+  );
+  writeFileSync(
+    join(dir, 'src/top.test.ts'),
+    "import { name } from './name.ts';\n\nname(null as never);\n",
+  );
+  const { r } = check(dir, '--only', 'test');
+  const found = r.diagnostics.map((d) => [d.loc, d.message]);
+  expect(found).toHaveLength(3);
+  expect(found).toContainEqual([
+    'src/name.test.ts:6:16',
+    expect.stringMatching(/\n- +"e",\n\+ +"d",/),
+  ]);
+  const thrown = expect.stringMatching(/^TypeError: .*'name'\)\nat src\/name\.ts:1:\d+$/);
+  expect(found).toContainEqual(['src/name.test.ts:9:3', thrown]);
+  expect(found).toContainEqual(['src/top.test.ts:3:1', thrown]);
+});
+
 it('reads the reports of a vitest config with its own root', { timeout: 60_000 }, () => {
   const dir = copy('clean');
   writeFileSync(

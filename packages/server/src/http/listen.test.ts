@@ -3,13 +3,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { defineContract, get } from '@usevibejs/contract';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureLog } from '../../test/log.ts';
 import { Controller, Handle, Module } from '../module/decorators.ts';
 import type { OnApplicationShutdown, OnModuleDestroy } from '../module/lifecycle.ts';
-import { VibeFactory, type AppOptions } from './app.ts';
+import { VibeFactory, type AppOptions, type Middleware } from './app.ts';
 import type { Ctx } from './context.ts';
+import { cors } from './cors.ts';
 
 const api = defineContract('/api', {
   shared: get('/shared', {
@@ -31,11 +33,21 @@ const api = defineContract('/api', {
     access: 'public',
     response: { kind: 'raw', contentType: 'text/plain' },
   }),
+  encoded: get('/encoded/:encoding', {
+    access: 'public',
+    response: { kind: 'raw', contentType: 'text/plain' },
+  }),
+  proxy: get('/proxy/:encoding', {
+    access: 'public',
+    response: { kind: 'raw', contentType: 'text/plain' },
+  }),
 });
 
 let log: string[] = [];
 let release: () => void = () => {};
 let fail = false;
+const greeting = 'hello '.repeat(100);
+let upstream = '';
 const shared = new Response('shared');
 
 @Controller(api)
@@ -86,6 +98,16 @@ class ApiController implements OnModuleDestroy {
         });
       },
     });
+  }
+  @Handle(api.encoded)
+  encoded({ params: { encoding } }: Ctx<typeof api.encoded>): Response {
+    const body = encoding === 'gzip' ? gzipSync(greeting) : Buffer.from(greeting);
+    const headers = { 'content-encoding': encoding, 'content-length': String(body.length) };
+    return new Response(body, { headers });
+  }
+  @Handle(api.proxy)
+  proxy(ctx: Ctx<typeof api.proxy>): Promise<Response> {
+    return fetch(new URL(`api/encoded/${ctx.params.encoding}`, upstream));
   }
   onModuleDestroy(): void {
     log.push('onModuleDestroy');
@@ -149,6 +171,35 @@ describe('listen', () => {
         cause: expect.objectContaining({ message: 'lost the database' }),
       }),
     ]);
+    await app.close();
+  });
+
+  it('passes on a fetched response, which fetch has decoded unless it does not know the encoding', async () => {
+    // A middleware that answers with a fetched response, inside one that copies it.
+    const proxy: Middleware = (req, next) =>
+      req.url.endsWith('/direct')
+        ? fetch(new URL('api/encoded/gzip', upstream))
+        : req.url.endsWith('/plain')
+          ? fetch(new URL('api/hello', upstream))
+          : next();
+    const app = await VibeFactory.create(AppModule, {
+      logger: captureLog().logger,
+      middleware: [cors({ origin: '*' }), proxy],
+    });
+    const { url } = await app.listen(0, '127.0.0.1');
+    upstream = url;
+    for (const path of ['api/proxy/gzip', 'direct']) {
+      const res = await fetch(new URL(path, url));
+      expect(await res.text()).toBe(greeting);
+      expect(res.headers.has('content-encoding')).toBe(false);
+    }
+    const head = await fetch(new URL('api/proxy/gzip', url), { method: 'HEAD' });
+    expect(head.headers.has('content-encoding')).toBe(false);
+    // An answer that was never encoded keeps its headers.
+    expect(await (await fetch(new URL('plain', url))).text()).toBe('hello true');
+    const unknown = await fetch(new URL('api/proxy/unknown', url));
+    expect(await unknown.text()).toBe(greeting);
+    expect(unknown.headers.get('content-encoding')).toBe('unknown');
     await app.close();
   });
 

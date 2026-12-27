@@ -1,5 +1,5 @@
 import { readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DOCS_BASE, type VibeError } from '@usevibejs/errors';
 import type { CatalogEntry } from '../catalog.gen.ts';
 import { checkApp } from '../check/app.ts';
@@ -69,8 +69,11 @@ const VIBE_TOOLS: [pkg: string, bin: string][] = [
 const OUT = '.vibejs/check';
 /** `vibejs contract accept` writes it, and the formatter would change its bytes. */
 const NOT_FORMATTED = `!${LOCK}`;
-/** The arguments of each step. Report paths are absolute: Vitest resolves them against its own `root`. */
-const args = (root: string): Record<Exclude<StepName, 'rules' | 'app'>, string[]> => ({
+/** The arguments of each step; `dist` has the built CLI. Report paths are absolute: Vitest resolves them against its own `root`. */
+const args = (
+  root: string,
+  dist: string,
+): Record<Exclude<StepName, 'rules' | 'app'>, string[]> => ({
   types: ['-b', '--pretty', 'false', '--runExternalCode'],
   lint: ['--format', 'json'],
   format: ['--list-different', NOT_FORMATTED],
@@ -80,6 +83,7 @@ const args = (root: string): Record<Exclude<StepName, 'rules' | 'app'>, string[]
     '--includeTaskLocation',
     // One `.only` turns the other tests of its file off.
     '--allowOnly=false',
+    `--reporter=${join(dist, 'check/reporter.js')}`,
     '--reporter=json',
     // The JSON report omits unhandled errors; this reporter prints them on stderr.
     '--reporter=dot',
@@ -305,9 +309,10 @@ export const check: CommandDef<CheckResult> = {
         const bin = bins[s];
         if (!bin || s === 'rules' || s === 'app') return undefined;
         const at = ctx.now();
+        const flags = args(root, dirname(ctx.docsDir))[s];
         const [r, inScripts] = await Promise.all([
-          exec(bin, args(root)[s]),
-          s === 'lint' || s === 'format' ? execScripts(s, bin, args(root)[s]) : undefined,
+          exec(bin, flags),
+          s === 'lint' || s === 'format' ? execScripts(s, bin, flags) : undefined,
         ]);
         return { r, inScripts, ms: ctx.now() - at };
       }),

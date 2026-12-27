@@ -2,7 +2,7 @@
 import { defineErrors, type VibeErrorFactory } from '@usevibejs/errors';
 
 const MESSAGES = {
-  VIBE6101: ["Install the {extension} extension to type-check .vibe files.","Install `TypeScriptTeam.native-preview` from the Marketplace or Open VSX, then reload the window.","Keep working without it: highlighting and editing rules work on their own."],
+  VIBE6101: ["Install the {extension} extension to type-check .vibe files.","Install `TypeScriptTeam.native-preview` from the Visual Studio Marketplace, then reload the window.","Keep working without it: highlighting and editing rules work on their own."],
   VIBE6102: ["Trust this workspace to type-check .vibe files.","Run \"Manage Workspace Trust\" and trust the folder.","Open the repository root, the folder that contains the project's `node_modules`, so that trust covers the whole project."],
 } as const;
 

@@ -124,7 +124,7 @@ The check fails. Templates are type-checked like TypeScript, so the type error i
 
 ```txt
 ui/src/pages/UsersPage.vibe:17:61  error  TS2322  Type 'number' is not assignable to type 'string'.
-ui/src/pages/UsersPage.test.ts:19:1  error  test-failed  AssertionError: expected [ '1' ] to deeply equal [ '1. Ada' ]
+ui/src/pages/UsersPage.test.ts:22:68  error  test-failed  AssertionError: expected [ '1' ] to deeply equal [ '1. Ada' ]
 ```
 
 `title` is a `string` prop and `index + 1` is a number. Your editor shows the same error while you type. Pass a string:

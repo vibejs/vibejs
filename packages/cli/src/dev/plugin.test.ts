@@ -61,6 +61,18 @@ describe('viteLogger', () => {
     ]);
   });
 
+  it('logs a message that is not a string', () => {
+    const { logger, entries } = setup();
+    // As a plugin written in JavaScript does.
+    const untyped: { error(msg: unknown): void; warn(msg: unknown): void } = logger;
+    untyped.error(new TypeError('boom'));
+    untyped.warn(undefined);
+    expect(entries).toEqual([
+      { level: 'error', source: 'vite', msg: 'TypeError: boom' },
+      { level: 'warn', source: 'vite', msg: 'undefined' },
+    ]);
+  });
+
   it('takes the code and location of a C2 error with a VIBE code', () => {
     const { logger, entries } = setup();
     const located = {
@@ -138,7 +150,8 @@ describe('pageFetch', () => {
       }),
       { ip: '127.0.0.1' },
     );
-    const call = pageFetch(page, handle, []);
+    const { log, entries } = recorder();
+    const call = pageFetch(page, handle, log, []);
     await call('/api/a', { headers: { authorization: 'Bearer own' } });
     const res = await call(
       new Request('http://localhost:5173/api/b', { method: 'POST', body: 'hi' }),
@@ -152,7 +165,10 @@ describe('pageFetch', () => {
     ]);
     expect(seen[0]).toMatchObject({ ip: '127.0.0.1' });
     await expect(call('https://elsewhere.test/')).rejects.toThrow("leaves the app's origin");
-    await pageFetch(new Request('http://localhost:5173/'), handle, [])('/api/c');
+    // The page can handle the failed call, so the log is the only sign of the mistake.
+    const refused = expect.stringContaining('https://elsewhere.test/');
+    expect(entries).toEqual([{ level: 'error', source: 'vibejs', msg: refused, code: 'VIBE9413' }]);
+    await pageFetch(new Request('http://localhost:5173/'), handle, log, [])('/api/c');
     expect(seen.at(-1)?.headers.has('cookie')).toBe(false);
   });
 });

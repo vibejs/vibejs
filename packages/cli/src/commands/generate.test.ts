@@ -173,6 +173,25 @@ it('uses --singular for the resource names', async () => {
   expect(contract).toMatchObject({ content: expect.stringContaining("access: 'org:admin'") });
 });
 
+it('keeps --singular in the suggested commands', async () => {
+  const values = { access: 'user', singular: 'person' };
+  await run(['resource', 'people'], values);
+  writeFileSync(join(root, 'server/src/people/people.module.ts'), 'mine\n');
+  const command = 'vibejs generate resource people --access user --singular person';
+  expect(await run(['resource', 'people'], values)).toMatchObject({
+    error: { code: 'VIBE8401' },
+    next: [`${command} --dry-run --json`],
+  });
+  expect(await run(['resource', 'people'], { ...values, force: true })).toMatchObject({
+    error: { code: 'VIBE8010' },
+    next: [`VIBEJS_USER_CONSENT='<their words>' ${command} --force`],
+  });
+  expect(await run(['resource', 'people'], { singular: 'person' })).toMatchObject({
+    error: { code: 'VIBE8003' },
+    next: [command],
+  });
+});
+
 it('renders on the server with g ssr, then only skips', async () => {
   const r = await run(['ssr']);
   expect(r).toMatchObject({ ok: true, kind: 'ssr', name: '', dryRun: false });

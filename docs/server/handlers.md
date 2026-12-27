@@ -76,7 +76,7 @@ A handler receives one argument, `ctx: Ctx<typeof contract.route>`:
 | `state`                              | Values that guards and interceptors share with the handler.                               |
 | `getMetadata(key)`                   | Metadata set with `createMetadata`; see [Pipeline](./pipeline.md#metadata).               |
 
-A handler may be async. It returns the route's response type: the schema's input type for a JSON response, nothing for a route without a response, and a `Response` or a body for a `raw()` route. Returning a `Response` from any handler sends it as is.
+A handler may be async. It returns the route's response type: the schema's input type for a JSON response, nothing for a route without a response, and a `Response` or a body for a `raw()` route. Returning a `Response` from any handler sends it as is; one from `fetch()` has a decoded body, so it is sent without its `content-encoding`.
 
 ## Errors
 
