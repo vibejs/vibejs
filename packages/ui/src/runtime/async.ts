@@ -5,27 +5,56 @@ import { onWatcherCleanup, watchEffect } from './watch.ts';
 
 const release = (waiters: (() => void)[]): void => waiters.forEach((resolve) => resolve());
 
+/** The two results of the typed client, by their shape: this package does not depend on it. */
+interface Success<D> {
+  readonly ok: true;
+  readonly data: D;
+  readonly response: unknown;
+}
+interface Failure<E> {
+  readonly ok: false;
+  readonly error: E;
+  readonly response: unknown;
+}
+
+/** What `data` holds when `fn` resolves to `T`: the data of an API result, or `T` itself. */
+type DataOf<T> = T extends Success<infer D> ? D : T extends Failure<unknown> ? never : T;
+type FailureOf<T> = T extends Failure<infer E> ? E : never;
+/** What `error` holds: the failure of an API result, or whatever `fn` throws. */
+type ErrorOf<T> = [FailureOf<T>] extends [never] ? unknown : FailureOf<T> | undefined;
+
+/** Whether `value` is a result of the typed client; a `Response` has `ok` but no `response`. */
+const isApiResult = (value: unknown): value is Success<unknown> | Failure<unknown> =>
+  typeof value === 'object' &&
+  value !== null &&
+  'ok' in value &&
+  'response' in value &&
+  (value.ok ? 'data' : 'error') in value;
+
 /**
  * Loads data with `fn` and keeps it current: `fn` runs again, after the previous run is aborted,
  * when a reactive value that it read before its first `await` changes, and the current run is
  * aborted when the owner scope stops. An aborted run never touches `data`, `error` or `loading`.
- * `error` holds what `fn` throws; with the typed client, HTTP and network failures are values in
- * `data`. `refresh()` runs `fn` again and resolves, never rejects, once that run is over; called
- * from `fn` before its first `await`, it joins the run that is starting.
+ * A result of the typed client is opened: `data` holds the data of a success and `error` the HTTP
+ * or network failure, which clears `data`. `error` also holds what `fn` throws. `refresh()` runs
+ * `fn` again and resolves, never rejects, once that run is over; called from `fn` before its first
+ * `await`, it joins the run that is starting.
  *
  * @example
- * const todo = useAsync((signal) => api.todos.one({ params: { id: route.params.id } }, { signal }));
- * // In the template: <p v-if="todo.data.value?.ok">{{ todo.data.value.data.title }}</p>
+ * const { data: todo, error } = useAsync((signal) =>
+ *   api.todos.one({ params: { id: route.params.id } }, { signal }),
+ * );
+ * // In the template: <p v-if="error">{{ error.code }}</p><h1 v-else-if="todo">{{ todo.title }}</h1>
  */
 export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>): {
-  readonly data: Readonly<ShallowRef<T | undefined>>;
-  readonly error: Readonly<ShallowRef<unknown>>;
+  readonly data: Readonly<ShallowRef<DataOf<T> | undefined>>;
+  readonly error: Readonly<ShallowRef<ErrorOf<T>>>;
   readonly loading: Readonly<ShallowRef<boolean>>;
   refresh(): Promise<void>;
 } {
   const scope = activeEffectScope;
   if (!scope) throw vibeError('VIBE7301');
-  const data = shallowRef<T | undefined>(undefined);
+  const data = shallowRef<unknown>(undefined);
   const error = shallowRef<unknown>(undefined);
   const loading = shallowRef(false);
   const runs = shallowRef(0);
@@ -55,7 +84,13 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>): {
     starting = waiters;
     // The executor runs now, so `fn` is tracked and a synchronous throw becomes a rejection.
     new Promise<T>((resolve) => resolve(fn(controller.signal))).then(
-      (value) => settle(() => (data.value = value)),
+      (value) =>
+        settle(() => {
+          if (isApiResult(value)) {
+            data.value = value.ok ? value.data : undefined;
+            if (!value.ok) error.value = value.error;
+          } else data.value = value;
+        }),
       (reason: unknown) => settle(() => (error.value = reason)),
     );
     starting = undefined;
@@ -63,8 +98,10 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>): {
   onScopeDispose(() => release(pending));
 
   return {
-    data,
-    error,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the run above opens the result
+    data: data as Readonly<ShallowRef<DataOf<T> | undefined>>,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the run above opens the result
+    error: error as Readonly<ShallowRef<ErrorOf<T>>>,
     loading,
     refresh() {
       if (!scope.active) return Promise.resolve();

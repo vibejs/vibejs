@@ -67,7 +67,8 @@ it('shows the error code of a failed remove', async () => {
   expect(wrapper.get('.error').text()).toBe('TODO_NOT_FOUND');
 });
 
-it('shows no list when loading it failed', async () => {
+it('shows the error code instead of the list when loading it failed', async () => {
   const wrapper = await render(() => problem(500, 'INTERNAL'));
+  expect(wrapper.get('.error').text()).toBe('INTERNAL');
   expect(wrapper.find('ul').exists()).toBe(false);
 });

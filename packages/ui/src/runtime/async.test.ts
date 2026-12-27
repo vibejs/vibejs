@@ -128,6 +128,46 @@ describe('useAsync', () => {
     expect(result.loading.value).toBe(true);
   });
 
+  it('opens the result of the typed client into data and error', async () => {
+    type Result =
+      | { ok: true; data: string | undefined; response: Response }
+      | { ok: false; error: { code: string }; response: Response | undefined };
+    const { runs, fn } = deferredRuns<Result>();
+    const { result } = mountComposable(() => useAsync(fn));
+    runs[0].resolve({ ok: true, data: 'one', response: new Response() });
+    await flushPromises();
+    expect([result.data.value, result.error.value]).toEqual(['one', undefined]);
+
+    void result.refresh();
+    await nextTick();
+    runs[1].resolve({ ok: false, error: { code: 'NETWORK_ERROR' }, response: undefined });
+    await flushPromises();
+    expect([result.data.value, result.error.value]).toEqual([undefined, { code: 'NETWORK_ERROR' }]);
+    expect(result.loading.value).toBe(false);
+
+    void result.refresh();
+    await nextTick();
+    runs[2].resolve({ ok: true, data: undefined, response: new Response() });
+    await flushPromises();
+    expect([result.data.value, result.error.value]).toEqual([undefined, undefined]);
+  });
+
+  it.each([
+    null,
+    'text',
+    [1],
+    { ok: true, data: 1 },
+    { ok: false, error: 'x' },
+    { ok: true, response: 1 },
+    { ok: false, data: 1, response: 1 },
+    new Response(),
+  ])('keeps a value that only resembles an API result: %o', async (value) => {
+    const { result } = mountComposable(() => useAsync<unknown>(() => Promise.resolve(value)));
+    await flushPromises();
+    expect(result.data.value).toBe(value);
+    expect(result.error.value).toBeUndefined();
+  });
+
   it('holds a synchronous throw of fn in error', async () => {
     const failure = new Error('sync');
     const { result } = mountComposable(() =>

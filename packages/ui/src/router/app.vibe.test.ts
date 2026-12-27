@@ -54,7 +54,7 @@ describe('compiled app', () => {
     expect(calls.map((call) => call.id)).toEqual([1]);
   });
 
-  it('loads the lazy page once, reruns useAsync on a param change and narrows the result', async () => {
+  it('loads the lazy page once, reruns useAsync on a param change and shows the data', async () => {
     const { go, router, wrapper } = await setup();
     await go('/users/1');
     expect(wrapper.get('.loading').exists()).toBe(true);
@@ -63,13 +63,13 @@ describe('compiled app', () => {
       [1, true],
       [2, false],
     ]);
-    calls[1].respond({ ok: true, status: 200, data: { id: 2, name: 'Ada' } });
+    calls[1].respond({ ok: true, data: { id: 2, name: 'Ada' }, response: new Response() });
     await flushPromises();
     expect(wrapper.get('h1').text()).toBe('Ada');
     expect(router.currentRoute.value.params).toEqual({ id: '2' });
 
     await go('/users/3');
-    calls[2].respond({ ok: false, status: 404, error: { message: 'No user 3' } });
+    calls[2].respond({ ok: false, error: { message: 'No user 3' }, response: undefined });
     await flushPromises();
     expect(wrapper.get('.error').text()).toBe('No user 3');
     expect(wrapper.find('h1').exists()).toBe(false);
@@ -81,7 +81,7 @@ describe('compiled app', () => {
   it('blocks leaving with unsaved text and aborts the pending call on navigation away', async () => {
     const { go, router, wrapper } = await setup();
     await go('/users/4');
-    calls[0].respond({ ok: true, status: 200, data: { id: 4, name: 'Grace' } });
+    calls[0].respond({ ok: true, data: { id: 4, name: 'Grace' }, response: new Response() });
     await flushPromises();
     await wrapper.get('input').setValue('draft');
     await go('/');

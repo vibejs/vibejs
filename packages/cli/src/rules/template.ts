@@ -1,0 +1,37 @@
+import type { Identifier, Node } from 'typescript/ast';
+import type { RuleContext } from './engine.ts';
+
+interface Template {
+  /** Whether `node` is `(value);`, which is how the virtual code of a template shows a value. */
+  isShown: (node: Node) => boolean;
+  /** The variable that the template reads for `node`, the name of a value in the script. */
+  nameInTemplate: (node: Node) => Identifier | undefined;
+}
+
+/** Reads the virtual code that `@usevibejs/language-tools` generates for a template. */
+export const template = ({ ts }: Pick<RuleContext, 'ts'>): Template => ({
+  isShown: (node) =>
+    ts.isExpressionStatement(node) &&
+    ts.isParenthesizedExpression(node.expression) &&
+    node.getSourceFile().spanMap !== undefined,
+
+  // `const __vibe_setup = { a }; { const { a } = __vibe.unrefs(__vibe_setup); … }`
+  nameInTemplate(node) {
+    if (!ts.isShorthandPropertyAssignment(node.parent)) return undefined;
+    const setup = node.parent.parent.parent;
+    if (!ts.isVariableDeclaration(setup) || setup.name.getText() !== '__vibe_setup') {
+      return undefined;
+    }
+    const { statements } = node.getSourceFile();
+    const block = statements[statements.findIndex((s) => s === setup.parent.parent) + 1];
+    let name: Identifier | undefined;
+    const visit = (child: Node): boolean | undefined => {
+      if (ts.isIdentifier(child) && ts.isBindingElement(child.parent)) {
+        if (child.text === node.getText()) name = child;
+      }
+      return name ? true : child.forEachChild(visit);
+    };
+    visit(block);
+    return name;
+  },
+});

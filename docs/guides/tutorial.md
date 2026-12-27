@@ -50,7 +50,7 @@ The server handles each route of the contract with a typed handler ([Controllers
 
 ## 4. List the users
 
-Make the page load the users from the API and show one `UserCard` per user, numbered. First, the test of the page: it mounts the app at `/users` with an API client whose `fetch` answers with one user.
+Make the page load the users from the API and show one `UserCard` per user, numbered. First, the test of the page: it mounts the app at `/users` with an API client whose `fetch` answers with one user, and then with a failure.
 
 ```ts [ui/src/pages/UsersPage.test.ts]
 import { createMemoryHistory, createRouter } from '@usevibejs/ui/router';
@@ -69,24 +69,33 @@ it('lists the users from the API at /users', async () => {
   expect(wrapper.get('h1').text()).toBe('Users');
   expect(wrapper.findAll('.user-card').map((card) => card.text())).toEqual(['1. Ada']);
 });
+
+it('shows the code of a failed request', async () => {
+  const router = createRouter({ history: createMemoryHistory(), routes });
+  const api = createApi(async () => new Response('down', { status: 503 }));
+  const wrapper = mount(App, { plugins: [router], provide: { [API]: api } });
+  await router.push('/users');
+  await flushPromises();
+  expect(wrapper.get('p').text()).toBe('UNEXPECTED_RESPONSE');
+});
 ```
 
-Then the page. `useAsync` loads the list when the page mounts, and the client's result is either `{ ok: true, data }` or `{ ok: false, error }` ([Data loading](../ui/data.md)). This first version has a mistake:
+Then the page. `useAsync` loads the list when the page mounts, and gives the users in `data` or the failed request in `error` ([Data loading](../ui/data.md)). This first version has a mistake:
 
 ```vibe [ui/src/pages/UsersPage.vibe]
 <script setup lang="ts">
-import { computed, inject, useAsync } from '@usevibejs/ui';
+import { inject, useAsync } from '@usevibejs/ui';
 import { API } from '../api.ts';
 import UserCard from '../components/UserCard.vibe';
 
 const api = inject(API)!;
-// Loads the users on mount; a failed request shows an empty list.
-const { data } = useAsync((signal) => api.users.list(undefined, { signal }));
-const users = computed(() => (data.value?.ok ? data.value.data : []));
+// Loads the users on mount; `error` holds a failed request.
+const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 </script>
 
 <template>
   <h1>Users</h1>
+  <p v-if="error">{{ error.code }}</p>
   <UserCard v-for="(user, index) in users" :key="user.id" :title="index + 1" />
 </template>
 ```
@@ -108,18 +117,18 @@ ui/src/pages/UsersPage.test.ts:8:1  error  test-failed  AssertionError: expected
 
 ```vibe [ui/src/pages/UsersPage.vibe]
 <script setup lang="ts">
-import { computed, inject, useAsync } from '@usevibejs/ui';
+import { inject, useAsync } from '@usevibejs/ui';
 import { API } from '../api.ts';
 import UserCard from '../components/UserCard.vibe';
 
 const api = inject(API)!;
-// Loads the users on mount; a failed request shows an empty list.
-const { data } = useAsync((signal) => api.users.list(undefined, { signal }));
-const users = computed(() => (data.value?.ok ? data.value.data : []));
+// Loads the users on mount; `error` holds a failed request.
+const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 </script>
 
 <template>
   <h1>Users</h1>
+  <p v-if="error">{{ error.code }}</p>
   <UserCard v-for="(user, index) in users" :key="user.id" :title="`${index + 1}. ${user.name}`" />
 </template>
 ```

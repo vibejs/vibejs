@@ -18,6 +18,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0012](0012-stable-typescript.md)               | One stable TypeScript for the whole repository                     | Accepted |
 | [0013](0013-silent-error-rules.md)              | Silent-error rules in `vibejs check`                               | Accepted |
 | [0014](0014-template-names-and-merged-props.md) | Imported refs and props from two sources work as in Vue            | Accepted |
+| [0023](0023-use-async-opens-api-results.md)     | `useAsync` opens API results                                       | Accepted |
 
 ## Proposing a decision
 
