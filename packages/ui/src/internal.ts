@@ -23,6 +23,7 @@ export {
   toDisplayString,
   txt,
 } from './runtime/dom.ts';
+export { unref } from './reactivity/ref.ts';
 export { on, withKeys, withModifiers } from './runtime/events.ts';
 export { createFor } from './runtime/for.ts';
 export { hmr } from './runtime/hmr.ts';

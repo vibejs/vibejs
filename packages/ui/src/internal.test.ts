@@ -35,6 +35,7 @@ test('exports exactly the ABI v1 helpers of C3 and hmr', () => {
       'createComponent',
       'createDynamicComponent',
       'createSlot',
+      'unref',
       'useModel',
       'setRef',
       'hmr',

@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import { expectType } from '../../expect.ts';
+import { isOpen, limit, name, todos, total } from './state.ts';
+</script>
+
+<template>
+  <p v-if="isOpen">{{ expectType<number>()(todos.length) }}</p>
+  <p>{{ expectType<boolean>()(isOpen) }} {{ expectType<number>()(total) }} {{ limit.toFixed() }}</p>
+  <button @click="isOpen = !isOpen">toggle</button>
+  <input v-model="name" />
+</template>

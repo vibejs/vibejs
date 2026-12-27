@@ -21,17 +21,24 @@ export interface RefInfo {
 export interface WalkHandlers {
   /**
    * An identifier reference; `shorthand` when it is the value of a shorthand property `{ a }`.
-   * `scopes` holds the names visible at the reference, read during the call only.
+   * `scopes` holds the names visible at the reference, read during the call only. `written` marks
+   * a target itself: `a` in `a = 1`, not in `a.b = 1`.
    */
-  ref(id: Identifier, info: RefInfo, shorthand: boolean, scopes: readonly Set<string>[]): void;
+  ref(
+    id: Identifier,
+    info: RefInfo,
+    shorthand: boolean,
+    scopes: readonly Set<string>[],
+    written: boolean,
+  ): void;
   /** A name declared inside the walked code, once per declaration. */
   bind?(id: Identifier): void;
   /** A `this` outside every non-arrow function and class member value. */
   this?(node: Node): void;
 }
 
-/** read: a value; write: an assignment target; decl: a binding pattern. */
-type Mode = 'read' | 'write' | 'decl';
+/** read: a value; write: an assignment target; root: the object of one; decl: a binding pattern. */
+type Mode = 'read' | 'write' | 'root' | 'decl';
 
 /** Keys that hold only types. */
 const TYPE_KEYS = new Set([
@@ -167,8 +174,9 @@ export function walk(root: Node, handlers: WalkHandlers, bound: Iterable<string>
     const { type } = node;
     if (type.startsWith('TS') && !TS_VALUES.has(type)) return;
     if (isIdentifier(node)) {
-      const info = { local: isLocal(node.name), writeRoot: mode === 'write' };
-      if (mode !== 'decl') handlers.ref(node, info, shorthand, scopes);
+      const written = mode === 'write';
+      const info = { local: isLocal(node.name), writeRoot: written || mode === 'root' };
+      if (mode !== 'decl') handlers.ref(node, info, shorthand, scopes, written);
       return;
     }
     switch (type) {
@@ -178,7 +186,7 @@ export function walk(root: Node, handlers: WalkHandlers, bound: Iterable<string>
       case 'MetaProperty':
         return;
       case 'MemberExpression':
-        at(node, 'object', mode);
+        at(node, 'object', mode === 'write' ? 'root' : mode);
         if (node.computed) at(node, 'property');
         return;
       case 'Property':

@@ -113,6 +113,19 @@ describe('bindings', () => {
     expect([...scope.propAliases]).toStrictEqual([['cc', 'c']]);
     expect(scope.locals).toStrictEqual([]);
   });
+
+  it('lists the imports that can hold a ref', () => {
+    const { scope } = analyzeCode(
+      `import * as ns from './a.ts'
+import Item from './Item.vibe'
+import { nextTick } from '@usevibejs/ui'
+import { useRoute } from '@usevibejs/ui/router'
+import type { T } from './a.ts'
+import state, { isOpen, x as todos } from './a.ts'
+import { data } from '@usevibejs/ui-kit'`,
+    );
+    expect([...scope.refImports]).toStrictEqual(['state', 'isOpen', 'todos', 'data']);
+  });
 });
 
 describe('analyzeScript', () => {

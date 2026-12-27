@@ -36,6 +36,7 @@ const rows: [string, string, string][] = [
   ['VIBE2503', '<input v-for="i in items" :key="i.id" v-model="i">', '1:58-1:59'],
   ['VIBE2504', '<input v-model="label">', '1:27-1:32'],
   ['VIBE2505', '<input v-model="fixed">', '1:27-1:32'],
+  ['VIBE2505', '<input v-model="Form">', '1:27-1:31'],
   ['VIBE2506', '<div v-model="text"></div>', '1:16-1:30'],
   ['VIBE2507', '<input :type="text" v-model="text">', '1:31-1:45'],
   ['VIBE2508', '<input type="file" v-model="text">', '1:30-1:44'],
