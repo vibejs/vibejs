@@ -59,6 +59,8 @@ An error thrown in setup, in a template binding, in a watcher, in an event handl
 2. If no hook stopped it, `app.config.errorHandler` receives it.
 3. Without an `errorHandler`, the error is logged as [VIBE5102](/errors/VIBE5102), with the component trace in development.
 
+A rejected promise takes the same path when a hook, a watcher or an event handler returns it. `@click="save"` and `@click="save()"` return the promise of `save`. A handler with more than one statement, such as `@click="open = false; save()"`, returns nothing: call one `async` function that does both.
+
 ```vibe
 <script setup lang="ts">
 import { onErrorCaptured, ref } from '@usevibejs/ui';

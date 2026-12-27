@@ -47,7 +47,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   const _n3 = _createFor(() => $props.items, (_for0) => {
     const _n1 = _t0()
     const _n2 = _txt(_n1)
-    _on(_n1, "click", ($event) => { const item = _for0.value; $setup.pick(item.id) })
+    _on(_n1, "click", ($event) => { const item = _for0.value; return $setup.pick(item.id) })
     _renderEffect(() => { const item = _for0.value; _setText(_n2, _toDisplayString($setup.label) + " " + _toDisplayString(item.text)) })
     return _n1
   }, (item) => item.id)

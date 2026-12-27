@@ -34,7 +34,7 @@ function _render($setup: any, $props: any, $ctx: any) {
       const _n0 = _createComponent(TodoItem, {
         todo: () => { const todo = _for0.value; return todo },
         done: () => true,
-        onToggle: () => ($event) => { const todo = _for0.value; $setup.emit('toggle', todo.id) },
+        onToggle: () => ($event) => { const todo = _for0.value; return $setup.emit('toggle', todo.id) },
       })
       return _n0
     }, (todo) => todo.id)
