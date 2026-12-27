@@ -51,6 +51,8 @@ A command exits with:
 
 `vibejs check --json` adds `diagnostics`: each one has its `source` (`tsc`, `oxlint`, `oxfmt`, `vitest`, `coverage` or `vibejs`), `code`, `severity`, `file`, `loc` (`file:line:column`) and `message`, and for vibe.js codes the `docs` link and the `fixes`. Template errors in `.vibe` files are reported at their place in the `.vibe` file.
 
+The `lint` and `format` steps also cover the script of each `.vibe` file. The template of the file is not formatted. A test that did not run, such as one with `skip` or `todo`, is an error ([VIBE8305](/errors/VIBE8305)).
+
 ### Rules
 
 The `rules` step of `vibejs check` reports code that is valid TypeScript but fails without a message, using the types of the script and the templates. Each finding is an error:

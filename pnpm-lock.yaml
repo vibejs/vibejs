@@ -469,6 +469,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.99.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2009
       playwright:
         specifier: 'catalog:'
         version: 1.66.1
@@ -552,6 +555,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.99.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2009
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

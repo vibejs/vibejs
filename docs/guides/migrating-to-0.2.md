@@ -97,6 +97,15 @@ The calls of the client have two new properties, `route` and `onStale`, so an ob
 
 See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 
+## Skipped tests and scripts in .vibe files
+
+`vibejs check` reports two things that it used to pass over:
+
+- A test with `skip`, `todo` or a true `skipIf()` is the error [VIBE8305](/errors/VIBE8305), and `only` fails the run. Fix or delete the test, or say why it cannot run on the line before it: `// vibe-allow VIBE8305: needs Windows`.
+- oxlint and oxfmt now read the scripts in `.vibe` files. `vibejs check --fix` formats them. The templates in these files are still not formatted.
+
+New apps also have a stricter lint config, which reports `any`, `@ts-ignore`, a promise that nobody awaits and `process.env` outside `defineConfig()`. To use it in your app, copy the `options`, `rules` and `overrides` of `.oxlintrc.json` from a new app, add `"node"` to its `plugins`, and install `oxlint-tsgolint`.
+
 ## New rules in vibejs check
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:

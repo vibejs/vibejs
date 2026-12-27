@@ -107,7 +107,8 @@ interface OxlintReport {
 /** `oxlint --format json` output. */
 export function parseOxlint(r: ExecResult, root: string): CheckDiagnostic[] | null {
   try {
-    const report: OxlintReport = JSON.parse(r.stdout);
+    // Without a file to lint, oxlint prints a line about it first.
+    const report: OxlintReport = JSON.parse(r.stdout.replace(/^No files found.*\n/, ''));
     return report.diagnostics.map((d) => ({
       ...at(
         'oxlint',
@@ -138,6 +139,14 @@ export function parseOxfmt(r: ExecResult, root: string): CheckDiagnostic[] | nul
   });
 }
 
+/** A test that Vitest found and did not run. */
+export interface NotRun {
+  file: string;
+  name: string;
+  isTodo: boolean;
+  location?: Pos;
+}
+
 interface VitestReport {
   numPassedTests: number;
   numFailedTests: number;
@@ -147,7 +156,12 @@ interface VitestReport {
     name: string;
     status: string;
     message: string;
-    assertionResults: { status: string; failureMessages: string[]; location?: Pos }[];
+    assertionResults: {
+      fullName: string;
+      status: string;
+      failureMessages: string[];
+      location?: Pos;
+    }[];
   }[];
 }
 
@@ -157,10 +171,17 @@ const firstLine = (s: string) => s.split('\n', 1)[0];
 export function parseVitest(
   report: string | undefined,
   root: string,
-): { diagnostics: CheckDiagnostic[]; passed: number; failed: number; skipped: number } | null {
+): {
+  diagnostics: CheckDiagnostic[];
+  notRun: NotRun[];
+  passed: number;
+  failed: number;
+  skipped: number;
+} | null {
   try {
     const r: VitestReport = JSON.parse(report!);
     const diagnostics: CheckDiagnostic[] = [];
+    const notRun: NotRun[] = [];
     for (const result of r.testResults) {
       const file = rel(root, result.name);
       const failed = result.assertionResults.filter((a) => a.status === 'failed');
@@ -171,10 +192,16 @@ export function parseVitest(
       // A file that failed outside any test: a syntax error or a throw at import.
       if (result.status === 'failed' && !failed.length) {
         diagnostics.push(at('vitest', 'test-failed', 'error', file, firstLine(result.message)));
+      } else {
+        for (const { status, fullName: name, location } of result.assertionResults) {
+          if (status === 'passed' || status === 'failed') continue;
+          notRun.push({ file, name, isTodo: status === 'todo', location });
+        }
       }
     }
     return {
       diagnostics,
+      notRun,
       passed: r.numPassedTests,
       failed: r.numFailedTests,
       skipped: r.numPendingTests + r.numTodoTests,

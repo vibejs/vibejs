@@ -21,7 +21,10 @@ import { runRules } from '../rules/engine.ts';
 import { check, enrich } from './check.ts';
 
 // The rules have their own tests, on the real TypeScript; the stub installed here has no API.
-vi.mock('../rules/engine.ts', () => ({ runRules: vi.fn<typeof runRules>() }));
+vi.mock('../rules/engine.ts', async (original) => ({
+  ...(await original()),
+  runRules: vi.fn<typeof runRules>(),
+}));
 vi.mock('../check/app.ts', () => ({ checkApp: vi.fn<typeof checkApp>() }));
 
 const fixtures = new URL('../../test/fixtures/', import.meta.url);
@@ -111,8 +114,11 @@ const CLEAN: Record<Tool, Reply> = {
 async function run(
   values: Record<string, string | boolean> = {},
   replies: Record<string, Reply> = BROKEN,
+  copies: Record<string, Reply> = CLEAN,
 ) {
   const calls: string[][] = [];
+  /** The runs on the copies of the scripts in .vibe files. */
+  const copyCalls: string[][] = [];
   const ctx: Ctx = {
     version: '1.2.3',
     agent: { active: true },
@@ -122,8 +128,13 @@ async function run(
     now: () => 0,
     async exec(file, [bin, ...args], { cwd }) {
       expect(file).toBe(process.execPath);
-      expect(cwd).toBe(root);
       const name = basename(bin, '.mjs');
+      const dir = name === 'oxlint' ? 'lint' : 'format';
+      expect([root, join(root, '.vibejs/check/scripts', dir)]).toContain(cwd);
+      if (cwd !== root) {
+        copyCalls.push([name, ...args]);
+        return copies[name](args, cwd);
+      }
       calls.push([name, ...args]);
       return replies[name](args, cwd);
     },
@@ -132,8 +143,25 @@ async function run(
     untilSignal: vi.fn<Ctx['untilSignal']>(),
   };
   const r = await check.run({ values, positionals: [] }, ctx);
-  return { r, calls };
+  return { r, calls, copyCalls };
 }
+
+/** A finding of oxlint in the copy of App.vibe. */
+const inCopy = (code: string, message: string) => ({
+  code,
+  message,
+  severity: 'error',
+  filename: 'src/App.vibe.script.ts',
+  labels: [{ span: { line: 2, column: 7, length: 1 } }],
+});
+
+/** A test in the report of Vitest. */
+const test = (fullName: string, status: string, line?: number) => ({
+  fullName,
+  status,
+  failureMessages: [],
+  ...(line && { location: { line, column: 1 } }),
+});
 
 describe('the recorded output of broken/', () => {
   beforeEach(vibeSeeds);
@@ -351,6 +379,45 @@ describe('.vibe files', () => {
     uninstall('@usevibejs/language-tools');
     uninstall('@usevibejs/compiler');
     expect((await run({}, CLEAN)).r.ok).toBe(true);
+  });
+
+  it('are linted and formatted through copies of their scripts', async () => {
+    vibeSeeds();
+    const { r, copyCalls } = await run({ only: 'lint,format' }, CLEAN, {
+      oxlint: () =>
+        result(JSON.stringify({ diagnostics: [inCopy('eslint(no-debugger)', 'No.')] }), 1),
+      oxfmt: () => result('src/Macro.vibe.script.ts\n', 1),
+    });
+    const files = [
+      '--no-error-on-unmatched-pattern',
+      'src/App.vibe.script.ts',
+      'src/Macro.vibe.script.ts',
+    ];
+    expect(copyCalls).toEqual([
+      ['oxlint', '--format', 'json', ...files],
+      ['oxfmt', '--list-different', ...files],
+    ]);
+    expect(r.diagnostics.map((d) => [d.code, d.loc, d.message])).toEqual([
+      ['eslint(no-debugger)', 'src/App.vibe:2:7', 'No.'],
+      ['VIBE8303', 'src/Macro.vibe', '`src/Macro.vibe` is not formatted.'],
+    ]);
+  });
+
+  it('get the formatted script with --fix', async () => {
+    vibeSeeds();
+    const before = readFileSync(join(root, 'src/Macro.vibe'), 'utf8');
+    const { r } = await run({ only: 'format', fix: true }, CLEAN, {
+      oxfmt: (args, cwd) => {
+        if (args.includes('--write'))
+          writeFileSync(join(cwd, 'src/App.vibe.script.ts'), 'const a = 1;\n');
+        return result('');
+      },
+    });
+    expect(r.ok).toBe(true);
+    expect(readFileSync(join(root, 'src/App.vibe'), 'utf8')).toMatch(
+      /^<script setup lang="ts">\nconst a = 1;\n<\/script>/,
+    );
+    expect(readFileSync(join(root, 'src/Macro.vibe'), 'utf8')).toBe(before);
   });
 
   it('are not needed by --only lint', async () => {
@@ -786,4 +853,43 @@ describe('the rules step', () => {
     });
     expect(r.diagnostics[0].message).toContain('Error: no config');
   });
+});
+
+it('reports each test that did not run, unless a comment gives the reason', async () => {
+  const source = [
+    "it.skip('a', () => {});",
+    "it.todo('b');",
+    '// vibe-allow VIBE8305: needs Windows',
+    "it.skipIf(true)('c', () => {});",
+    '// vibe-allow VIBE8305: not on this machine',
+    "it('d', () => {});",
+    '// vibe-allow VIBE8305',
+    '',
+  ].join('\n');
+  write('src/off.test.ts', source);
+  const report = JSON.stringify({
+    ...JSON.parse(EMPTY_REPORT),
+    testResults: [
+      {
+        name: join(root, 'src/off.test.ts'),
+        status: 'passed',
+        message: '',
+        assertionResults: [
+          test('a', 'skipped', 1),
+          test('b', 'todo', 2),
+          test('c', 'skipped', 4),
+          test('d', 'passed', 6),
+          test('e', 'skipped'),
+        ],
+      },
+    ],
+  });
+  const { r } = await run({ only: 'test' }, { ...CLEAN, vitest: vitestWrites(report, '{}', 0) });
+  expect(r.ok).toBe(false);
+  expect(r.diagnostics.map((d) => [d.code, d.loc, d.message])).toEqual([
+    ['VIBE8305', 'src/off.test.ts:1:1', 'The test "a" is skipped, so it checks nothing.'],
+    ['VIBE8305', 'src/off.test.ts:1:1', 'The test "e" is skipped, so it checks nothing.'],
+    ['VIBE8305', 'src/off.test.ts:2:1', 'The test "b" has no code yet, so it checks nothing.'],
+    ['VIBE8790', 'src/off.test.ts:7:1', expect.any(String)],
+  ]);
 });

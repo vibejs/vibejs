@@ -17,6 +17,7 @@ const MESSAGES = {
   VIBE8302: ["`{file}` is not fully covered: {uncovered}.","Add tests for the listed ranges; never add coverage-ignore comments."],
   VIBE8303: ["`{file}` is not formatted.","Run `vibejs check --fix`."],
   VIBE8304: ["Building the {part} failed: {reason}.","Fix the reported error and run `vibejs build` again."],
+  VIBE8305: ["The test \"{name}\" {how}, so it checks nothing.","Remove `skip` and fix the test, or write the test that `todo` announces.","Delete the test when nothing needs it any more.","When the test cannot run on this machine, say why on the line before it: `// vibe-allow VIBE8305: reason`."],
   VIBE8401: ["{count} file(s) differ from what `vibejs generate {kind} {name}` writes: {paths}.","Run with `--dry-run --json` to compare, then rename or `--force`."],
   VIBE8402: ["Register `{what}` in `{path}` by hand: {instruction}.","Apply the instruction, then run `vibejs check`."],
   VIBE8403: ["`{name}` is not a valid {kind} name; expected {expected}.","Use the name from `next`."],

@@ -49,7 +49,12 @@ exports[`snapshots the files of resource users 1`] = `
   "contracts/src/users.contract.ts": "import { defineContract, del, get, patch, post } from '@usevibejs/contract';
 import * as v from 'valibot';
 
-export const User = v.object({ id: v.string(), name: v.string() });
+/** The id of one user. The brand keeps the server from taking the id of another record. */
+export const UserId = v.pipe(v.string(), v.brand('UserId'));
+export type UserId = v.InferOutput<typeof UserId>;
+const params = v.object({ id: UserId });
+
+export const User = v.object({ id: UserId, name: v.string() });
 export type User = v.InferOutput<typeof User>;
 
 export const CreateUser = v.object({
@@ -64,6 +69,7 @@ export const users = defineContract('/users', {
   }),
   get: get('/:id', {
     access: 'public',
+    params,
     response: User,
     errors: { USER_NOT_FOUND: 404 },
   }),
@@ -76,6 +82,7 @@ export const users = defineContract('/users', {
   update: patch('/:id', {
     access: 'public',
     invalidates: ['list', 'get'],
+    params,
     body: CreateUser,
     response: User,
     errors: { USER_NOT_FOUND: 404 },
@@ -83,6 +90,7 @@ export const users = defineContract('/users', {
   remove: del('/:id', {
     access: 'public',
     invalidates: ['list', 'get'],
+    params,
     errors: { USER_NOT_FOUND: 404 },
   }),
 });
@@ -178,27 +186,28 @@ import { UsersService } from './users.service.ts';
 @Module({ providers: [UsersService], controllers: [UsersController] })
 export class UsersModule {}
 ",
-  "server/src/users/users.service.ts": "import type { CreateUser, User } from '../../../contracts/src/users.contract.ts';
+  "server/src/users/users.service.ts": "import * as v from 'valibot';
+import { UserId, type CreateUser, type User } from '../../../contracts/src/users.contract.ts';
 
 export class UsersService {
-  readonly #items = new Map<string, User>();
+  readonly #items = new Map<UserId, User>();
 
   list(): User[] {
     return [...this.#items.values()];
   }
 
-  get(id: string): User | undefined {
+  get(id: UserId): User | undefined {
     return this.#items.get(id);
   }
 
   create(input: CreateUser): User {
-    const item = { ...input, id: crypto.randomUUID() };
+    const item = { ...input, id: v.parse(UserId, crypto.randomUUID()) };
     this.#items.set(item.id, item);
     return item;
   }
 
   /** Replaces the fields of \`id\`; \`undefined\` when there is none. */
-  update(id: string, input: CreateUser): User | undefined {
+  update(id: UserId, input: CreateUser): User | undefined {
     if (!this.#items.has(id)) return undefined;
     const item = { ...input, id };
     this.#items.set(id, item);
@@ -206,7 +215,7 @@ export class UsersService {
   }
 
   /** Removes \`id\`; \`false\` when there is none. */
-  remove(id: string): boolean {
+  remove(id: UserId): boolean {
     return this.#items.delete(id);
   }
 }
