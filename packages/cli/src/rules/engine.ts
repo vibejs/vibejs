@@ -2,12 +2,13 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { VibeError } from '@usevibejs/errors';
-import type { Node } from 'typescript/ast';
+import type { Node, SourceFile } from 'typescript/ast';
 import type { Checker } from 'typescript/sync';
 import { rel } from '../check/parse.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
 import { apiResult } from './api-result.ts';
+import { declaredErrors } from './declared-errors.ts';
 import { refCondition } from './ref-condition.ts';
 
 interface RuleContext {
@@ -15,13 +16,15 @@ interface RuleContext {
   checker: Checker;
   /** Whether `node` is in a source file of the project, not in a package or a library file. */
   own: (node: Node) => boolean;
+  /** The files of the tsconfig project that the rules check. */
+  files: () => SourceFile[];
   report: (node: Node, error: VibeError) => void;
 }
 
 /** Called once per tsconfig project; the visitor it returns gets each node of each file once. */
 export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
-const RULES: Rule[] = [apiResult, refCondition];
+const RULES: Rule[] = [apiResult, declaredErrors, refCondition];
 
 /** Rules check the app: a test that ignores something fails by itself. */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
@@ -133,11 +136,13 @@ export async function runRules(
     const seen = new Set<string>();
     for (const { program, checker } of snapshot.getProjects()) {
       let findings: Finding[] = [];
+      const names = program.getRootFileNames().filter((name) => own(name) && !TEST_FILE.test(name));
       const visitors = RULES.map((rule) =>
         rule({
           ts,
           checker,
           own: (node) => own(node.getSourceFile().fileName),
+          files: () => names.map((name) => program.getSourceFile(name)!),
           report(node, error) {
             const file = node.getSourceFile();
             const range = { pos: node.getStart(), end: node.getEnd() };
@@ -150,8 +155,8 @@ export async function runRules(
         for (const visitor of visitors) visitor(node);
         node.forEachChild(visit);
       };
-      for (const name of program.getRootFileNames()) {
-        if (seen.has(name) || !own(name) || TEST_FILE.test(name)) continue;
+      for (const name of names) {
+        if (seen.has(name)) continue;
         seen.add(name);
         const file = program.getSourceFile(name)!;
         findings = [];
