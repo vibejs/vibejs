@@ -10,7 +10,7 @@ error[VIBE2702]: A bound `:ref` must be a function or a member path that holds o
   --> template/ref-errors/input.vibe:3:14
 3 |   <div :ref="count++"></div>
   |              ^^^^^^^
-fix: Pass a function, as in `:ref="(el) => (input = el)"`.
+fix: Pass a function, as in `:ref="(el) => (input = el)"` with `let input: Element | null = null`.
 fix: Use a string ref with `useTemplateRef`.
 docs: https://vibejs.org/v0/errors/VIBE2702
 

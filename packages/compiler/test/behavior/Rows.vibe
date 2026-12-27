@@ -1,0 +1,9 @@
+<script setup lang="ts">
+defineProps<{ rows: { id: number; label?: string }[] }>();
+</script>
+
+<template>
+  <ul>
+    <li v-for="row in rows" :key="row.id"><slot :id="row.id" :label="row.label" /></li>
+  </ul>
+</template>

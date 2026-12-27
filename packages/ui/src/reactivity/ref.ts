@@ -289,8 +289,17 @@ export function proxyRefs(object: object): unknown {
   });
 }
 
+/** How often `triggerRef()` ran. A `v-for` compares it to know that a plain item may have changed. */
+export let refTriggers = 0;
+
 /** Notifies the readers of a ref as if its value changed, e.g. after mutating a `shallowRef`. */
 export function triggerRef(source: Ref): void {
+  refTriggers++;
+  notifyRef(source);
+}
+
+/** `triggerRef()` for the runtime itself, which does not count. */
+export function notifyRef(source: Ref): void {
   // A readonly proxy of a ref triggers the ref itself.
   const target = toRaw(source);
   // A property ref notifies the readers of its key; a getter ref has no readers of its own.

@@ -5,7 +5,7 @@ import { fixtures, locations } from '../test/walk.ts';
 import { compile } from './compile.ts';
 import { LineIndex, type Position } from './diagnostics.ts';
 import { forEachIdentifier } from './expr/index.ts';
-import { parseParams, rewriteExpr } from './expr/rewrite.ts';
+import { rewriteParams, rewriteExpr } from './expr/rewrite.ts';
 import { analyze } from './script/analyze.ts';
 import { compileScript } from './script/compile.ts';
 import { parse } from './sfc/parse.ts';
@@ -157,7 +157,7 @@ describe('tolerance', () => {
         const ctx = contextOf(source);
         rewriteExpr(cut, 'expression', scopeOf(), ctx);
         rewriteExpr(cut, 'handler', scopeOf(), ctx);
-        parseParams(cut, ctx);
+        rewriteParams(cut, scopeOf(), ctx);
         forEachIdentifier(content, start, (name, from, to) => {
           if (from < start || to > end)
             bad.push(`${JSON.stringify(content)}: ${name} at ${from}-${to}`);

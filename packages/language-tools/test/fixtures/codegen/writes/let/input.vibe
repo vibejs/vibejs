@@ -1,8 +1,9 @@
 <script setup lang="ts">
 let input: Element | null = null
 let label = 'a'
+let other = 'b'
 </script>
 
 <template>
-  <button :ref="(el) => { input = el }" @click="label = 'b'">{{ label }}</button>
+  <button :ref="(el) => { input = el }" @click="label = 'b'">{{ label }} {{ other }}</button>
 </template>

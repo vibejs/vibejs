@@ -209,7 +209,7 @@ export function generate(
     let params = '()';
     if (slot.scope) {
       const name = `_slot${slots++}`;
-      preludes.set(slot.scope, [['const ', slot.params!, ` = ${name}`]]);
+      preludes.set(slot.scope, [['const ', ...slot.params!, ` = ${name}`]]);
       params = `(${name})`;
     }
     return [`${params} => `, ...block(slot.block, ind)];
@@ -268,7 +268,9 @@ export function generate(
       const names = [`_for${n}`, `_for${n}k`, `_for${n}i`];
       const used = m.params.findLastIndex((p) => p !== null) + 1;
       const own = (suffix: string): Code[] =>
-        m.params.flatMap((p, i) => (p === null ? [] : [['const ', p, ` = ${names[i]}${suffix}`]]));
+        m.params.flatMap((p, i) =>
+          p === null ? [] : [['const ', ...p, ` = ${names[i]}${suffix}`]],
+        );
       let getKey: Code = ['(v) => v'];
       if (m.key) {
         if ([...m.key.scopes].some((s) => s !== m.scope)) {
@@ -276,9 +278,7 @@ export function generate(
           preludes.set(m.scope, own(''));
           getKey = closure(`(${names.slice(0, used).join(', ')})`, m.key.scopes, m.key.parts);
         } else {
-          const params = m.params
-            .slice(0, used)
-            .map((p, i): Code => (p === null ? [names[i]] : [p]));
+          const params = m.params.slice(0, used).map((p, i): Code => p ?? [names[i]]);
           getKey = ['(', ...list(params), ') => ', ...paren(m.key.parts)];
         }
       }

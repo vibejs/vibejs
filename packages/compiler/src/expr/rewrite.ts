@@ -9,13 +9,15 @@ import {
   report,
   type ExprContext,
 } from './parse.ts';
-import { children, walk, type Identifier } from './walk.ts';
+import { children, patternIds, walk, type Identifier } from './walk.ts';
 
 export type { BindingKind } from '../script/analyze.ts';
 
 /** One v-for or v-slot scope. Its identity tells codegen which preludes an expression needs. */
 export interface LocalScope {
   readonly names: ReadonlySet<string>;
+  /** The outer scopes that the defaults of its pattern read. */
+  readonly uses?: Iterable<LocalScope>;
 }
 
 export interface ExprScope {
@@ -40,6 +42,12 @@ export interface ExprIR {
   /** The template scopes the expression references. */
   scopes: Set<LocalScope>;
 }
+
+const MODES = {
+  expression: { parse: parseExpression, code: 'VIBE1201' },
+  handler: { parse: parseHandler, code: 'VIBE1202' },
+  params: { parse: parseParamList, code: 'VIBE1203' },
+} as const;
 
 /** Instance-only names. Their replacements are listed in the fixes of VIBE2008. */
 const INSTANCE = new Set([
@@ -97,17 +105,17 @@ function closest(name: string, names: Iterable<string>): string | undefined {
  */
 export function rewriteExpr(
   exp: SimpleExpressionNode,
-  mode: 'expression' | 'handler',
+  mode: 'expression' | 'handler' | 'params',
   scope: ExprScope,
   ctx: ExprContext,
+  bound: Set<string> = new Set(),
 ): ExprIR | null {
   const { content } = exp;
   const base = exp.loc.start.offset;
-  const parsed = mode === 'handler' ? parseHandler(content) : parseExpression(content);
+  const parsed = MODES[mode].parse(content);
   if ('reason' in parsed) {
     const { reason, start, end } = parsed;
-    const code = mode === 'handler' ? 'VIBE1202' : 'VIBE1201';
-    report(ctx, vibeError(code, { reason }), base + start, base + end);
+    report(ctx, vibeError(MODES[mode].code, { reason }), base + start, base + end);
     return null;
   }
   const { kind, node, prefix } = parsed;
@@ -118,6 +126,7 @@ export function rewriteExpr(
     const code = content.slice(from, to);
     return mapped ? { code, offset: base + from } : code;
   };
+  const params = mode === 'params' ? children(node, 'params').flatMap(patternIds) : [];
   const scopes = new Set<LocalScope>();
   const edits: { start: number; end: number; parts: ExprPart[] }[] = [];
   // `@click="save()"` returns its promise, so a rejection reaches the error handlers.
@@ -191,7 +200,7 @@ export function rewriteExpr(
         if (local) return;
         const hit = scope.locals.findLast((s) => s.names.has(id.name));
         if (hit) {
-          scopes.add(hit);
+          for (const used of [hit, ...(hit.uses ?? [])]) scopes.add(used);
           return;
         }
         const [start, end] = [id.start - prefix, id.end - prefix];
@@ -201,7 +210,13 @@ export function rewriteExpr(
           edits.push({ start, end, parts: shorthand ? [user(start, end), ': ', ...parts] : parts });
       },
       bind(id) {
-        if (RESERVED.has(id.name)) report(ctx, vibeError('VIBE2010', { name: id.name }), ...at(id));
+        // Not the parameters of a function inside a default.
+        const own = params.includes(id);
+        if (own) bound.add(id.name);
+        // Generated names start with `_`; a template scope would hide them.
+        if (RESERVED.has(id.name) || (own && id.name.startsWith('_'))) {
+          report(ctx, vibeError('VIBE2010', { name: id.name }), ...at(id));
+        }
       },
       this(expression) {
         report(ctx, vibeError('VIBE2008', { name: 'this' }), ...at(expression));
@@ -222,27 +237,16 @@ export function rewriteExpr(
 }
 
 /**
- * Parses the parameter list of a v-for alias or of v-slot props into the template scope it
- * declares. Returns null after VIBE1203; a reserved name (VIBE2010) is reported and kept.
+ * Rewrites the parameter list of a v-for alias or of v-slot props, whose defaults can read outer
+ * names, and returns it with the template scope it declares. Returns null after VIBE1203; a
+ * reserved name (VIBE2010) is reported and kept.
  */
-export function parseParams(exp: SimpleExpressionNode, ctx: ExprContext): LocalScope | null {
-  const base = exp.loc.start.offset;
-  const parsed = parseParamList(exp.content);
-  if ('reason' in parsed) {
-    const { reason, start, end } = parsed;
-    report(ctx, vibeError('VIBE1203', { reason }), base + start, base + end);
-    return null;
-  }
+export function rewriteParams(
+  exp: SimpleExpressionNode,
+  scope: ExprScope,
+  ctx: ExprContext,
+): (ExprIR & { names: Set<string> }) | null {
   const names = new Set<string>();
-  const shift = base - parsed.prefix;
-  walk(parsed.node, {
-    ref() {},
-    bind({ name, start, end }) {
-      names.add(name);
-      if (name.startsWith('_') || RESERVED.has(name)) {
-        report(ctx, vibeError('VIBE2010', { name }), shift + start, shift + end);
-      }
-    },
-  });
-  return { names };
+  const out = rewriteExpr(exp, 'params', scope, ctx, names);
+  return out && { ...out, names };
 }
