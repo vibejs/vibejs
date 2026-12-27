@@ -1,6 +1,6 @@
 // Upstream: vuejs/core@bf5f0dd877dd3c23ce85c2cbc1dd771567e84c8c packages/runtime-core/src/apiCreateApp.ts (MIT)
-// oxlint-disable typescript/no-explicit-any -- a plugin's options default to any, as upstream declares them
-import type { Component } from '../component.ts';
+// oxlint-disable typescript/no-explicit-any, typescript/no-empty-object-type -- the signatures of C4 components, and a plugin's options default to any, as upstream declares them
+import type { Component, Handle } from '../component.ts';
 import { vibeError } from '../errors.gen.ts';
 import { EffectScopeImpl } from '../reactivity/effectScope.ts';
 import { proxyRefs } from '../reactivity/ref.ts';
@@ -97,7 +97,14 @@ export function isAppMounted(app: App): boolean {
 }
 
 /** Creates an app that renders `root` with `rootProps`. */
-export function createApp(root: Component, rootProps: Record<string, unknown> | null = null): App {
+export function createApp<
+  Sig extends (props: any) => Handle<any, any, any> = (props: {}) => Handle,
+>(
+  root: Component<Sig>,
+  ...[rootProps]: {} extends Parameters<Sig>[0]
+    ? [rootProps?: Parameters<Sig>[0] | null]
+    : [rootProps: Parameters<Sig>[0]]
+): App {
   const context: AppContext = {
     uid: ++appUid,
     config: {},

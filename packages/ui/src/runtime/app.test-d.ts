@@ -5,6 +5,7 @@
 // (`Plugin<[options: PluginOptions]>`). Dropped, not in vibe.js: the `app.component()` case
 // (VIBE5301).
 import { expectTypeOf } from 'vitest';
+import type { Component, Handle } from '../component.ts';
 import { createApp, type App, type Plugin } from './app.ts';
 
 declare const app: App;
@@ -96,3 +97,11 @@ app.use(typed, { option1: '', option2: 2, option3: true });
 const optionalTyped: Plugin<[options?: PluginOptions]> = () => {};
 app.use(optionalTyped);
 app.use(optionalTyped, { option2: 2, option3: true });
+
+// createApp() asks for the props of the root component.
+declare const List: Component<(props: { items: string[]; title?: string }) => Handle>;
+createApp(List, { items: ['a'] });
+// @ts-expect-error items is required
+createApp(List);
+// @ts-expect-error items are strings
+createApp(List, { items: [1] });
