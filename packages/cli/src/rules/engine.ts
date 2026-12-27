@@ -13,6 +13,7 @@ import { deadLink } from './dead-link.ts';
 import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
 import { frozenValue } from './frozen-value.ts';
+import { inPlace } from './in-place.ts';
 import { refCondition } from './ref-condition.ts';
 import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
@@ -40,6 +41,7 @@ const RULES: Rule[] = [
   declaredErrors,
   formSubmit,
   frozenValue,
+  inPlace,
   refCondition,
   sharedState,
   unattached,
