@@ -13,19 +13,20 @@ For a bug, open an issue with a minimal reproduction. For a feature or a change 
 
 ## Commands
 
-| Command                   | What it does                                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`              | The local gate: `pnpm errors --check`, `oxfmt --check`, `pnpm lint`, `pnpm test:coverage`                      |
-| `pnpm lint`               | `tsc -b`, type-aware oxlint, `scripts/lint-repo.ts` and knip                                                   |
-| `pnpm typecheck`          | `tsc -b`, including the `*.test-d.ts` files                                                                    |
-| `pnpm test`               | Vitest, node and dom projects (watch mode; add `--run` for one run)                                            |
-| `pnpm test:coverage`      | Vitest node, dom and browser projects with the 100% per-file gate                                              |
-| `pnpm test:integration`   | `pnpm build`, then the integration project against `dist`                                                      |
-| `pnpm e2e [--no-browser]` | Packs the packages and runs the docs tutorial, an npm app, `examples/todo` in browsers and `examples/todo-ssr` |
-| `pnpm build`              | tsdown, publint and attw for every package                                                                     |
-| `pnpm fmt`                | Formats the repo with oxfmt                                                                                    |
-| `pnpm errors`             | Regenerates the error files from `packages/*/messages/*.md`                                                    |
-| `pnpm run docs`           | `pnpm build`, then the docs site: error pages, CLI reference, snippet check, `llms.txt`                        |
+| Command                     | What it does                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                | The local gate: `pnpm errors --check`, `oxfmt --check`, `pnpm lint`, `pnpm test:coverage`                      |
+| `pnpm lint`                 | `tsc -b`, type-aware oxlint, `scripts/lint-repo.ts` and knip                                                   |
+| `pnpm typecheck`            | `tsc -b`, including the `*.test-d.ts` files                                                                    |
+| `pnpm test`                 | Vitest, node and dom projects (watch mode; add `--run` for one run)                                            |
+| `pnpm test:coverage`        | Vitest node, dom and browser projects with the 100% per-file gate                                              |
+| `pnpm test:integration`     | `pnpm build`, then the integration project against `dist`                                                      |
+| `pnpm e2e [--no-browser]`   | Packs the packages and runs the docs tutorial, an npm app, `examples/todo` in browsers and `examples/todo-ssr` |
+| `node scripts/ecosystem.ts` | After `pnpm build`: tests the [libraries](#ecosystem) against this core                                        |
+| `pnpm build`                | tsdown, publint and attw for every package                                                                     |
+| `pnpm fmt`                  | Formats the repo with oxfmt                                                                                    |
+| `pnpm errors`               | Regenerates the error files from `packages/*/messages/*.md`                                                    |
+| `pnpm run docs`             | `pnpm build`, then the docs site: error pages, CLI reference, snippet check, `llms.txt`                        |
 
 ## Tests and coverage
 
@@ -37,6 +38,22 @@ For a bug, open an issue with a minimal reproduction. For a feature or a change 
 - `__DEV__` is a real global: `packages/ui/vitest.setup.ts` sets it to `true` and a test toggles it with `vi.stubGlobal('__DEV__', false)`. Read it only inside function bodies in `packages/ui/src`.
 
 `scripts/lint-repo.ts` enforces what oxlint and tsc cannot: the ignore hints, the `__DEV__` and decorator scope, dependency specs, tsconfig references, published manifests and LICENSE copies, `// Upstream:` headers against `THIRD-PARTY-NOTICES.md` (project, commit and file), the paths the notices name, third-party `alwaysBundle` entries, the `.nvmrc` pin, English-only text, and public-text hygiene (no local paths, no email addresses outside an allowlist, no positioning of vibe.js relative to other frameworks). Each finding is one `file:line:col rule message` line.
+
+## Ecosystem
+
+The libraries in the other repositories of this organization must keep working with the core. `node scripts/ecosystem.ts` packs the core packages, clones the `main` of each library, and runs its `build`, its `check` and its examples twice: as it is, and with the packed core. Every core package resolves to the packed files, also for the other libraries it depends on and whatever the peer range says. The table on stdout has the level, the result and the first error of each library; the full output of the steps that fail is on stderr.
+
+- `red`: a step passes with the core that the library uses today and fails with this one. For a library of the level `core` the script exits 1; a library of the level `reported` never fails it.
+- `red, also with its own core`: the step fails without the new core too, so it is not the fault of this one. A failure that the new core adds to the same step is not visible.
+
+```sh
+node scripts/ecosystem.ts vibeauth vibedb
+node scripts/ecosystem.ts vibeform vibecn --local vibeform=../vibeform
+```
+
+The first command tests two libraries. The second one takes VibeForm from a folder, for a branch that goes with a core branch, and gives its build to the libraries that use it. Name a folder after the folders it depends on. The folder itself does not change.
+
+`.github/workflows/ecosystem.yml` runs all libraries every night on `main` and on pull requests with the label `ecosystem`. Add the label to a pull request that changes a public API. It is not a required check. Some libraries run browser tests in their `check`; locally they need the Chromium of their own Playwright version.
 
 ## Pull requests
 
