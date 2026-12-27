@@ -156,6 +156,41 @@ export class AppModule {}
       'VIBE9103 server/src/app.module.ts:5:7 Circular dependency in AppModule: A -> B -> A.',
     ],
     [
+      'a handler with the name of another route',
+      `@Controller(users)
+class UsersController {
+  @Handle(users.create) list() {}
+  @Handle(users.list) create() {}
+}
+@Module({ controllers: [UsersController] })
+export class AppModule {}
+`,
+      'VIBE9310 server/src/app.module.ts:8:23 The method UsersController.create handles the route `list`, but `create` is another route of the contract.',
+    ],
+    [
+      'a module without its settings, where it is imported',
+      `@Module({})
+class MailModule { static forRoot() {} }
+@Module({ imports: [MailModule] })
+export class AppModule {}
+`,
+      'VIBE9311 server/src/app.module.ts:8:14 AppModule imports MailModule without `forRoot()`, so MailModule has no settings.',
+    ],
+    [
+      'a global module imported twice',
+      `@Module({})
+class DbModule {
+  static forRoot() {
+    return { module: DbModule, global: true, providers: [Db], exports: [Db] };
+  }
+}
+class Db {}
+@Module({ imports: [DbModule.forRoot(), DbModule.forRoot()] })
+export class AppModule {}
+`,
+      'VIBE9312 server/src/app.module.ts:6:7 The global modules AppModule > DbModule, AppModule > DbModule both export Db, and only the first one is used.',
+    ],
+    [
       'an export that is no provider',
       `class Clock {}
 @Module({ exports: [Clock] })

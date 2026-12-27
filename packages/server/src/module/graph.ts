@@ -2,6 +2,7 @@ import type { Route } from '@usevibejs/contract';
 import { providerRecord, type Provider, type ProviderRecord, type Scope } from '../di/injector.ts';
 import { tokenName, type Class, type Token } from '../di/token.ts';
 import { vibeError } from '../errors.gen.ts';
+import { Logger } from '../logger.ts';
 import { moduleOptions, readMeta, type ClassMeta, type MetadataKey } from './decorators.ts';
 
 /** What `@Module()` declares. */
@@ -83,9 +84,49 @@ function exported(node: Node, token: Token<unknown>): ProviderRecord | undefined
   return node.reexports.map((child) => exported(child, token)).find(Boolean);
 }
 
+/** Every token that `node` exports, those of the modules it re-exports included. */
+const allExports = (node: Node): unknown[] => [
+  ...node.exported,
+  ...node.reexports.flatMap(allExports),
+];
+
+/** Throws VIBE9312 when a lookup in the global modules would silently take the first of two. */
+function checkGlobals(modules: readonly Node[]): void {
+  const shared = new Map<unknown, { path: string; record?: ProviderRecord }>();
+  for (const node of modules.filter((m) => m.global)) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys are the tokens of providers
+    for (const token of allExports(node) as Token<unknown>[]) {
+      // An app may provide its own instead of the framework's.
+      if (token === Logger) continue;
+      const record = exported(node, token);
+      const first = shared.get(token);
+      if (first && first.record !== record) {
+        const paths = `${first.path}, ${node.path}`;
+        throw vibeError('VIBE9312', { token: tokenName(token), modules: paths });
+      }
+      shared.set(token, { path: node.path, record });
+    }
+  }
+}
+
+/**
+ * Whether importing the class alone is a mistake: it says so with `static requiresForRoot = true`,
+ * or it has a `forRoot()` and is nothing without it.
+ */
+function requiresForRoot(cls: Class, options: ModuleOptions): boolean {
+  if (Object.hasOwn(cls, 'requiresForRoot')) return Reflect.get(cls, 'requiresForRoot') === true;
+  const { imports = [], providers = [], controllers = [], exports = [] } = options;
+  return (
+    typeof Reflect.get(cls, 'forRoot') === 'function' &&
+    [imports, providers, controllers, exports].every((list) => list.length === 0) &&
+    // Lifecycle hooks
+    Object.getOwnPropertyNames(cls.prototype).length === 1
+  );
+}
+
 type Contract = Readonly<Record<string, Route>>;
 
-/** Binds every route of a controller's contract to its handler (VIBE9303-9306). */
+/** Binds every route of a controller's contract to its handler (VIBE9303-9306 and VIBE9310). */
 function bind(
   controller: ProviderRecord,
   meta: ClassMeta,
@@ -114,6 +155,9 @@ function bind(
       throw vibeError('VIBE9304', { route: routeName(route), controller: name, methods });
     }
     const [key] = handlers;
+    if (typeof key === 'string' && key !== route.name && Object.hasOwn(contract, key)) {
+      throw vibeError('VIBE9310', { controller: name, method: key, route: route.name });
+    }
     const { guards, interceptors, filters, metadata } = meta.enhancers;
     const method = meta.methods.get(key);
     return {
@@ -155,6 +199,11 @@ export function scan(
     const path = names.join(' > ');
     const options = moduleOptions(cls);
     if (!options) throw vibeError('VIBE9201', { module: tokenName(cls), path });
+    const importer = stack.at(-1);
+    if (importer && !isDynamic(imp) && requiresForRoot(cls, options)) {
+      const by = tokenName(moduleClass(importer));
+      throw vibeError('VIBE9311', { importer: by, module: tokenName(cls) });
+    }
     const extra: ModuleOptions = isDynamic(imp) ? imp : {};
     const list = <K extends 'imports' | 'providers' | 'controllers' | 'exports'>(key: K) => [
       ...(options[key] ?? []),
@@ -238,6 +287,7 @@ export function scan(
   };
 
   const node = visit(root, []);
+  checkGlobals(modules);
   for (const token of overrides.keys()) {
     if (!used.has(token)) {
       throw vibeError('VIBE9701', { token: tokenName(token), module: node.name });

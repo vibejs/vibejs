@@ -3,7 +3,9 @@ import { defineContract, get as route } from '@usevibejs/contract';
 import { describe, expect, it } from 'vitest';
 import { get, inject, instantiate, type Scope } from '../di/injector.ts';
 import { token } from '../di/token.ts';
+import { inspect } from '../http/app.ts';
 import type { CanActivate } from '../http/context.ts';
+import { JsonLogger, Logger } from '../logger.ts';
 import { Controller, Handle, Module, UseGuards } from './decorators.ts';
 import {
   scan,
@@ -439,4 +441,120 @@ describe('construction order', () => {
       expect(thrown(() => scan(root))).toMatchObject({ code: 'VIBE9104', args: { token: name } });
     }
   });
+});
+
+describe('mistakes that the types do not show', () => {
+  const things = defineContract('/things', { list: route('/'), first: route('/first') });
+
+  it('throws VIBE9310 for a handler with the name of another route', () => {
+    @Controller(things)
+    class SwappedController {
+      @Handle(things.first)
+      list(): void {}
+      @Handle(things.list)
+      first(): void {}
+    }
+    expect(
+      thrown(() => scan({ module: AppModule, controllers: [SwappedController] })),
+    ).toMatchObject({
+      code: 'VIBE9310',
+      args: { controller: 'SwappedController', method: 'first', route: 'list' },
+    });
+  });
+
+  it('accepts a handler with a name of its own, a symbol or a name every object has', () => {
+    const second = Symbol('second');
+    @Controller(things)
+    class OwnNamesController {
+      @Handle(things.list)
+      valueOf(): void {}
+      @Handle(things.first)
+      [second](): void {}
+    }
+    const graph = scan({ module: AppModule, controllers: [OwnNamesController] });
+    expect(graph.routes.map((r) => r.key)).toEqual(['valueOf', second]);
+  });
+
+  it('throws VIBE9311 for a module imported without the settings it needs', () => {
+    @Module({ providers: [value('')], exports: [T] })
+    class MailModule {
+      static readonly requiresForRoot = true;
+      static forRoot(): DynamicModule {
+        return { module: MailModule };
+      }
+    }
+    @Module({})
+    class EmptyModule {
+      static forRoot(): DynamicModule {
+        return { module: EmptyModule };
+      }
+    }
+    for (const module of [MailModule, EmptyModule]) {
+      expect(thrown(() => scan({ module: AppModule, imports: [module] }))).toMatchObject({
+        code: 'VIBE9311',
+        args: { importer: 'AppModule', module: module.name },
+      });
+      expect(scan({ module: AppModule, imports: [module.forRoot()] }).modules).toHaveLength(2);
+      expect(scan(module).modules).toHaveLength(1);
+    }
+  });
+
+  it('accepts a module that does something without its forRoot()', () => {
+    @Module({ providers: [value('')] })
+    class WithProviders {
+      static forRoot(): void {}
+    }
+    @Module({})
+    class WithHook {
+      static forRoot(): void {}
+      onModuleInit(): void {}
+    }
+    @Module({})
+    class Allowed {
+      static readonly requiresForRoot: boolean = false;
+      static forRoot(): void {}
+    }
+    @Module({})
+    class Empty {}
+    const imports = [WithProviders, WithHook, Allowed, Empty];
+    expect(scan({ module: AppModule, imports }).modules).toHaveLength(5);
+  });
+
+  it('throws VIBE9312 when two global modules export the same token', () => {
+    @Module({ providers: [value('a')], exports: [T] })
+    class Inner {}
+    @Module({ global: true, imports: [Inner], exports: [Inner] })
+    class First {}
+    @Module({ global: true, providers: [value('b')], exports: [T] })
+    class Second {}
+    expect(thrown(() => scan({ module: AppModule, imports: [First, Second] }))).toMatchObject({
+      code: 'VIBE9312',
+      args: { token: 'T', modules: 'AppModule > First, AppModule > Second' },
+    });
+  });
+
+  it('lets an app replace the logger of the framework', () => {
+    const logger = { provide: Logger, useValue: new JsonLogger() };
+    @Module({ global: true, providers: [logger], exports: [Logger] })
+    class LogModule {}
+    @Module({ imports: [LogModule] })
+    class Root {}
+    expect(inspect(Root).modules).toHaveLength(2);
+  });
+
+  it('accepts one provider that two global modules pass on, and a local one of the same token', () => {
+    @Module({ providers: [value('a')], exports: [T] })
+    class Inner {}
+    @Module({ global: true, imports: [Inner], exports: [Inner] })
+    class First {}
+    @Module({ global: true, imports: [Inner], exports: [Inner] })
+    class Second {}
+    @Module({ providers: [value('b')], exports: [T] })
+    class Local {}
+    const imports = [First, Second, Local];
+    expect(scan({ module: AppModule, imports }).modules).toHaveLength(5);
+  });
+
+  @Module({})
+  class AppModule {}
 });
