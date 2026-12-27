@@ -11,6 +11,7 @@ import { SERVER_STATE_ID } from './runtime/serverState.ts';
 
 const SHELL = '<!DOCTYPE html><html><head></head><body></body></html>';
 const HEAD_ATTR = 'data-vibe-head';
+const HTML_NS = 'http://www.w3.org/1999/xhtml';
 
 /** Globals the runtime reads while it builds nodes. Restored after the string is taken. */
 const DOM_GLOBALS = [
@@ -33,9 +34,50 @@ interface Session {
   close(): void;
 }
 
-/** Escapes text that would break a quoted attribute or a title. */
+const VOID_TAGS = new Set(
+  'area,base,br,col,embed,hr,img,input,link,meta,param,source,track,wbr'.split(','),
+);
+
+/** A tag or attribute name with one of these ends early. A browser refuses to create it. */
+const UNSAFE_NAME = /[\s"'<>/=]/;
+
+/** Escapes text for an element or a quoted attribute. */
 function escapeHtml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+}
+
+/** The start tag of `el` with `attrs`. */
+function startTag(el: Element, attrs: readonly Attr[]): string {
+  const rendered = attrs
+    .filter((attr) => !UNSAFE_NAME.test(attr.name))
+    .map((attr) => ` ${attr.name}="${escapeHtml(attr.value)}"`);
+  return `<${el.localName}${rendered.join('')}>`;
+}
+
+/**
+ * The HTML of `node`. Not `outerHTML`: linkedom writes the text of `<title>` and `<textarea>`,
+ * the `&` of an attribute and any tag or attribute name as they are.
+ */
+function nodeHtml(node: Node): string {
+  if (node.nodeType === 8) return `<!--${node.nodeValue}-->`;
+  if (node.nodeType !== 1) return escapeHtml(node.nodeValue!);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- nodeType 1 is an element
+  const el = node as Element;
+  const tag = el.localName;
+  if (UNSAFE_NAME.test(tag)) return '';
+  const start = startTag(el, [...el.attributes]);
+  if (VOID_TAGS.has(tag)) return start;
+  if ((tag === 'script' || tag === 'style') && el.namespaceURI === HTML_NS) {
+    // The parser does not decode this text, so only its end tag can be escaped.
+    return `${start}${el.textContent.replaceAll(/<\/(?=script|style)/gi, '<\\/')}</${tag}>`;
+  }
+  return `${start}${childrenHtml(el)}</${tag}>`;
+}
+
+function childrenHtml(el: Element): string {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the tag name says so
+  const parent = el.localName === 'template' ? (el as HTMLTemplateElement).content : el;
+  return [...parent.childNodes].map((node) => nodeHtml(node)).join('');
 }
 
 /** One head tag, with attributes in name order so the string does not depend on the DOM. */
@@ -43,10 +85,8 @@ function elementHtml(el: Element): string {
   const attrs = [...el.attributes];
   // oxlint-disable-next-line unicorn/no-array-sort -- sorts a fresh copy; toSorted() is ES2023
   attrs.sort((a, b) => (a.name < b.name ? -1 : 1));
-  const rendered = attrs.map((attr) => ` ${attr.name}="${escapeHtml(attr.value)}"`).join('');
-  const tag = el.tagName.toLowerCase();
-  if (tag === 'title') return `<title${rendered}>${escapeHtml(el.textContent)}</title>`;
-  return `<${tag}${rendered}>`;
+  const start = startTag(el, attrs);
+  return el.localName === 'title' ? `${start}${escapeHtml(el.textContent)}</title>` : start;
 }
 
 /** The head tags `useHead()` wrote, then the body, as one document. */
@@ -54,7 +94,7 @@ function serialize(root: Element): string {
   const head = [...root.ownerDocument.head.querySelectorAll(`[${HEAD_ATTR}]`)]
     .map((node) => elementHtml(node))
     .join('');
-  return `<!DOCTYPE html><html><head>${head}</head><body>${root.innerHTML}</body></html>`;
+  return `<!DOCTYPE html><html><head>${head}</head><body>${childrenHtml(root)}</body></html>`;
 }
 
 /** Renders into the document that is already installed, without leaving nodes behind. */
@@ -183,7 +223,7 @@ function documentHtml(doc: Document, state: unknown): string {
     // Before the module script, so the state is in the DOM when the client entry runs.
     doc.head.insertBefore(script, doc.head.querySelector('script'));
   }
-  return `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
+  return `<!DOCTYPE html>${nodeHtml(doc.documentElement)}`;
 }
 
 /** Mounts `app` and returns the document. The caller has already waited for the router. */
