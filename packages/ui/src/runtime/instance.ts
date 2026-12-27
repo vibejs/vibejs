@@ -86,6 +86,8 @@ export class ComponentInstance {
   exposed: Record<string, unknown> | undefined;
   isMounted = false;
   isUnmounted = false;
+  /** Whether an ancestor handled an error of this component in a server render. */
+  failed = false;
   /** Set from the first render effect run of a flush until its `updated` hooks run. */
   updating = false;
 

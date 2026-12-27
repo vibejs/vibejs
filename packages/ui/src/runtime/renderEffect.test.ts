@@ -14,6 +14,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('runs again when what it builds changes what it read', async () => {
+  const failed = ref(false);
+  const runs: boolean[] = [];
+  renderEffect(() => {
+    runs.push(failed.value);
+    failed.value = true;
+  });
+  await nextTick();
+  expect(runs).toEqual([false, true]);
+});
+
 test('runs synchronously once, then once per flush', async () => {
   const count = ref(0);
   const runs: number[] = [];

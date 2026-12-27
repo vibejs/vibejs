@@ -81,4 +81,6 @@ onErrorCaptured((err, instance, info) => {
 </template>
 ```
 
+An error in a [server render](./ssr.md#errors) fails the page, unless an `onErrorCaptured` hook stops it.
+
 A component whose setup throws renders nothing. A template binding that throws is skipped, and the other bindings of its component still render. The rest of the page keeps working in both cases. Setup cannot be `async`, and `<script setup>` cannot `await` at the top level ([VIBE3002](/errors/VIBE3002), [VIBE5204](/errors/VIBE5204)): start the work in setup and store the result in a ref when it arrives.

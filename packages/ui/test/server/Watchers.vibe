@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { ref, watch, watchEffect, watchPostEffect } from '@usevibejs/ui';
+
+const props = defineProps<{ log: (name: string) => void }>();
+const text = ref('a');
+watchPostEffect(() => props.log(`post effect ${text.value}`));
+watch(text, (value) => props.log(`post ${value}`), { flush: 'post' });
+watch(text, (value) => props.log(`post immediate ${value}`), { flush: 'post', immediate: true });
+watchEffect(() => props.log(`effect ${text.value}`));
+text.value = 'b';
+</script>
+
+<template>
+  <p>{{ text }}</p>
+</template>

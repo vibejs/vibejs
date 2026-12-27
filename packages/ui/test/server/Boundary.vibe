@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { onErrorCaptured, ref } from '@usevibejs/ui';
+import Chart from './Chart.vibe';
+
+const props = defineProps<{ fail?: 'setup' | 'binding'; handled?: boolean }>();
+const failed = ref(false);
+onErrorCaptured(() => {
+  failed.value = true;
+  return !props.handled;
+});
+</script>
+
+<template>
+  <main>
+    <p v-if="failed">no chart</p>
+    <Chart v-else :fail="fail" />
+    <b>end</b>
+  </main>
+</template>

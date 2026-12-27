@@ -5,10 +5,10 @@ import type { ComponentDef } from './internal.ts';
 import { ref } from './reactivity/ref.ts';
 import { createApp } from './runtime/app.ts';
 import { createHead, useHead } from './runtime/head.ts';
-import { setText, template, txt } from './runtime/dom.ts';
+import { setDynamicProps, setText, template, txt } from './runtime/dom.ts';
 import { onBeforeMount, onBeforeUnmount, onMounted, onUnmounted } from './runtime/lifecycle.ts';
 import { readServerState } from './runtime/serverState.ts';
-import { watchEffect } from './runtime/watch.ts';
+import { watch, watchEffect, watchPostEffect } from './runtime/watch.ts';
 import { RouterView } from './router/components.ts';
 import { createMemoryHistory } from './router/history.ts';
 import { createRouter } from './router/router.ts';
@@ -24,6 +24,83 @@ const page = (): ComponentDef => ({
     setText(txt(el), 'a<b');
     return el;
   },
+});
+
+describe('an error that no component handles', () => {
+  const failing: ComponentDef = {
+    setup: () => {
+      watchEffect(() => {
+        throw new Error('second');
+      });
+      throw new Error('third');
+    },
+    render: () => [],
+  };
+
+  test('rejects the render with the first one and logs nothing', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderToString(createApp(failing))).toThrow('second');
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  test('goes to app.config.errorHandler too', () => {
+    const app = createApp(failing);
+    const handler = vi.fn<() => void>();
+    app.config.errorHandler = handler;
+    expect(() => renderToString(app)).toThrow('second');
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+});
+
+test('a server render keeps only the watchers that setup runs itself', () => {
+  const runs: string[] = [];
+  const text = ref('a');
+  const app = createApp({
+    setup: () => {
+      const handle = watchPostEffect(() => runs.push('post effect'));
+      handle.pause();
+      handle.resume();
+      handle.stop();
+      handle();
+      watch(text, () => runs.push('pre'));
+      watch(text, () => runs.push('sync'), { flush: 'sync' });
+      watch(text, (value) => runs.push(`post ${value}`), { flush: 'post', immediate: true });
+      text.value = 'b';
+    },
+    render: () => [],
+  });
+  renderToString(app);
+  expect(runs).toEqual(['post a', 'sync']);
+});
+
+test('a server render writes properties as attributes', () => {
+  const props: [tag: string, key: string, value: unknown][] = [
+    ['input', 'checked', true],
+    ['input', 'readOnly', false],
+    ['input', 'srcObject', {}],
+    ['input', 'onchange', () => {}],
+    ['label', 'htmlFor', 'a'],
+    ['button', 'value', 1],
+    ['option', 'value', { id: 1 }],
+    ['textarea', 'value', '<b>'],
+    ['textarea', 'value', null],
+    ['p', 'textContent', '<b>'],
+    ['p', 'innerHTML', '<b>x</b>'],
+  ];
+  const app = createApp({
+    render: () =>
+      props.map(([tag, key, value]) => {
+        const el = document.createElement(tag);
+        setDynamicProps(el, [{ [key]: value }]);
+        return el;
+      }),
+  });
+  expect(/<body>(.*)<\/body>/.exec(renderToString(app))?.[1]).toBe(
+    '<input checked=""><input><input><input><label for="a"></label><button value="1"></button>' +
+      '<option value="[object Object]"></option><textarea>&lt;b></textarea><textarea></textarea>' +
+      '<p>&lt;b></p><p><b>x</b></p>',
+  );
 });
 
 describe('renderToString', () => {

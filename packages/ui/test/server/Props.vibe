@@ -1,0 +1,19 @@
+<script setup lang="ts">
+const attrs = { multiple: true, readOnly: false, className: 'c', tabIndex: 2 };
+const width = '1px !important';
+</script>
+
+<template>
+  <input type="checkbox" :checked="true" :indeterminate="true" />
+  <input type="checkbox" :checked="false" />
+  <video :muted="true"></video>
+  <select :multiple="true"></select>
+  <select :multiple.prop="true"></select>
+  <input v-bind="attrs" />
+  <button :value="1"></button>
+  <li :value="2"></li>
+  <progress :value="3"></progress>
+  <option :selected="true"></option>
+  <textarea :value="'<b>'"></textarea>
+  <p style="color: red !important" :style="{ width }"></p>
+</template>

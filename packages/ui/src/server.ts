@@ -7,7 +7,8 @@ import { vibeError } from './errors.gen.ts';
 import { isAppMounted, type App } from './runtime/app.ts';
 import { isolateHead, setTitle } from './runtime/head.ts';
 import { waitForInstalledRouter } from './router/router.ts';
-import { markRanges } from './runtime/hydrateState.ts';
+import { markRanges, type ServerRender } from './runtime/hydrateState.ts';
+import { setServerProp } from './runtime/serverDom.ts';
 import { SERVER_STATE_ID } from './runtime/serverState.ts';
 
 const SHELL = '<!DOCTYPE html><html><head></head><body></body></html>';
@@ -233,17 +234,19 @@ function documentHtml(doc: Document, state: unknown): string {
   return `<!DOCTYPE html>${nodeHtml(doc.documentElement)}`;
 }
 
-/** Mounts `app` and returns the document. The caller has already waited for the router. */
 /** Mounts `app` with range markers around inserted content, which `hydrate()` reads. */
 function mountMarked(app: App, container: Element): void {
-  markRanges(true);
+  const render: ServerRender = { setProp: setServerProp };
+  markRanges(render);
   try {
     app.mount(container);
   } finally {
-    markRanges(false);
+    markRanges(undefined);
   }
+  if (render.error) throw render.error[0];
 }
 
+/** Mounts `app` and returns the document. The caller has already waited for the router. */
 function renderDocument(app: App, options: ServerRenderOptions = {}): string {
   if (isAppMounted(app)) throw vibeError('VIBE5306');
   const { template, state } = options;
@@ -271,6 +274,7 @@ function renderDocument(app: App, options: ServerRenderOptions = {}): string {
 /**
  * Mounts `app` and returns one HTML document. `useHead()` records are written into the head.
  * The app is unmounted before this returns, and it cannot be mounted again (VIBE5306).
+ * An error that no `onErrorCaptured` hook handles is thrown, after `app.config.errorHandler` saw it.
  * Streaming HTML is a later release. This render does not wait for the router: a route's first
  * navigation is still running, so use {@link renderToStringAsync} for a routed app.
  */

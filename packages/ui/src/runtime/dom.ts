@@ -20,6 +20,7 @@ import {
   isHydrating,
   isMarkingRanges,
   noteHydrationMismatch,
+  serverRender,
 } from './hydrateState.ts';
 import { currentInstance } from './instance.ts';
 
@@ -112,7 +113,7 @@ export function setAttr(el: Element, key: string, v: unknown): void {
 }
 
 /** The last value of each key written by `setProp`; `value` keeps the raw (unstringified) value. */
-const written = new WeakMap<Element, Record<string, unknown>>();
+export const written: WeakMap<Element, Record<string, unknown>> = new WeakMap();
 
 /** What a `v-model` runs again when the bound `value` of its input changes: that binding may run after it. */
 export const modelSync: WeakMap<Element, () => void> = new WeakMap();
@@ -132,6 +133,7 @@ export function getValue(el: HTMLInputElement | HTMLOptionElement): unknown {
  * that `setDynamicProps` routes to `setAttr`.
  */
 export function setProp(el: Element, key: string, v: unknown): void {
+  if (serverRender) return serverRender.setProp(el, key, v);
   let props = written.get(el);
   if (!props) written.set(el, (props = {}));
   const tag = el.tagName;
@@ -252,8 +254,13 @@ function setStyleValue(style: CSSStyleDeclaration, name: string, value: unknown)
   let text = value == null ? '' : toText(value);
   // The server's DOM writes a value as it is, so a `;` would start another declaration there.
   if (isMarkingRanges()) text = text.replaceAll(';', '\\3b ');
-  const important = importantRE.test(text);
-  style.setProperty(name, text.replace(importantRE, ''), important ? 'important' : '');
+  // The server's DOM has no priorities and keeps the text as it is.
+  const important = importantRE.test(text) && 'getPropertyPriority' in style;
+  style.setProperty(
+    name,
+    important ? text.replace(importantRE, '') : text,
+    important ? 'important' : '',
+  );
 }
 
 /**
@@ -324,7 +331,8 @@ function shouldSetAsProp(el: Element, key: string, value: unknown): boolean {
   ) {
     return false;
   }
-  return key in el;
+  // The server sets them as attributes too, where a name with an uppercase letter is a property.
+  return key in el || !!serverRender;
 }
 
 interface Channel {
