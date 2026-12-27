@@ -9,7 +9,7 @@ import {
   report,
   type ExprContext,
 } from './parse.ts';
-import { walk, type Identifier } from './walk.ts';
+import { children, walk, type Identifier } from './walk.ts';
 
 export type { BindingKind } from '../script/analyze.ts';
 
@@ -120,6 +120,13 @@ export function rewriteExpr(
   };
   const scopes = new Set<LocalScope>();
   const edits: { start: number; end: number; parts: ExprPart[] }[] = [];
+  // `@click="save()"` returns its promise, so a rejection reaches the error handlers.
+  const statements = kind === 'statements' ? children(node, 'body') : [];
+  const value = statements.length === 1 ? children(statements[0], 'expression')[0] : undefined;
+  if (value && value.type !== 'UpdateExpression') {
+    const { start } = statements[0];
+    edits.push({ start, end: start, parts: ['return '] });
+  }
   const at = (id: { start: number; end: number }) =>
     [base + id.start - prefix, base + id.end - prefix] as const;
 

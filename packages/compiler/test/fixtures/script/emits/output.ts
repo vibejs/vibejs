@@ -16,7 +16,7 @@ return { emit }
 const _t0 = _template("<button>Save</button>")
 function _render($setup: any, $props: any, $ctx: any) {
   const _n0 = _t0()
-  _on(_n0, "click", ($event) => { $setup.emit('save', 1) })
+  _on(_n0, "click", ($event) => { return $setup.emit('save', 1) })
   return _n0
 }
 const _sfc = { __emits: ["save", "update:title", "close"], setup: _setup, render: _render }

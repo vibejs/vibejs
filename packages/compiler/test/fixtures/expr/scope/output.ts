@@ -45,7 +45,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   }, () => {
     const _n6 = _t2()
     const _n7 = _txt(_n6)
-    _on(_n6, "click", ($event) => { $setup.count = Math.max(0, $setup.count - 1) })
+    _on(_n6, "click", ($event) => { return $setup.count = Math.max(0, $setup.count - 1) })
     _renderEffect(() => _setText(_n7, (_toDisplayString($props.items.map((item) => item.text).join(', ')))))
     return _n6
   })

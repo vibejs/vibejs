@@ -43,7 +43,7 @@ describe('compile', () => {
       '() => $setup.filter, ($event) => { $setup.filter = $event }, { trim: true })',
       '_createFor(() => $setup.visible, (_for0) => {',
       'todo: () => { const todo = _for0.value; return todo },',
-      "onToggle: () => ($event) => { const todo = _for0.value; $setup.emit('toggle', todo.id) },",
+      "onToggle: () => ($event) => { const todo = _for0.value; return $setup.emit('toggle', todo.id) },",
       '}, (todo) => todo.id)',
       '\nexport default _sfc',
     ]) {

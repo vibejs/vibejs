@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { onBeforeMount, onBeforeUnmount, onMounted, onUnmounted, onUpdated, ref } from '@usevibejs/ui';
+import Field from './Field.vibe';
+
+const count = ref(0);
+const items = ref(['a']);
+const fail = async (text: string) => {
+  await Promise.resolve();
+  throw new Error(text);
+};
+const save = () => fail('path');
+
+onBeforeMount(() => fail('beforeMount'));
+onMounted(() => fail('mounted'));
+onUpdated(() => fail('updated'));
+onBeforeUnmount(() => fail('beforeUnmount'));
+onUnmounted(() => fail('unmounted'));
+</script>
+
+<template>
+  <div>
+    <button type="button" class="path" @click="save">path</button>
+    <button type="button" class="call" @click="fail('call')">call</button>
+    <button type="button" class="semicolon" @click="fail('semicolon');">semicolon</button>
+    <button
+      type="button"
+      class="lines"
+      @click.stop="
+        // keeps the promise
+        fail('lines')
+      "
+    >
+      lines
+    </button>
+    <button v-for="item in items" :key="item" type="button" class="local" @click="fail(item)">
+      local
+    </button>
+    <Field class="component" @update:model-value="fail('component')" />
+    <button type="button" class="count" @click="count++">{{ count }}</button>
+  </div>
+</template>

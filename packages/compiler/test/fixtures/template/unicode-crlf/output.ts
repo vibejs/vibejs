@@ -21,7 +21,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   const _n4 = _createFor(() => $setup.items, (_for0) => {
     const _n2 = _t1()
     const _n3 = _txt(_n2)
-    _on(_n2, "click", ($event) => { const item = _for0.value; $setup.label = `🎯 ${item}` })
+    _on(_n2, "click", ($event) => { const item = _for0.value; return $setup.label = `🎯 ${item}` })
     _renderEffect(() => { const item = _for0.value; _setText(_n3, "🌍 " + _toDisplayString(item)) })
     return _n2
   }, (item) => item)
