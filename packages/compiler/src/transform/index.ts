@@ -74,6 +74,9 @@ type Item =
 const PROPS = new Set(
   'value checked selected muted indeterminate innerHTML textContent'.split(' '),
 );
+/** A name that is a DOM property but no attribute: attributes of HTML elements are lowercase. */
+const isPropertyName = (name: string): boolean =>
+  /[A-Z]|^(?:volume|files)$/.test(name) && !PROPS.has(name);
 const MODIFIERS = new Set(
   'stop prevent self exact ctrl alt shift meta left middle right'.split(' '),
 );
@@ -512,8 +515,17 @@ function elementProps(
   const ref = () => need(s, h);
   const effect = (fn: string, args: ArgIR[], loc: number) =>
     body.push({ op: 'effect', call: { fn, args: [{ ref: ref() }, ...args] }, loc });
-  // `v-bind="obj"` and `:[k]` fold every attribute into one setDynamicProps.
-  const fold = el.props.some((p) => isDirective(p) && p.name === 'bind' && !p.arg?.isStatic);
+  // `v-bind="obj"` and `:[k]` fold every attribute into one setDynamicProps. So do names that are
+  // properties, a listener property such as `:onclick`, and custom elements: it asks the element.
+  const fold = el.props.some((p) => {
+    if (!isDirective(p)) return el.ns === 0 && isPropertyName(p.name);
+    if (p.name !== 'bind') return false;
+    if (!p.arg?.isStatic) return true;
+    const camel = p.modifiers.some((m) => m.content === 'camel');
+    const name = camel ? camelize(p.arg.content) : p.arg.content;
+    if (el.ns !== 0 || /^(?:key|ref|is|class|style)$/.test(name)) return false;
+    return isPropertyName(name) || /^on[a-z]/.test(name) || el.tag.includes('-');
+  });
   const sources: ([string | ExprIR, ExprIR][] | ExprIR)[] = [];
   const add = (key: string | ExprIR, value: ExprIR) => {
     const last = sources.at(-1);
@@ -541,7 +553,13 @@ function elementProps(
       if (p.name === 'ref') stringRef(s, p, ref(), env, body);
       else if (p.name === 'is') err(s, vibeError('VIBE2009', { tag: el.tag }), span(p.loc));
       else if (isModelValue(p.name) || statics.has(p.name)) continue;
-      else if (fold) add(p.name, literal(value));
+      else if (/^(?:innerHTML|textContent)$/.test(p.name)) {
+        if (el.children.length > 0) {
+          err(s, vibeError('VIBE2704', { directive: p.name }), span(p.loc));
+        }
+        const args = [{ ref: ref() }, { value: p.name }, { value: value === true ? '' : value }];
+        body.push({ op: 'once', call: { fn: 'setProp', args } });
+      } else if (fold) add(p.name, literal(value));
       else h.attrs.push([p.name, value]);
       continue;
     }
@@ -572,10 +590,11 @@ function elementProps(
         }
         const name = mods.has('camel') ? camelize(arg.content) : arg.content;
         const value = bound(s, p, env);
+        const forced = mods.has('prop') || mods.has('attr');
         if (/^(innerHTML|textContent)$/.test(name) && el.children.length > 0) {
           err(s, vibeError('VIBE2704', { directive: p.rawName! }), span(p.loc));
         }
-        if (fold) add(name, merged(name, value));
+        if (fold && !forced) add(name, merged(name, value));
         else if (name === 'class' || name === 'style') dynamic[name] = [value, loc];
         else {
           const prop = (mods.has('prop') || PROPS.has(name)) && !mods.has('attr');

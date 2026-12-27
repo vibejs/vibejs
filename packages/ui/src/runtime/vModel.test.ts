@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, test, vi } from 'vitest';
 import { reactive } from '../reactivity/reactive.ts';
 import { ref, shallowRef, type Ref } from '../reactivity/ref.ts';
-import { setProp, setStyle } from './dom.ts';
+import { setAttr, setProp, setStyle } from './dom.ts';
 import { markRanges } from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
 import { flushPostFlushCbs, nextTick } from './scheduler.ts';
@@ -709,6 +709,19 @@ describe('a value or options bound after the model', () => {
     await nextTick();
     expect(el.selectedIndex).toBe(1);
   });
+});
+
+it('writes the model of a range again after its bounds', () => {
+  const el = document.createElement('input');
+  el.type = 'range';
+  applyTextModel(
+    el,
+    () => 150,
+    () => {},
+  );
+  expect(el.value).toBe('100');
+  setAttr(el, 'max', 200);
+  expect(el.value).toBe('150');
 });
 
 /** The HTML of `el` after `apply` ran in a server render. */

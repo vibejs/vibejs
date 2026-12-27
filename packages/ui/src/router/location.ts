@@ -11,6 +11,8 @@ export interface ParsedLocation {
 /** Parses `raw` relative to `currentPath`. */
 export function parseLocation(raw: string, currentPath: string): ParsedLocation {
   const url = new URL(raw, 'http://x' + currentPath);
+  // `/.//host` normalizes to `//host`, which a browser reads as another origin.
+  const path = url.pathname.replace(/^\/+/, '/');
   const entries = new Map<string, string | string[]>();
   for (const [key, value] of url.searchParams) {
     const previous = entries.get(key);
@@ -19,8 +21,8 @@ export function parseLocation(raw: string, currentPath: string): ParsedLocation 
   // fromEntries defines own properties, so that a `__proto__` key stays a plain key.
   const query: LocationQuery = Object.fromEntries(entries);
   const search = stringifyQuery(query);
-  const fullPath = url.pathname + (search ? '?' + search : '') + url.hash;
-  return { path: url.pathname, query, hash: url.hash, fullPath };
+  const fullPath = path + (search ? '?' + search : '') + url.hash;
+  return { path, query, hash: url.hash, fullPath };
 }
 
 /** The query string without `?`; `null` and `undefined` values are dropped. */

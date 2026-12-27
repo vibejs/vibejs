@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+const model = ref(150);
+const max = ref(200);
+</script>
+
+<template>
+  <input v-model="model" type="range" :min="120" :max="max" />
+  <input type="range" :value="model" :min="120" :max="max" />
+  <button @click="max = 130">less</button>
+  <button @click="max = 200">more</button>
+</template>

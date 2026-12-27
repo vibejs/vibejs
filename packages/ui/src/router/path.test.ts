@@ -380,5 +380,10 @@ describe('VIBE7104 and VIBE7118', () => {
       invalid({ expected: 'a value other than "." or ".."' }),
     );
     expect(() => build('/:p+', { p: ['a', '.'] })).toThrow(invalid({ param: 'p' }));
+    for (const p of [[''], ['a', ''], ['a', '', 'b']]) {
+      expect(() => build('/:p(.*)*', { p })).toThrow(
+        invalid({ expected: 'an array without empty items' }),
+      );
+    }
   });
 });

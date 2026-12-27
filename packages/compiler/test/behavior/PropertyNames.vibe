@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+defineProps<{ stream: object; click: () => void }>();
+const readOnly = ref(false);
+const items = ref(['a']);
+</script>
+
+<template>
+  <div>
+    <video :srcObject="stream" :volume="0.5"></video>
+    <input class="field" :readOnly="readOnly" :onclick="click" />
+    <p class="static" innerHTML="<b>static</b>"></p>
+    <label htmlFor="field" className="named">label</label>
+    <x-list :items="items" title="list"></x-list>
+    <svg :viewBox="'0 0 1 1'"></svg>
+    <input class="forced" v-bind="{ title: 'a' }" :value.attr="'x'" :custom.prop="1" />
+    <button @click="readOnly = true">lock</button>
+  </div>
+</template>

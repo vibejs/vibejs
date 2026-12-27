@@ -181,11 +181,12 @@ function decorateRoot(instance: ComponentInstance): void {
       for (const id of ids) root.setAttribute(id, '');
       if (attrs) renderEffect(() => setDynamicProps(root, [instance.attrs], true));
     }
-    // A component root takes the attributes as its own props (`isSingleRoot`).
+    // A component root takes the attributes as its own props (`isSingleRoot`), but not one that a
+    // slot of the root holds: its owner is the component that wrote the slot.
     else if (
       __DEV__ &&
       attrs &&
-      !(root instanceof ComponentInstance) &&
+      !(root instanceof ComponentInstance && root.isSingleRoot) &&
       // A `v-if` without a branch to show has no root now.
       !(Array.isArray(root) && root.length === 0) &&
       Object.keys(instance.attrs).length

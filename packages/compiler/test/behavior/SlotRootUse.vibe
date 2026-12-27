@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import Leaf from './RootLeaf.vibe';
+import SlotRoot from './SlotRoot.vibe';
+</script>
+
+<template>
+  <SlotRoot class="lost" title="lost"><Leaf /></SlotRoot>
+</template>
