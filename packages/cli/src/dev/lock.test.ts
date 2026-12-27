@@ -76,10 +76,20 @@ describe('readLiveLock', () => {
     expect(existsSync(LOCK())).toBe(false);
   });
 
-  it('deletes a lock of a live process whose server does not answer', async () => {
+  it('deletes a lock of a live process whose server refuses connections', async () => {
     writeLock(root, lock(process.pid));
     expect(await readLiveLock(root)).toBeUndefined();
     expect(existsSync(LOCK())).toBe(false);
+  });
+
+  it('keeps the lock of a live process whose server is too busy to answer in time', async () => {
+    server = createServer(() => {});
+    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
+    const busy = lock(process.pid, `http://127.0.0.1:${portOf(server)}/`);
+    writeLock(root, busy);
+    expect(await readLiveLock(root)).toEqual(busy);
+    expect(existsSync(LOCK())).toBe(true);
+    server.closeAllConnections();
   });
 
   it('deletes a lock whose process has exited', async () => {

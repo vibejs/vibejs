@@ -95,7 +95,8 @@ export const generate: CommandDef<GenerateResult> = {
     const access = k === 'resource' ? values.access : undefined;
     // A suggested command never makes a resource public by itself.
     const suggested = typeof access === 'string' && /^[\w:.-]+$/.test(access) ? access : 'user';
-    const flags = k === 'resource' ? ` --access ${suggested}` : '';
+    const word = singular ? ` --singular ${fixName('resource', singular)}` : '';
+    const flags = k === 'resource' ? ` --access ${suggested}${word}` : '';
     let n: Names = { name: 'ssr', singular: 'ssr' };
     if (k !== 'ssr') {
       const needed = [
@@ -116,8 +117,7 @@ export const generate: CommandDef<GenerateResult> = {
         }
       } catch (error) {
         if (!isVibeError(error)) throw error;
-        const word = singular && k === 'resource' ? ` --singular ${fixName(k, singular)}` : '';
-        return failed(error, [command + word]);
+        return failed(error, [command]);
       }
     }
     let ops = plan(k, n, (path) => readOrUndefined(join(root, path)));

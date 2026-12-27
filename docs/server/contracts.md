@@ -190,7 +190,7 @@ if (result.ok) {
 }
 ```
 
-- The input object has `params`, `query`, `headers` and `body`, each typed from the route.
+- The input object has `params`, `query`, `headers` and `body`, each typed from the route. A `query` value that is `undefined` or `null` is not sent.
 - A path param cannot be empty, `.` or `..`: such a value would build the URL of another route. The call rejects with [VIBE9091](/errors/VIBE9091) and sends no request.
 - The second argument takes `{ signal, headers }`. `options.headers` may be a function, called for every request, such as one that adds an authorization header.
 - A network failure, or a `headers` function that throws or rejects, resolves with `code: 'NETWORK_ERROR'` and `status: 0`, an abort with `ABORTED`, and a failed response that is not a problem, or a body that is not JSON, with `UNEXPECTED_RESPONSE`.

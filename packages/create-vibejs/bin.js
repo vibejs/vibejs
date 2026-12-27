@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// create-vibejs [dir] [--pm pnpm|npm|yarn|bun] [--no-install]: writes a new full-stack vibe.js
+// create-vibejs [dir] [--pm pnpm|npm|yarn|bun] [--no-install] [--help]: writes a new full-stack vibe.js
 // project from templates/fullstack and the agent files of @usevibejs/cli, then installs it.
 // Zero dependencies: the Node standard library only.
 import { spawn } from 'node:child_process';
@@ -38,6 +38,13 @@ import { parseArgs } from 'node:util';
 export const DOCS_BASE = 'https://vibejs.org/v0/errors/';
 const EXAMPLE = 'npm create vibejs@latest my-app';
 const DEFAULT_DIR = 'vibejs-app';
+
+export const USAGE = `create-vibejs [dir] [--pm pnpm|npm|yarn|bun] [--no-install]
+  Creates a full-stack vibe.js app in a new directory.
+  $ ${EXAMPLE}
+  --pm  The package manager to install with (default: the one that runs the command, else npm).
+  --no-install  Write the files only.
+  -h, --help  Print this text.`;
 
 /** @type {readonly PackageManager[]} */
 const MANAGERS = ['pnpm', 'npm', 'yarn', 'bun'];
@@ -126,13 +133,22 @@ export async function main(argv, ctx) {
   try {
     ({ values, positionals } = parseArgs({
       args: argv,
-      options: { pm: { type: 'string' }, install: { type: 'boolean', default: true } },
+      options: {
+        pm: { type: 'string' },
+        install: { type: 'boolean', default: true },
+        help: { type: 'boolean', short: 'h' },
+      },
       allowPositionals: true,
       allowNegative: true,
     }));
   } catch (error) {
     // Every parseArgs error quotes the offending option.
     return fail('VIBE8104', { problem: `Invalid option ${/'.+?'/.exec(String(error))?.[0]}` });
+  }
+  if (values.help) {
+    const usage = { ...base, command: 'help', usage: USAGE };
+    ctx.stdout(`${agent ? JSON.stringify(usage) : USAGE}\n`);
+    return 0;
   }
   if (positionals.length > 1) {
     return fail('VIBE8104', { problem: `Unexpected argument \`${positionals[1]}\`` });

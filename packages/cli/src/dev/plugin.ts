@@ -49,7 +49,8 @@ export function viteLogger(root: string, log: DevLog, base: Logger): Logger {
     (level: LogEntry['level'], print: (msg: string, options?: LogErrorOptions) => void) =>
     (msg: string, options?: LogErrorOptions) => {
       print(msg, options);
-      const text = stripVTControlCharacters(msg).trim();
+      // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- a plugin in JavaScript can log an Error
+      const text = stripVTControlCharacters(String(msg)).trim();
       const source = BROWSER.test(text) ? 'browser' : 'vite';
       log.write({ level, source, msg: text, ...located(root, options?.error) });
     };
@@ -124,18 +125,22 @@ function webRequest(req: IncomingMessage): Request {
 /**
  * The render's `fetch`, as `@usevibejs/server` builds it in production: the page's origin and
  * client address, the page's `cookie` and `authorization` when the call has none, and no other
- * origin (VIBE9413 there). The `Set-Cookie` headers of the responses are added to `cookies`.
+ * origin (VIBE9413 there), which is logged too. The `Set-Cookie` headers of the responses are added to `cookies`.
  */
 export function pageFetch(
   page: Request,
   handle: (req: Request) => Promise<Response>,
+  log: Pick<DevLog, 'write'>,
   cookies: string[],
 ): typeof fetch {
   const { origin } = new URL(page.url);
   return async (input, init) => {
     const first = new Request(input instanceof Request ? input : new URL(input, origin), init);
-    if (new URL(first.url).origin !== origin)
-      throw new Error(`The render fetch to ${first.url} leaves the app's origin.`);
+    if (new URL(first.url).origin !== origin) {
+      const msg = `The render fetch to ${first.url} leaves the app's origin.`;
+      log.write({ level: 'error', source: 'vibejs', msg, code: 'VIBE9413' });
+      throw new Error(msg);
+    }
     const headers = new Headers(first.headers);
     for (const name of ['cookie', 'authorization']) {
       const value = page.headers.get(name);
@@ -247,7 +252,7 @@ export function vibejsDev(o: {
           const result = await render({
             url: req.url!,
             request,
-            fetch: pageFetch(request, backend, cookies),
+            fetch: pageFetch(request, backend, o.log, cookies),
             template,
           });
           // oxlint-disable-next-line typescript/no-unnecessary-condition -- the entry is untyped

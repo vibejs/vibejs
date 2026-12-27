@@ -174,7 +174,7 @@ describe('the recorded output of broken/', () => {
       ['tsc', 'TS2322', 'src/App.vibe:6:11'],
       ['tsc', 'TS1241', 'src/handler.ts:29:4'],
       ['tsc', 'TS2322', 'src/math.ts:1:14'],
-      ['vitest', 'test-failed', 'src/app.test.ts:10:1'],
+      ['vitest', 'test-failed', 'src/app.test.ts:11:19'],
       ['oxlint', 'unicorn(no-useless-spread)', 'src/math.ts:2:22'],
       ['oxfmt', 'VIBE8303', 'src/math.ts'],
       ['coverage', 'VIBE8302', 'src/math.ts:5:3'],

@@ -1,5 +1,6 @@
 import { vibeError } from '../errors.gen.ts';
 import type { Middleware } from './app.ts';
+import { copyResponse } from './copy.ts';
 
 export interface CorsOptions {
   /** `'*'`, the allowed origins, or a predicate over the `Origin` header. */
@@ -33,7 +34,7 @@ export function cors(options: CorsOptions): Middleware {
       req.method === 'OPTIONS' && from !== null && req.headers.has('access-control-request-method');
     const res = preflight ? new Response(null, { status: 204 }) : await next();
     // Responses such as `Response.redirect()` have immutable headers; a copy has mutable ones.
-    const out = new Response(res.body, res);
+    const out = copyResponse(res);
     out.headers.append('vary', 'Origin');
     if (!allowed) return out;
     out.headers.set('access-control-allow-origin', origin === '*' ? '*' : from);

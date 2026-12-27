@@ -15,5 +15,6 @@ Options:
 
 - `--pm pnpm|npm|yarn|bun`: the package manager to install with (default: the one that runs the command, else npm).
 - `--no-install`: write the files only.
+- `--help`: print the usage.
 
 With `VIBEJS_AGENT=1`, or when the output is not a terminal, it prints one JSON object and never prompts.

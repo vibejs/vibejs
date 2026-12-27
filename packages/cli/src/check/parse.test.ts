@@ -214,8 +214,8 @@ describe('parseVitest', () => {
           code: 'test-failed',
           severity: 'error',
           file: 'src/app.test.ts',
-          loc: 'src/app.test.ts:10:1',
-          range: range(9, 0),
+          loc: 'src/app.test.ts:11:19',
+          range: range(10, 18),
           message: 'AssertionError: expected 1 to be 2 // Object.is equality',
         },
       ],
@@ -250,6 +250,48 @@ describe('parseVitest', () => {
       ['b.test.ts', range(0, 0), 'SyntaxError: Unexpected token'],
     ]);
     expect(r).toMatchObject({ passed: 0, failed: 1, skipped: 3 });
+  });
+
+  it('gives the line of the test, the place of the throw and the message without the stack', () => {
+    const failures = [
+      // A helper in another file, a dependency, and the colors of a terminal.
+      'TypeError: \u001b[31mbad\u001b[39m\n\n  second line\n    at get (/project/src/user.ts:3:9)\n    at async /project/node_modules/x/i.js:1:1\n    at async file:///project/a.test.ts:7:5\n    at node:internal/process:9:9\n    at new Promise (<anonymous>)\n    at /other/b.ts:1:1',
+      // A helper in the test file; the reporter adds the difference after the stack.
+      'Error: x\n    at check (/project/a.test.ts:2:3)\n    at /project/a.test.ts:8:5\n- 1\n+ 2',
+      'Error: x\n    at /project/src/user.ts:3:9',
+      Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'),
+      'x'.repeat(2000),
+    ];
+    const r = parseVitest(
+      report([
+        {
+          name: '/project/a.test.ts',
+          status: 'failed',
+          message: '',
+          assertionResults: failures.map((message) => ({
+            status: 'failed',
+            failureMessages: [message],
+            location: { line: 1, column: 1 },
+          })),
+        },
+        {
+          name: '/project/b.test.ts',
+          status: 'failed',
+          message: 'Error: at import\n    at /project/b.test.ts:4:7',
+          assertionResults: [],
+        },
+      ]),
+      ROOT,
+    )!;
+    const lines = Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n');
+    expect(r.diagnostics.map((d) => [d.loc, d.message])).toEqual([
+      ['a.test.ts:7:5', 'TypeError: bad\n  second line\nat src/user.ts:3:9'],
+      ['a.test.ts:8:5', 'Error: x\n- 1\n+ 2\nat a.test.ts:2:3'],
+      ['a.test.ts:1:1', 'Error: x\nat src/user.ts:3:9'],
+      ['a.test.ts:1:1', `${lines}\n…`],
+      ['a.test.ts:1:1', `${'x'.repeat(1000)}\n…`],
+      ['b.test.ts:4:7', 'Error: at import'],
+    ]);
   });
 
   it.each([undefined, '', '{"testResults": 1}'])('returns null for the report %j', (r) => {

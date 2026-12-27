@@ -11,6 +11,7 @@ import type { RouteBinding } from '../module/graph.ts';
 import { readJson } from './body.ts';
 import { readFiles } from './files.ts';
 import type { CanActivate, ExceptionFilter, Interceptor, RequestContext } from './context.ts';
+import { copyResponse } from './copy.ts';
 import { HttpError, isClientVisible, renderError } from './errors.ts';
 
 // The server builds against the Node types, which have no global `BodyInit`.
@@ -205,7 +206,7 @@ export function createPipeline(
   async function respond(value: unknown, ctx: RequestContext): Promise<Response> {
     if (value instanceof Response) {
       if (!value.body || value.bodyUsed) return value;
-      return new Response(watched(value.body, route, ctx), value);
+      return copyResponse(value, watched(value.body, route, ctx));
     }
     const { response, status } = def;
     if (!response) return new Response(null, { status: status ?? 204 });

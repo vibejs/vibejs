@@ -46,7 +46,10 @@ function running(pid: number): boolean {
   }
 }
 
-/** The pid exists and the server at `url` answers the health check with that pid within 500 ms. */
+/**
+ * The pid exists and the server at `url` answers the health check with that pid. A server that
+ * takes the request and does not answer within 500 ms is busy, not dead.
+ */
 async function alive({ pid, url }: DevLock): Promise<boolean> {
   if (!running(pid)) return false;
   try {
@@ -55,8 +58,8 @@ async function alive({ pid, url }: DevLock): Promise<boolean> {
     });
     const health: Partial<DevHealth> = Object(await res.json());
     return health.name === 'vibejs-dev' && health.pid === pid;
-  } catch {
-    return false;
+  } catch (error) {
+    return Object(error).name === 'TimeoutError';
   }
 }
 
