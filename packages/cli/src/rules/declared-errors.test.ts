@@ -8,11 +8,11 @@ const status: number = 404;
 export const errors = { GONE: 410 } as const;
 const loose: RouteDef<'/loose'> = { access, errors: { GONE: 410 } };
 export const items = defineContract('/items', {
-  remove: del('/:id', { access, errors: { GONE: 410 } }),
-  two: del('/two/:id', { access, errors: { GONE: 410, LOCKED: 423 } }),
-  open: del('/open/:id', { access, errors: { GONE: status } }),
-  own: del('/own/:id', { access, errors: { FORBIDDEN: 403, VALIDATION_FAILED: 400 } }),
-  none: del('/none/:id', { access }),
+  remove: del('/:id', { access, invalidates: [], errors: { GONE: 410 } }),
+  two: del('/two/:id', { access, invalidates: [], errors: { GONE: 410, LOCKED: 423 } }),
+  open: del('/open/:id', { access, invalidates: [], errors: { GONE: status } }),
+  own: del('/own/:id', { access, invalidates: [], errors: { FORBIDDEN: 403, VALIDATION_FAILED: 400 } }),
+  none: del('/none/:id', { access, invalidates: [] }),
   loose: del('/loose', loose),
 });
 `;

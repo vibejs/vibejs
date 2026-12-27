@@ -10,7 +10,7 @@ describe('files', () => {
     const body = files({ maxBytes: 8, maxFiles: 1, types });
     types.push('text/plain');
     expect(body).toEqual({ kind: 'files', maxBytes: 8, maxFiles: 1, types: ['image/png'] });
-    expect(post('/uploads', { access: 'public', body }).def.body).toBe(body);
+    expect(post('/uploads', { access: 'public', invalidates: [], body }).def.body).toBe(body);
   });
 
   it.each([

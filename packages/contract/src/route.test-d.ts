@@ -23,10 +23,18 @@ get('/search', {
 expectTypeOf(get('/users', { access: 'public' })).toEqualTypeOf<
   RouteSpec<'GET', '/users', { readonly access: 'public' }>
 >();
-expectTypeOf(del('/users/:id', { access: 'public' }).method).toEqualTypeOf<'DELETE'>();
-const summary = post('/users', { access: 'public', summary: 'Create', status: 201 });
+expectTypeOf(
+  del('/users/:id', { access: 'public', invalidates: [] }).method,
+).toEqualTypeOf<'DELETE'>();
+const summary = post('/users', {
+  access: 'public',
+  invalidates: ['list'],
+  summary: 'Create',
+  status: 201,
+});
 expectTypeOf(summary.def).toEqualTypeOf<{
   readonly access: 'public';
+  readonly invalidates: readonly ['list'];
   readonly summary: 'Create';
   readonly status: 201;
 }>();
@@ -53,7 +61,13 @@ get('/users', { access: 'public', response: 'text/plain' });
 // @ts-expect-error a route says who may call it
 get('/users');
 // @ts-expect-error access has no default
-post('/users', { summary: 'x' });
+post('/users', { invalidates: [], summary: 'x' });
+// @ts-expect-error a route that changes data says which reads it makes stale
+post('/users', { access: 'public' });
+// @ts-expect-error invalidates is a list
+post('/users', { access: 'public', invalidates: 'list' });
+// @ts-expect-error a GET route changes nothing
+get('/users', { access: 'public', invalidates: [] });
 // @ts-expect-error access is a string
 get('/users', { access: true });
 expectTypeOf(get('/users', { access: 'user' }).def).toEqualTypeOf<{ readonly access: 'user' }>();

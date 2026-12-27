@@ -1,4 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
+import type { Route } from './contract.ts';
 import { vibeError } from './errors.gen.ts';
 import type { FilesBody } from './files.ts';
 
@@ -29,6 +30,11 @@ export interface RouteDef<P extends string = string> {
    * with `static access`.
    */
   readonly access: 'public' | (string & {});
+  /**
+   * The GET routes whose data a successful call makes stale: names of routes in the same contract,
+   * or routes of another contract. Every method except GET needs it; `[]` says that no read changes.
+   */
+  readonly invalidates?: readonly (string | Route<'GET'>)[];
   /** Validates the route's own path params; it must cover every one of them. */
   readonly params?: [ParamKeys<P>] extends [never]
     ? never
@@ -92,17 +98,22 @@ type Def<P extends string, D> = RouteDef<P> & {
   readonly [K in Exclude<keyof D, keyof RouteDef>]: never;
 };
 
+// Every method except GET says which reads it makes stale.
+type ChangeDef<P extends string, D> = Def<P, D> & {
+  readonly invalidates: readonly (string | Route<'GET'>)[];
+};
+
 /** Declares a GET route. */
-export function get<const P extends string, const D extends Def<P, D> & { readonly body?: never }>(
-  path: P,
-  def: D,
-): RouteSpec<'GET', P, D>;
+export function get<
+  const P extends string,
+  const D extends Def<P, D> & { readonly body?: never; readonly invalidates?: never },
+>(path: P, def: D): RouteSpec<'GET', P, D>;
 export function get(path: string, def: RouteDef): RouteSpec {
   return route('GET', path, def);
 }
 
 /** Declares a POST route. */
-export function post<const P extends string, const D extends Def<P, D>>(
+export function post<const P extends string, const D extends ChangeDef<P, D>>(
   path: P,
   def: D,
 ): RouteSpec<'POST', P, D>;
@@ -111,7 +122,7 @@ export function post(path: string, def: RouteDef): RouteSpec {
 }
 
 /** Declares a PUT route. */
-export function put<const P extends string, const D extends Def<P, D>>(
+export function put<const P extends string, const D extends ChangeDef<P, D>>(
   path: P,
   def: D,
 ): RouteSpec<'PUT', P, D>;
@@ -120,7 +131,7 @@ export function put(path: string, def: RouteDef): RouteSpec {
 }
 
 /** Declares a PATCH route. */
-export function patch<const P extends string, const D extends Def<P, D>>(
+export function patch<const P extends string, const D extends ChangeDef<P, D>>(
   path: P,
   def: D,
 ): RouteSpec<'PATCH', P, D>;
@@ -129,7 +140,7 @@ export function patch(path: string, def: RouteDef): RouteSpec {
 }
 
 /** Declares a DELETE route. */
-export function del<const P extends string, const D extends Def<P, D>>(
+export function del<const P extends string, const D extends ChangeDef<P, D>>(
   path: P,
   def: D,
 ): RouteSpec<'DELETE', P, D>;

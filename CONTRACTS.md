@@ -195,14 +195,15 @@ isAllowedGlobal(name); isSimpleHandler(expr); resolveComponentTag(tag, analysis,
   - `*.contract.ts` files import only the contract package and a schema library.
   - An oxlint override forbids importing `@usevibejs/server` under `ui/**`.
 - **Route access.** `RouteDef.access` is required: `'public'` or a name. `VibeFactory.create` and `inspect` throw VIBE9308 for a route without it, and VIBE9309 when it is not `'public'` and no guard of the method, the controller or `AppOptions.guards` has that name in its `static access` (a string or a list). `AppInspection.routes` has `access`.
+- **Stale reads.** `RouteDef.invalidates` is required on every method except GET and absent on GET: keys of GET routes in the same contract, or bound GET routes. `defineContract` throws VIBE9006 (missing) and VIBE9007 (wrong), and puts the routes into `Route.invalidates`. `AppInspection.routes` has `invalidates` as `GET <full path>` ([ADR 0038](docs/decisions/0038-stale-reads.md)).
 - **Contracts** declare errors as `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE', detail?)`.
-- **Client.** `createClient(contracts, { baseUrl, fetch?, headers? })`. A call has the shape `(input?, { signal?, headers? }) => Promise<ApiResult<R>>` and never throws for HTTP or network failures.
+- **Client.** `createClient(contracts, { baseUrl, fetch?, headers? })`. A call has the shape `(input?, { signal?, headers? }) => Promise<ApiResult<R>>` and never throws for HTTP or network failures. It has `route`, and on GET `onStale(listener: (signal) => void): () => void`, which runs after a call of the same client that got a 2xx answer and names the route in `invalidates`, before that call resolves. When `signal` has a function under `Symbol.for('vibejs.call')`, the client calls it with the call.
 
 ## C8 Router and testing ↔ runtime
 - **App API.** `App.onUnmount(cb)` is new. The router also uses `app.runWithContext`, `provide`/`inject`, `createDynamicComponent` (RouterView) and the element ABI (RouterLink).
 - **Routes file.** `routes.ts` is `export const routes = defineRoutes([...])` with a static array literal. Typing is enabled with `declare module '@usevibejs/ui/router' { interface Register { router: typeof router } }`.
 - **`mount`** is `createApp(host)`, where `host.render` calls `createComponent(C, getters over a shallowReactive bag, slots)`. `emitted()` injects `on*` recorders built from `__emits`.
-- **`useAsync`** is `useAsync(fn: (signal) => Promise<T>) → { data, error, loading, refresh }`. When `fn` resolves to an `ApiResult<R>`, `data` holds the response data and `error` the `ApiError<R>`; a failure clears `data`. Other functions put what they resolve to in `data` and what they throw in `error` ([ADR 0023](docs/decisions/0023-use-async-opens-api-results.md)).
+- **`useAsync`** is `useAsync(fn: (signal) => Promise<T>) → { data, error, loading, refresh }`. When `fn` resolves to an `ApiResult<R>`, `data` holds the response data and `error` the `ApiError<R>`; a failure clears `data`. Other functions put what they resolve to in `data` and what they throw in `error` ([ADR 0023](docs/decisions/0023-use-async-opens-api-results.md)). Its `signal` has a function under `Symbol.for('vibejs.call')` that subscribes with `onStale` to each call, so a change runs `fn` again; the ui package knows nothing else about the client ([ADR 0038](docs/decisions/0038-stale-reads.md)).
 
 ## C9 CLI ↔ agents
 ```ts

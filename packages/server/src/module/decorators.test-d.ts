@@ -12,7 +12,12 @@ type User = v.InferOutput<typeof User>;
 
 const users = defineContract('/orgs/:orgId/users', {
   get: get('/:id', { access: 'public', response: User, errors: { USER_NOT_FOUND: 404 } }),
-  create: post('/', { access: 'public', body: v.object({ name: v.string() }), response: User }),
+  create: post('/', {
+    access: 'public',
+    invalidates: [],
+    body: v.object({ name: v.string() }),
+    response: User,
+  }),
   search: get('/search', {
     access: 'public',
     query: v.object({ q: v.string() }),
@@ -97,6 +102,7 @@ expectTypeOf(create.body).toEqualTypeOf<{ name: string }>();
 const uploads = defineContract('/uploads', {
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: files({ maxBytes: 10, maxFiles: 1, types: ['image/png'] }),
   }),
 });

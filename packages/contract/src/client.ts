@@ -65,15 +65,30 @@ export type CallInput<R extends Route> = Flat<
 >;
 
 /** A route's call; `input` is optional when nothing in it is required. */
+// The rules of `vibejs check` find the calls of a client by the name of this type.
 export type CallFn<R extends Route> = (
   ...args: {} extends CallInput<R>
     ? [input?: CallInput<R>, options?: CallOptions]
     : [input: CallInput<R>, options?: CallOptions]
 ) => Promise<ApiResult<R>>;
 
+interface Read {
+  /**
+   * Runs `listener` after each successful call of this client whose route names this one in
+   * `invalidates`, with the `signal` of that call. Returns a function that stops it.
+   */
+  onStale(listener: StaleListener): () => void;
+}
+export type StaleListener = (signal: AbortSignal | undefined) => void;
+
+/** A call of a client, with its route; one of a GET route also tells when its data is stale. */
+export type Call<R extends Route> = CallFn<R> & { readonly route: R } & (R['method'] extends 'GET'
+    ? Read
+    : unknown);
+
 /** One call per route of a contract, a record of contracts or nested records. */
 export type Client<C> = {
-  readonly [K in keyof C]: C[K] extends Route ? CallFn<C[K]> : Client<C[K]>;
+  readonly [K in keyof C]: C[K] extends Route ? Call<C[K]> : Client<C[K]>;
 };
 
 interface Input {
@@ -111,10 +126,40 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 const aborted = (error: unknown) =>
   error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
 
-function callFn(route: Route, options: ClientOptions) {
+// A signal with a function under this key gets each call that the signal is passed to.
+const CALL = Symbol.for('vibejs.call');
+
+type Listeners = Set<{ readonly route: Route; readonly listener: StaleListener }>;
+
+/** The call of `route`; it tells the `listeners` of its client which reads a success makes stale. */
+function callFn(route: Route, options: ClientOptions, listeners: Listeners) {
+  const send = sender(route, options);
+  const call = async (input?: Input, callOptions: CallOptions = {}): Promise<Result> => {
+    const { signal } = callOptions;
+    const hook: unknown = signal && Reflect.get(signal, CALL);
+    if (typeof hook === 'function') hook(call);
+    const result = await send(input, callOptions);
+    // Also when the body of a success is unreadable: the server has made the change.
+    if (result.response?.ok) {
+      const reads = [...listeners].filter((read) =>
+        route.invalidates.some((r) => r === read.route),
+      );
+      for (const { listener } of reads) listener(signal);
+    }
+    return result;
+  };
+  const onStale = (listener: StaleListener) => {
+    const read = { route, listener };
+    listeners.add(read);
+    return () => void listeners.delete(read);
+  };
+  return Object.freeze(Object.assign(call, { route, onStale }));
+}
+
+function sender(route: Route, options: ClientOptions) {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a bound route's def comes from a route builder
   const def = route.def as RouteDef;
-  return async (input: Input = {}, call: CallOptions = {}): Promise<Result> => {
+  return async (input: Input = {}, call: CallOptions): Promise<Result> => {
     const path = route.path.replace(/:(\w+)/g, (_, param: string) => {
       const params = input.params ?? {};
       const value = Object.hasOwn(params, param) ? params[param] : undefined;
@@ -178,10 +223,12 @@ function callFn(route: Route, options: ClientOptions) {
   };
 }
 
-function build(node: object, options: ClientOptions): object {
+function build(node: object, options: ClientOptions, listeners: Listeners): object {
   const entries = Object.entries(node).flatMap(([key, value]: [string, unknown]) => {
-    if (isRoute(value)) return [[key, callFn(value, options)]];
-    return typeof value === 'object' && value !== null ? [[key, build(value, options)]] : [];
+    if (isRoute(value)) return [[key, callFn(value, options, listeners)]];
+    return typeof value === 'object' && value !== null
+      ? [[key, build(value, options, listeners)]]
+      : [];
   });
   return Object.freeze(Object.fromEntries(entries));
 }
@@ -195,5 +242,5 @@ export function createClient<const C extends object>(
   options: ClientOptions,
 ): Client<C> {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- build() mirrors Client<C> key by key
-  return build(contracts, options) as Client<C>;
+  return build(contracts, options, new Set()) as Client<C>;
 }

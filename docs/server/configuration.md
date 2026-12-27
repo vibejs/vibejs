@@ -84,8 +84,8 @@ export const appOptions: AppOptions = {
 import { defineContract, post } from '@usevibejs/contract';
 import { Controller, Handle, type Ctx } from '@usevibejs/server';
 const session = defineContract('/session', {
-  start: post('/', { access: 'public' }),
-  end: post('/end', { access: 'public' }),
+  start: post('/', { access: 'public', invalidates: [] }),
+  end: post('/end', { access: 'public', invalidates: [] }),
 });
 // ---cut---
 @Controller(session)

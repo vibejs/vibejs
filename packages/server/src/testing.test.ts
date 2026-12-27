@@ -274,7 +274,12 @@ describe('lifecycle', () => {
 
 describe('compiled app', () => {
   const echo = defineContract('/echo', {
-    send: post('/', { access: 'public', body: v.object({ n: v.number() }), response: v.number() }),
+    send: post('/', {
+      access: 'public',
+      invalidates: [],
+      body: v.object({ n: v.number() }),
+      response: v.number(),
+    }),
   });
   class Deny implements CanActivate {
     readonly name = inject(Name);
@@ -335,6 +340,7 @@ describe('example', () => {
     findOne: get('/:id', { access: 'public', response: User, errors: { USER_NOT_FOUND: 404 } }),
     create: post('/', {
       access: 'public',
+      invalidates: [],
       body: v.object({ email: v.pipe(v.string(), v.email()) }),
       response: User,
       status: 201,

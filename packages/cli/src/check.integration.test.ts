@@ -98,7 +98,7 @@ it('applies the rules inside a .vibe file, with an exception', { timeout: 60_000
     `<script setup lang="ts">
 import { createClient, defineContract, post } from '@usevibejs/contract';
 
-const api = createClient(defineContract('/drafts', { save: post('/', { access: 'public' }) }), { baseUrl: '/api' });
+const api = createClient(defineContract('/drafts', { save: post('/', { access: 'public', invalidates: [] }) }), { baseUrl: '/api' });
 </script>
 
 <template>

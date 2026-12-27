@@ -1,5 +1,6 @@
 import { isVibeError } from '@usevibejs/errors';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { warnedCodes } from '../../test/codes.ts';
 import { effectScope } from '../reactivity/effectScope.ts';
 import { ref } from '../reactivity/ref.ts';
 import { flushPromises, mountComposable } from '../testing/mount.ts';
@@ -246,5 +247,155 @@ describe('useAsync', () => {
       error = thrown;
     }
     expect(isVibeError(error, 'VIBE7301')).toBe(true);
+  });
+});
+
+describe('useAsync and stale API calls', () => {
+  type OnStale = (signal: AbortSignal | undefined) => void;
+
+  /** A read of the typed client, with its interface to `useAsync()`: see `callFn` in the contract package. */
+  function apiRead() {
+    const listeners = new Set<OnStale>();
+    let calls = 0;
+    const read = Object.assign(
+      (signal?: AbortSignal) => {
+        const hook: unknown = signal && Reflect.get(signal, Symbol.for('vibejs.call'));
+        if (typeof hook === 'function') hook(read);
+        return Promise.resolve({ ok: true as const, data: ++calls, response: undefined });
+      },
+      {
+        onStale(listener: OnStale) {
+          listeners.add(listener);
+          return () => void listeners.delete(listener);
+        },
+      },
+    );
+    return {
+      read,
+      listeners,
+      calls: () => calls,
+      /** What a successful change sent with `signal` does. */
+      change: (signal?: AbortSignal) => [...listeners].forEach((listener) => listener(signal)),
+    };
+  }
+
+  it('runs again once after several changes, and again after the next one', async () => {
+    const { read, calls, change, listeners } = apiRead();
+    const { result } = mountComposable(() => useAsync((signal) => read(signal)));
+    await flushPromises();
+    expect(result.data.value).toBe(1);
+    change();
+    change();
+    await flushPromises();
+    expect(result.data.value).toBe(2);
+    change();
+    await flushPromises();
+    expect(result.data.value).toBe(3);
+    expect(calls()).toBe(3);
+    expect(listeners.size).toBe(1);
+  });
+
+  it('aborts and repeats a run in flight that a change makes stale', async () => {
+    const { read, change } = apiRead();
+    const signals: AbortSignal[] = [];
+    const { runs, fn } = deferredRuns<string>();
+    const { result } = mountComposable(() =>
+      useAsync((signal) => {
+        void read(signal);
+        signals.push(signal);
+        return fn(signal);
+      }),
+    );
+    change();
+    await flushPromises();
+    expect(runs).toHaveLength(2);
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+    runs[0].resolve('old');
+    runs[1].resolve('new');
+    await flushPromises();
+    expect(result.data.value).toBe('new');
+  });
+
+  it.each([
+    ['before the run starts', 0, 'fast'],
+    ['while it is in progress', 3, 'slow'],
+    ['when it is over', 20, 'fast'],
+  ])('loads once when a refresh() follows the change %s', async (_, ticks, speed) => {
+    const { read, calls, change } = apiRead();
+    const { result } = mountComposable(() =>
+      useAsync(async (signal) => {
+        const value = await read(signal);
+        if (speed === 'slow') await flushPromises();
+        return value;
+      }),
+    );
+    await flushPromises();
+    await flushPromises();
+    change();
+    for (let i = 0; i < ticks; i++) await Promise.resolve();
+    await result.refresh();
+    expect(result.data.value).toBe(2);
+    await flushPromises();
+    expect(calls()).toBe(2);
+    // Later it is a request of its own again.
+    await result.refresh();
+    expect(calls()).toBe(3);
+  });
+
+  it('waits for the run of the last change when refresh() follows two of them', async () => {
+    const { read, calls, change } = apiRead();
+    const { result } = mountComposable(() => useAsync((signal) => read(signal)));
+    await flushPromises();
+    change();
+    await nextTick();
+    change();
+    await result.refresh();
+    expect(result.data.value).toBe(3);
+    expect(calls()).toBe(3);
+  });
+
+  it('does not run again after the owner stops, also with a change just before', async () => {
+    const { read, calls, change, listeners } = apiRead();
+    const mounted = mountComposable(() =>
+      useAsync(async (signal) => {
+        await read(signal);
+        await flushPromises();
+        return read(signal);
+      }),
+    );
+    change();
+    mounted.unmount();
+    expect(listeners.size).toBe(0);
+    await flushPromises();
+    await flushPromises();
+    // Only the first run made calls. The aborted run made its second call, which must not listen.
+    expect(calls()).toBe(2);
+    expect(listeners.size).toBe(0);
+  });
+
+  it('does not run again for a change that the run itself makes', async () => {
+    const { read, calls, change } = apiRead();
+    mountComposable(() =>
+      useAsync(async (signal) => {
+        const result = await read(signal);
+        change(signal);
+        return result;
+      }),
+    );
+    await flushPromises();
+    await flushPromises();
+    expect(calls()).toBe(1);
+  });
+
+  it('warns with VIBE7302 when the API call did not get the signal, in dev builds', async () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { read } = apiRead();
+    const { result } = mountComposable(() => useAsync(() => read()));
+    await flushPromises();
+    expect(result.data.value).toBe(1);
+    expect(warnedCodes(spy)).toEqual(['VIBE7302']);
+    vi.stubGlobal('__DEV__', false);
+    await result.refresh();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

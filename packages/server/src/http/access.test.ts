@@ -1,5 +1,5 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
-import { defineContract, get, post, type RouteDef } from '@usevibejs/contract';
+import { defineContract, get, type RouteDef } from '@usevibejs/contract';
 import { describe, expect, it } from 'vitest';
 import { Controller, Handle, Module, UseGuards } from '../module/decorators.ts';
 import { inspect, VibeFactory } from './app.ts';
@@ -85,7 +85,7 @@ describe('the access of a route', () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as plain JavaScript could pass
     const defs = [{}, { access: '' }, { access: true }] as unknown as RouteDef[];
     for (const def of defs) {
-      const loose = defineContract('/loose', { list: post('/', def) });
+      const loose = defineContract('/loose', { list: get('/', def as { access: string }) });
       @Controller(loose)
       class LooseController {
         @Handle(loose.list)
@@ -96,7 +96,7 @@ describe('the access of a route', () => {
       expect(() => inspect(AppModule)).toThrow(
         expect.objectContaining({
           code: 'VIBE9308',
-          args: { controller: 'LooseController', method: 'list', route: 'POST /loose' },
+          args: { controller: 'LooseController', method: 'list', route: 'GET /loose' },
         }),
       );
     }

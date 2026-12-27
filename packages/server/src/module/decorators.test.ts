@@ -16,7 +16,7 @@ import { scan, type RouteBinding } from './graph.ts';
 
 const users = defineContract('/users', {
   one: get('/:id', { access: 'public' }),
-  create: post('/', { access: 'public' }),
+  create: post('/', { access: 'public', invalidates: [] }),
 });
 const orgs = defineContract('/orgs', { one: get('/:id', { access: 'public' }) });
 const Roles = createMetadata<string[]>('roles');

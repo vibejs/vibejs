@@ -129,6 +129,52 @@ A composable is a function that setup calls to reuse stateful logic: it may read
 
 A page then calls `useFlag('removeDone')` in its setup and uses the ref in its template.
 
+### Query libraries
+
+A library that keeps the results of API calls learns from the client when a result is stale. The call of a GET route has `onStale(listener)`. It runs the listener after each successful call of the same client whose route names this one in [`invalidates`](../server/contracts.md#stale-reads), before that call resolves, and returns a function that stops it. Every call has its route in `route`, which works as a cache key.
+
+```ts
+import type { Route } from '@usevibejs/contract';
+// ---cut---
+/** The part of a client call that the cache needs. */
+interface Read {
+  readonly route: Route;
+  onStale(listener: () => void): () => void;
+}
+
+const cache = new Map<string, unknown>();
+
+/** Removes every cached result of `read` after a change; returns the function that stops it. */
+export function dropWhenStale(read: Read): () => void {
+  return read.onStale(() => {
+    for (const key of cache.keys()) {
+      if (key.startsWith(`${read.route.path}?`)) cache.delete(key);
+    }
+  });
+}
+```
+
+`dropWhenStale(api.todos.list)` is type-checked: the call of a route that changes data has no `onStale`.
+
+- Collect the calls of one listener and load once, for example in a microtask. Several changes can finish together.
+- The listener gets the `signal` of the change. A function that reads and then makes a change with its own signal must not start itself again, so ignore a change with that signal.
+- Subscribe in the browser, or for one request. A client at module scope on the server is shared by all visitors.
+
+A library that runs a function of the app, like `useAsync(fn)`, does not see which calls the function makes. It gives the function an `AbortSignal` and puts a function on it under the key `Symbol.for('vibejs.call')`. The client passes each call that gets this signal to that function, before it sends the request:
+
+```ts
+interface Call {
+  onStale(listener: (signal: AbortSignal | undefined) => void): () => void;
+}
+declare function reload(): void;
+// ---cut---
+const controller = new AbortController();
+const stops: (() => void)[] = [];
+Object.assign(controller.signal, {
+  [Symbol.for('vibejs.call')]: (call: Call) => stops.push(call.onStale(() => reload())),
+});
+```
+
 ### Limits
 
 - There are no global components, custom directives, mixins or global properties: `app.component()`, `app.directive()` and `app.mixin()` throw [VIBE5301](/errors/VIBE5301). Export components for import, element behavior as composables that take a template ref, and shared values through `app.provide()`.

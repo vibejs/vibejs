@@ -1,5 +1,5 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
-import { defineContract, get } from '@usevibejs/contract';
+import { defineContract, get, post } from '@usevibejs/contract';
 import { describe, expect, it, vi } from 'vitest';
 import { caught } from '../../test/log.ts';
 import { inject, token, type Provider, type Token } from '../index.ts';
@@ -9,7 +9,10 @@ import type { ModuleImport } from '../module/graph.ts';
 import { inspect, VibeFactory } from './app.ts';
 import type { CanActivate } from './context.ts';
 
-const contract = defineContract('/things', { list: get('/', { access: 'public' }) });
+const contract = defineContract('/things', {
+  list: get('/', { access: 'public' }),
+  add: post('/', { access: 'public', invalidates: ['list'] }),
+});
 
 describe('inspect', () => {
   it('constructs no provider, controller, enhancer or lifecycle hook', () => {
@@ -44,6 +47,8 @@ describe('inspect', () => {
       }
       @Handle(contract.list)
       list(): void {}
+      @Handle(contract.add)
+      add(): void {}
     }
     @Module({
       providers: [Service, { provide: Factory, useFactory: () => fail('Factory') }],
@@ -55,13 +60,24 @@ describe('inspect', () => {
       }
     }
 
-    expect(inspect(Root, { guards: [Deny] })).toEqual({
+    expect(inspect(Root, { basePath: '/api', guards: [Deny] })).toEqual({
       routes: [
         {
           method: 'GET',
-          path: '/things',
+          path: '/api/things',
           handler: 'ThingsController.list',
           access: 'public',
+          invalidates: [],
+          guards: ['Deny', 'Deny'],
+          interceptors: [],
+          filters: [],
+        },
+        {
+          method: 'POST',
+          path: '/api/things',
+          handler: 'ThingsController.add',
+          access: 'public',
+          invalidates: ['GET /api/things'],
           guards: ['Deny', 'Deny'],
           interceptors: [],
           filters: [],
@@ -107,6 +123,8 @@ describe('inspect', () => {
     class A {
       @Handle(contract.list)
       list(): void {}
+      @Handle(contract.add)
+      add(): void {}
     }
     @Controller(twin)
     class B {

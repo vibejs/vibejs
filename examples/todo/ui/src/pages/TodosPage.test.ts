@@ -2,7 +2,7 @@ import type { Plugin } from '@usevibejs/ui';
 import { createMemoryHistory, createRouter } from '@usevibejs/ui/router';
 import { flushPromises, mount } from '@usevibejs/ui/testing';
 import { flagsPlugin } from 'todo-flags/ui';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { API, createApi } from '../api.ts';
 import { routes } from '../routes.ts';
 import TodosPage from './TodosPage.vibe';
@@ -29,6 +29,21 @@ it('lists the todos with a link to each and no Remove done button without the fl
   expect(wrapper.get('li a').attributes('href')).toBe('/todos/a');
   expect(wrapper.get<HTMLInputElement>('li input').element.checked).toBe(true);
   expect(wrapper.find('.remove-done').exists()).toBe(false);
+});
+
+it('loads the list again after a create, because the contract says that it is stale', async () => {
+  const todos: { id: string; title: string; done: boolean }[] = [];
+  const methods: string[] = [];
+  const wrapper = await render((method) => {
+    methods.push(method);
+    if (method === 'GET') return Response.json(todos);
+    todos.push({ id: 'a', title: 'Write', done: false });
+    return Response.json(todos[0]);
+  });
+  await wrapper.get('input').setValue('Write');
+  await wrapper.get('form').trigger('submit');
+  await vi.waitFor(() => expect(wrapper.get('li a').text()).toBe('Write'));
+  expect(methods).toEqual(['GET', 'POST', 'GET']);
 });
 
 it('shows the error code of a failed create and keeps the title', async () => {

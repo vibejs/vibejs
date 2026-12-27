@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const imports = "import { defineContract, get, post as create } from '@usevibejs/contract';\n";
+const list = 'invalidates: [/* TODO: name the GET routes that this change makes stale */]';
 const argv = process.argv;
 let dir: string;
 let out: string[];
@@ -31,18 +32,23 @@ async function run(code: string): Promise<string> {
 
 it.each([
   ["get('/')", "get('/', { access: 'user' })"],
-  ["create('/', {})", "create('/', { access: 'user' })"],
+  ["create('/')", `create('/', { access: 'user', ${list} })`],
+  ["create('/', {})", `create('/', { access: 'user', ${list} })`],
+  ["create('/', { body })", `create('/', { access: 'user', ${list}, body })`],
+  ["create('/', { access: 'x', body })", `create('/', { access: 'x', ${list}, body })`],
+  ["create('/', { invalidates: [] })", "create('/', { access: 'user', invalidates: [] })"],
   ["get('/:id', { summary: 'x' })", "get('/:id', { access: 'user', summary: 'x' })"],
   ["get('/', {\n  summary: 'x',\n})", "get('/', {\n  access: 'user',\n  summary: 'x',\n})"],
   ["get('/', {summary})", "get('/', { access: 'user',summary})"],
   ["get('/', { ...shared })", "get('/', { access: 'user', ...shared })"],
-])('adds access to %s', async (before, after) => {
+])('adds the missing fields to %s', async (before, after) => {
   expect(await run(imports + before)).toBe(imports + after);
   expect(out).toEqual([expect.stringMatching(/a\.contract\.ts: 1 routes$/)]);
 });
 
 it.each([
   [`${imports}get('/', { access: 'public' })`],
+  [`${imports}create('/', { access: 'public', invalidates: ['list'] })`],
   [`${imports}get('/', shared)`],
   [`${imports}get()`],
   [`${imports}post('/')`],

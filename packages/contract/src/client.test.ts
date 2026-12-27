@@ -24,11 +24,17 @@ const users = defineContract('/orgs/:orgId/users', {
   }),
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: schema<{ name: string }>(),
     headers: schema<{ b: string; c: string }>(),
   }),
   file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
-  remove: del('/:id', { access: 'public' }),
+  remove: del('/:id', { access: 'public', invalidates: [] }),
+});
+const teams = defineContract('/teams', {
+  list: get('/', { access: 'public' }),
+  rename: post('/', { access: 'public', invalidates: ['list', users.one] }),
+  ping: post('/ping', { access: 'public', invalidates: [] }),
 });
 const health = defineContract('/health', { ping: get('/', { access: 'public' }) });
 
@@ -338,6 +344,7 @@ describe('createClient: files', () => {
   const uploads = defineContract('/uploads', {
     create: post('/', {
       access: 'public',
+      invalidates: [],
       body: files({ maxBytes: 1000, maxFiles: 2, types: ['image/png'] }),
     }),
   });
@@ -380,5 +387,78 @@ describe('createClient: files', () => {
       ok: false,
       error: { code: 'VIBE9506', status: 413 },
     });
+  });
+});
+
+/** A client with a listener on two of its reads. */
+function staleReads(response?: () => Response | Promise<Response>) {
+  const { fetch } = stub(response);
+  const api = createClient({ users, teams, again: { teams } }, { baseUrl: '/api', fetch });
+  const list = vi.fn<(signal: AbortSignal | undefined) => void>();
+  const one = vi.fn<(signal: AbortSignal | undefined) => void>();
+  const stop = api.teams.list.onStale(list);
+  api.users.one.onStale(one);
+  return { api, list, one, stop };
+}
+
+describe('createClient: stale reads', () => {
+  it('gives each call its route', () => {
+    const { api } = staleReads();
+    expect(api.teams.rename.route).toBe(teams.rename);
+    expect(Object.isFrozen(api.teams.rename)).toBe(true);
+  });
+
+  it('tells the reads that a successful call makes stale, before the call resolves', async () => {
+    const { api, list, one, stop } = staleReads();
+    const { signal } = new AbortController();
+    await api.teams.rename(undefined, { signal }).then(() => {
+      expect(list.mock.calls).toEqual([[signal]]);
+      expect(one).toHaveBeenCalledTimes(1);
+    });
+    stop();
+    await api.again.teams.rename();
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(one.mock.calls).toEqual([[signal], [undefined]]);
+  });
+
+  it('tells nothing after a read, a failure or a call that names no read', async () => {
+    const { api, list, one } = staleReads();
+    await api.teams.list();
+    await api.teams.ping();
+    const failing = staleReads(() => problem({ code: 'CONFLICT' }, 409));
+    await failing.api.teams.rename();
+    const offline = staleReads(() => Promise.reject(new TypeError('offline')));
+    await offline.api.teams.rename();
+    for (const listener of [list, one, failing.list, offline.list]) {
+      expect(listener).not.toHaveBeenCalled();
+    }
+  });
+
+  it('tells the reads when only the body of the answer is unreadable', async () => {
+    const notes = defineContract('/notes', {
+      list: get('/', { access: 'public' }),
+      add: post('/', { access: 'public', invalidates: ['list'], response: schema<unknown>() }),
+    });
+    const api = createClient(notes, { baseUrl: '/api', ...stub(() => new Response('{')) });
+    const listener = vi.fn<() => void>();
+    api.list.onStale(listener);
+    expect((await api.add()).ok).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not tell another client', async () => {
+    const { list } = staleReads();
+    await staleReads().api.teams.rename();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('hands each call to the function that its signal carries', async () => {
+    const { api } = staleReads();
+    const { signal } = new AbortController();
+    const calls: unknown[] = [];
+    Object.assign(signal, { [Symbol.for('vibejs.call')]: (call: unknown) => calls.push(call) });
+    await api.teams.list(undefined, { signal });
+    await api.teams.rename(undefined, { signal });
+    expect(calls).toEqual([api.teams.list, api.teams.rename]);
   });
 });

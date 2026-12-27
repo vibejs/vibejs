@@ -195,6 +195,7 @@ VIBE7206 ui
 VIBE7207 ui
 VIBE7208 ui
 VIBE7301 ui
+VIBE7302 ui
 VIBE8001 cli
 VIBE8003 cli
 VIBE8004 cli
@@ -239,6 +240,8 @@ VIBE9002 contract
 VIBE9003 contract
 VIBE9004 contract
 VIBE9005 contract
+VIBE9006 contract
+VIBE9007 contract
 VIBE9091 contract
 VIBE9092 contract
 VIBE9101 server

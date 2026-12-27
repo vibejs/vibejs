@@ -7,7 +7,7 @@ import { ref, useAsync } from '@usevibejs/ui';
 import * as z from 'zod';
 const todos = defineContract('/todos', {
   list: get('/', { response: z.array(z.string()) }),
-  create: post('/', { body: z.object({ title: z.string() }) }),
+  create: post('/', { invalidates: [], body: z.object({ title: z.string() }) }),
 });
 export const api = createClient({ todos }, { baseUrl: '/api' });
 export const list = (signal?: AbortSignal) => api.todos.list(undefined, { signal });

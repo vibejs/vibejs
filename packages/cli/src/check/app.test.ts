@@ -32,7 +32,7 @@ async function findings(files: Record<string, string>): Promise<string[]> {
 
 const SERVER = `import * as v from '@usevibejs/contract';
 import { Controller, Handle, inject, Logger, Module, token, type AppOptions } from '@usevibejs/server';
-export const users = v.defineContract('/users', { list: v.get('/', { access: 'public' }), create: v.post('/', { access: 'public' }) });
+export const users = v.defineContract('/users', { list: v.get('/', { access: 'public' }), create: v.post('/', { access: 'public', invalidates: [] }) });
 export const appOptions: AppOptions = { basePath: '/api' };
 `;
 

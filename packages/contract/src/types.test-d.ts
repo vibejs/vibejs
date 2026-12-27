@@ -30,10 +30,11 @@ const users = defineContract('/orgs/:orgId/users', {
   }),
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: schema<{ name: string }, { name: string; id: number }>(),
   }),
   file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
-  remove: del('/:id', { access: 'public' }),
+  remove: del('/:id', { access: 'public', invalidates: [] }),
 });
 type Users = typeof users;
 
@@ -64,7 +65,11 @@ expectTypeOf<RouteData<Users['file']>>().toEqualTypeOf<Response>();
 expectTypeOf<RouteData<Users['remove']>>().toEqualTypeOf<undefined>();
 
 // An undefined response is no response; an annotated RouteDef keeps its schemas.
-const def: RouteDef<'/:id'> = { access: 'user', body: schema<{ name: string }>() };
+const def: RouteDef<'/:id'> & { invalidates: string[] } = {
+  access: 'user',
+  invalidates: [],
+  body: schema<{ name: string }>(),
+};
 const loose = defineContract('/a', {
   none: get('/', { access: 'public', response: undefined }),
   typed: post('/:id', def),
