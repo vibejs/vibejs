@@ -93,6 +93,43 @@ defineProps<{ id: string }>();
 </template>
 ```
 
+## VIBE8704: Value read once in setup
+
+> `{read}` is read once, when the component is set up, so this value does not follow later changes.
+
+`<script setup>` and the body of a composable run once per component. A ref, a prop or the route that they read gives its value at that moment. When the value goes into the template or into a function that runs later, the page keeps the first value: `const id = route.params.id` still has the old id after a navigation from `/todos/1` to `/todos/2`.
+
+`vibejs check` reports the read when the value, or a value made from it,
+
+- is shown in the template,
+- is used in a function that runs later: an event handler, `computed()`, `watch()`, the function of `useAsync()` or of another composable,
+- is returned by a composable or given to `provide()`,
+- is an option of a composable that takes a ref or a getter, such as the key of a query.
+
+It does not report a value that is meant to be the first one: the argument of `ref()`, `reactive()` or a composable that takes a plain value, an option or a constant whose name starts with `initial`, `default`, `original`, `previous` or `old`, and a value that a function compares with the current one. A function given to `onMounted()` or `onUnmounted()` is not reported either.
+
+### Fix
+
+- Wrap it in `computed()`, and read it with `.value` in the script.
+- Read the source where the value is needed, in the function or in the template.
+- Give a composable the ref itself or a getter.
+- To keep the first value on purpose, say so in the name, such as `initialName`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { computed } from '@usevibejs/ui';
+
+const props = defineProps<{ user: { name: string } }>();
+const name = computed(() => props.user.name.trim());
+</script>
+
+<template>
+  <p>{{ name }}</p>
+</template>
+```
+
 ## VIBE8707: Form that reloads the page
 
 > Nothing prevents the submit after `@{event}`, so the browser loads the page again and the input is lost.

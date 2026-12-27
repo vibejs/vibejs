@@ -44,13 +44,14 @@ The calls of the client itself are the same: `await api.todos.create(…)` still
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:
 
-| Code                         | Reports                                           |
-| ---------------------------- | ------------------------------------------------- |
-| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.     |
-| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.       |
-| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.      |
-| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.          |
-| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value. |
-| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.          |
+| Code                         | Reports                                            |
+| ---------------------------- | -------------------------------------------------- |
+| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.      |
+| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.        |
+| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.       |
+| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once. |
+| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.           |
+| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.  |
+| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.           |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.
