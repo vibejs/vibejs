@@ -6,9 +6,9 @@ import * as testing from '../testing.ts';
 import { appendRenderedHtml, flushPromises, mount, mountComposable } from './mount.ts';
 
 describe('@usevibejs/ui/testing', () => {
-  it('exports exactly mount, mountComposable and flushPromises', () => {
+  it('exports exactly mount, mountComposable, flushPromises and expectWarning', () => {
     expect(new Set(Object.keys(testing))).toEqual(
-      new Set(['flushPromises', 'mount', 'mountComposable']),
+      new Set(['expectWarning', 'flushPromises', 'mount', 'mountComposable']),
     );
   });
 });

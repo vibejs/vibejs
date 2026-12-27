@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The class and the listener that a parent puts on a component, on output of the built vibe().
-import { mount } from '@usevibejs/ui/testing';
-import { expect, it, test, vi } from 'vitest';
+import { expectWarning, mount } from '@usevibejs/ui/testing';
+import { expect, it, test } from 'vitest';
 import Roots from '../test/behavior/Roots.vibe';
 
 /** Mounts Roots for each kind in turn; `click` returns how often the listeners of the parent ran. */
@@ -40,7 +40,7 @@ test.each([
 });
 
 it('warns when the branch has more than one root', () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  setup('many');
-  expect(warn.mock.calls.join('\n')).toContain('VIBE5201');
+  expectWarning('VIBE5201');
+  const { roots } = setup('many');
+  expect(roots()[0].className).toBe('');
 });

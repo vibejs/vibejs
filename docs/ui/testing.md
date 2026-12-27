@@ -20,11 +20,12 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['ui/src/**/*.test.ts'],
+    setupFiles: ['ui/test-setup.ts'],
   },
 });
 ```
 
-The app template already has this config. Tests sit next to the component: `Counter.test.ts` next to `Counter.vibe`.
+The setup file has one line, `import '@usevibejs/ui/testing';`. It makes [warnings fail](#warnings) in every test file, also in one that does not import `@usevibejs/ui/testing` itself. The app template already has both files. Tests sit next to the component: `Counter.test.ts` next to `Counter.vibe`.
 
 ## Mounting
 
@@ -121,6 +122,25 @@ const wrapper = mount(UserCard, { props: { id: 1 } });
 await flushPromises();
 expect(wrapper.get('h2').text()).toBe('Ada');
 ```
+
+## Warnings
+
+A warning of the runtime, such as [VIBE5206](/errors/VIBE5206) for a missing `provide`, fails the test in which it appears. So does [VIBE5102](/errors/VIBE5102), an error in a component that nothing handles. When a test causes a warning on purpose, name its code:
+
+```ts
+import { expectWarning, mount } from '@usevibejs/ui/testing';
+import { expect, it } from 'vitest';
+import UserCard from './UserCard.vibe';
+
+it('shows a placeholder without a user service', () => {
+  expectWarning('VIBE5206');
+  expect(mount(UserCard, { props: { id: 1 } }).text()).toBe('No user');
+});
+```
+
+- `expectWarning(code)` can be anywhere in the test or in `beforeEach()`, and covers each warning with this code in the test. The test fails with [VIBE7209](/errors/VIBE7209) when the warning does not appear.
+- The check runs when the test finishes, after the components unmounted. A `warnHandler` of the app is called, but does not hide the warning. Nothing is printed to the console.
+- A warning outside of a test, for example in `beforeAll()` or after the last test, is an unhandled error: every test can pass, but the run fails. A warning of a test that already finished counts for the test that runs at that moment, so unmount what a test mounts, and await what it starts.
 
 ## Composables
 

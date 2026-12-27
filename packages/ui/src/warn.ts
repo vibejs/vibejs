@@ -1,6 +1,15 @@
-import type { VibeError } from '@usevibejs/errors';
+import { isVibeError, type VibeError } from '@usevibejs/errors';
 import type { AppConfig } from './runtime/app.ts';
 import type { ComponentInstance } from './runtime/instance.ts';
+
+type Reporter = (error: VibeError, trace: string) => void;
+
+let report: Reporter | undefined;
+
+/** `ui/testing` takes the warnings instead of the console, so that they fail the test. */
+export function setReporter(reporter: Reporter | undefined): void {
+  report = reporter;
+}
 
 /**
  * The ui console chokepoint: reports a warning in dev builds only. It goes to the app's
@@ -16,7 +25,9 @@ export function warn(
   const trace = formatTrace(instance);
   const handler = config?.warnHandler;
   if (handler) handler(error.message, instance, trace);
-  else console.warn(trace ? `${error.message}\n${trace}` : error.message);
+  // A handler does not hide a warning from the test.
+  if (report) report(error, trace);
+  else if (!handler) console.warn(trace ? `${error.message}\n${trace}` : error.message);
 }
 
 /**
@@ -37,6 +48,7 @@ export function formatTrace(instance: ComponentInstance | null): string {
  * by the dev-only `details` when there are any.
  */
 export function logError(error: unknown, details = ''): void {
-  if (details) console.error(error, details);
+  if (__DEV__ && report && isVibeError(error, 'VIBE5102')) report(error, details);
+  else if (details) console.error(error, details);
   else console.error(error);
 }

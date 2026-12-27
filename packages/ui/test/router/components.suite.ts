@@ -9,7 +9,7 @@ import {
   RouterView,
   type RouteRecordRaw,
 } from '@usevibejs/ui/router';
-import { flushPromises, mount } from '@usevibejs/ui/testing';
+import { expectWarning, flushPromises, mount } from '@usevibejs/ui/testing';
 import { afterEach, expect, test, vi } from 'vitest';
 import { defineAbiSuite, type AbiSuite } from '../abi/suite.ts';
 import { handlers, links, page } from './components.ts';
@@ -77,6 +77,7 @@ export const RouterViewSuite: AbiSuite = defineAbiSuite('RouterView', (load) => 
   });
 
   test('renders nothing when no route matches', async () => {
+    expectWarning('VIBE7106');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { go, wrapper } = await setup(asComponent(await load()), [
       { path: '/', component: page('home') },
@@ -213,6 +214,7 @@ export const RouterLinkSuite: AbiSuite = defineAbiSuite('RouterLink', (load) => 
   });
 
   test('is never active for a target that matches no route', async () => {
+    expectWarning('VIBE7106');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { a } = await mountLinks([{ to: '/missing' }]);
     expect(a(0).attributes('href')).toBe('/missing');

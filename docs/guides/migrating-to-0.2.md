@@ -97,6 +97,15 @@ The calls of the client have two new properties, `route` and `onStale`, so an ob
 
 See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 
+## Warnings fail tests
+
+A warning of the runtime used to be printed while the test passed. Now it fails the test, and so does an error in a component that nothing handles ([Warnings](../ui/testing.md#warnings)).
+
+- Fix the cause: provide the key, declare the event, or handle the error.
+- When the test gives `useAsync()` a fake API client ([VIBE7302](/errors/VIBE7302)), create the real client with a fake `fetch`.
+- When the test causes the warning on purpose, call `expectWarning('VIBE5206')` in it. This replaces a spy on `console.warn`, which no longer sees the warnings.
+- Add a file `ui/test-setup.ts` with `import '@usevibejs/ui/testing';`, and `setupFiles: ['ui/test-setup.ts']` to the `ui` project in `vitest.config.ts`. Without it, only the test files that import `@usevibejs/ui/testing` are covered.
+
 ## The contract has a lock file
 
 `vibejs check` compares the API contract with `contracts.lock.json` and fails when they differ ([Contract changes](./ai-agents.md#contract-changes)). An app from 0.1 has no such file, so the check fails with [VIBE8507](/errors/VIBE8507) until you write it.
