@@ -15,7 +15,7 @@ export const KINDS: readonly GeneratorKind[] = ['resource', 'component', 'page',
 export type FileOp =
   | { op: 'create'; path: string; content?: string }
   | { op: 'update'; path: string; reason: string; content?: string }
-  | { op: 'skip'; path: string; reason: 'identical' | 'registered' }
+  | { op: 'skip'; path: string; reason: 'identical' | 'registered' | 'exists' }
   | { op: 'conflict'; path: string }
   | { op: 'manual'; path: string; code: 'VIBE8402'; instruction: string };
 
@@ -104,15 +104,17 @@ export function names(kind: Exclude<GeneratorKind, 'ssr'>, name: string, singula
 /** Where each kind registers its code, and what it adds. */
 function targets(kind: GeneratorKind, { name }: Names): [path: string, Target][] {
   if (kind === 'component' || kind === 'ssr') return [];
-  if (kind === 'page') {
-    const { path } = pageRoute(name);
-    const element = `{ path: '${path}', component: () => import('./pages/${name}.vibe') }`;
-    const instruction = `add \`${element}\` to the \`defineRoutes([...])\` array`;
-    return [
-      ['ui/src/routes.ts', { element, key: path, find: routesArray, multiline: true, instruction }],
-    ];
-  }
-  const module = `${name.charAt(0).toUpperCase()}${name.slice(1)}Module`;
+  const Name = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  const page = kind === 'page' ? name : `${Name}Page`;
+  const { path } = pageRoute(page);
+  const element = `{ path: '${path}', component: () => import('./pages/${page}.vibe') }`;
+  const instruction = `add \`${element}\` to the \`defineRoutes([...])\` array`;
+  const route: [string, Target] = [
+    'ui/src/routes.ts',
+    { element, key: path, find: routesArray, multiline: true, instruction },
+  ];
+  if (kind === 'page') return [route];
+  const module = `${Name}Module`;
   const moduleImport = `import { ${module} } from './${name}/${name}.module.ts';`;
   const contractImport = `import { ${name} } from '../../contracts/src/${name}.contract.ts';`;
   return [
@@ -136,6 +138,7 @@ function targets(kind: GeneratorKind, { name }: Names): [path: string, Target][]
         instruction: `add \`${contractImport}\` and \`${name}\` to the \`const contracts = {...}\` object`,
       },
     ],
+    route,
   ];
 }
 
@@ -145,12 +148,19 @@ export function plan(
   n: Names,
   read: (path: string) => string | undefined,
 ): FileOp[] {
-  const ops: FileOp[] = Object.entries(files(kind, n)).map(([path, content]) => {
+  const planned = Object.entries(files(kind, n));
+  // The app's own page for a resource stays, also with --force, and gets no generated test.
+  const inPages = (path: string) => kind === 'resource' && path.startsWith('ui/src/pages/');
+  const ownPage = planned.some(
+    ([path, content]) =>
+      inPages(path) && path.endsWith('.vibe') && ![undefined, content].includes(read(path)),
+  );
+  const ops = planned.flatMap(([path, content]): FileOp[] => {
     const current = read(path);
-    if (current === undefined) return { op: 'create', path, content };
-    return current === content
-      ? { op: 'skip', path, reason: 'identical' }
-      : { op: 'conflict', path };
+    if (current === content) return [{ op: 'skip', path, reason: 'identical' }];
+    if (current === undefined)
+      return ownPage && inPages(path) ? [] : [{ op: 'create', path, content }];
+    return [inPages(path) ? { op: 'skip', path, reason: 'exists' } : { op: 'conflict', path }];
   });
   if (kind === 'ssr') ops.push(hydrateMain(read(MAIN)));
   for (const [path, target] of targets(kind, n)) {

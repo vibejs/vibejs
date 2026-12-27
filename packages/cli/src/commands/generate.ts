@@ -29,14 +29,14 @@ export const generate: CommandDef<GenerateResult> = {
   name: 'generate',
   aliases: ['g'],
   summary:
-    'Add a resource, a component or a page with its tests and register it, or render the UI on the server (ssr).',
+    'Add a resource with a page that lists it, a component or a page, with tests, and register it, or render the UI on the server (ssr).',
   usage:
     'vibejs generate resource <name> --access <public|name> [--singular <word>] [--dry-run] [--force] | vibejs generate <component|page> <name> [--dry-run] [--force] | vibejs generate ssr [--dry-run] [--force]',
   examples: [
     'vibejs generate resource users --access user --dry-run',
     'vibejs g resource people --access public --singular person --dry-run',
     'vibejs g component UserCard --dry-run',
-    'vibejs g page Users --dry-run',
+    'vibejs g page About --dry-run',
     'vibejs g ssr --dry-run',
   ],
   options: {

@@ -135,7 +135,7 @@ describe('pnpm', () => {
     () => {
       for (const args of [
         ['resource', 'users', '--access', 'public'],
-        ['page', 'Users'],
+        ['page', 'About'],
         ['component', 'UserCard'],
       ]) {
         const r = vibejs(app, 'g', ...args, '--json');
