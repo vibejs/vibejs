@@ -18,4 +18,4 @@
 #17 Atom BOUND o[465,466) "p" → v[781,782) "p"
 #18 Verbatim BOUND o[475,478) "ref" → v[786,789) "ref"
 #19 Verbatim BOUND o[480,485) "setEl" → v[791,796) "setEl"
-#20 Atom ANCHOR o[0,0) "" → v[1688,1796) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"
+#20 Atom ANCHOR o[0,0) "" → v[1718,1826) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"

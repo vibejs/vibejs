@@ -147,7 +147,7 @@ defineSlots<{ a: (props: { x: number }) => unknown }>()
 
   it('types a valueless outlet name as the slot named ""', () => {
     expect(generate('A.vibe', '<template><slot name /></template>\n').text).toContain(
-      "type __VibeSlots = { ''?: (props: typeof __vibe_s0) => unknown };",
+      "type __VibeSlots = { ''?: (props: typeof __vibe_o0) => unknown };",
     );
   });
 

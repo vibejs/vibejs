@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import Card from './Card.vibe';
+
+interface Item {
+  id: number;
+  label: string;
+}
+
+const items = ref<Item[]>([]);
+defineProps<{ title: string }>();
+</script>
+
+<template>
+  <section>
+    <slot name="header" :title="title" />
+    <slot v-for="item in items" name="item" :key="item.id" :item="item" />
+    <slot v-if="title" />
+    <slot v-else :empty="true" />
+    <Card v-if="items.length" title="nested">
+      <slot name="footer" :count="items.length" />
+    </Card>
+  </section>
+</template>
