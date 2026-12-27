@@ -292,6 +292,10 @@ describe('vibe() hot updates', () => {
   let onUpdate: ((modules: ModuleNode[]) => void) | undefined;
   const probe: Plugin = {
     name: 'probe',
+    // Tailwind does the same for every source file.
+    transform(_, id) {
+      if (id.endsWith('/watching.css')) this.addWatchFile(file);
+    },
     handleHotUpdate(ctx) {
       handled(ctx.modules);
       onUpdate?.(ctx.modules);
@@ -416,6 +420,17 @@ describe('vibe() hot updates', () => {
   it('sends nothing for a save without changes or for a file it never served', async () => {
     expect((await save(source)).sent).toStrictEqual([]);
     expect(await change(`${root}/src/Unused.vibe`)).toStrictEqual([]);
+  });
+
+  it('updates a component that a stylesheet watches', async () => {
+    await writeFile(`${root}/src/watching.css`, '');
+    await dev.environments.client.transformRequest('/src/watching.css');
+    const modules = new Promise<ModuleNode[]>((resolve) => {
+      onUpdate = resolve;
+    });
+    await save(source.replace('</template>', '<!-- edited --></template>'));
+    // The module without an id leads Vite to the stylesheet.
+    expect((await modules).map((mod) => mod.id)).toEqual(expect.arrayContaining([file, undefined]));
   });
 });
 
