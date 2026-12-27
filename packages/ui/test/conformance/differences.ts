@@ -52,7 +52,5 @@ export const differences: Record<string, Difference> = {
   'true-value and false-value': { guide: '`true-value` and `false-value` are not attributes' },
   // Vue's server drops these, and its page changes when it hydrates.
   'style with custom properties, !important and several values': { guide: ON_THE_SERVER },
-  'v-show': { guide: ON_THE_SERVER },
-  'checkboxes with a Set and with objects': { guide: ON_THE_SERVER },
   'a select with several values': { guide: ON_THE_SERVER },
 };
