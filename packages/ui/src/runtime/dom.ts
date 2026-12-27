@@ -114,6 +114,9 @@ export function setAttr(el: Element, key: string, v: unknown): void {
 /** The last value of each key written by `setProp`; `value` keeps the raw (unstringified) value. */
 const written = new WeakMap<Element, Record<string, unknown>>();
 
+/** What a `v-model` runs again when the bound `value` of its input changes: that binding may run after it. */
+export const modelSync: WeakMap<Element, () => void> = new WeakMap();
+
 /** The value of an input or option: the raw value bound with `setProp`, else the DOM value. */
 export function getValue(el: HTMLInputElement | HTMLOptionElement): unknown {
   const props = written.get(el);
@@ -136,9 +139,13 @@ export function setProp(el: Element, key: string, v: unknown): void {
     // An <option> falls back to its text, so compare with the attribute.
     const old = tag === 'OPTION' ? (el.getAttribute('value') ?? '') : Reflect.get(el, 'value');
     const text = v == null ? (Reflect.get(el, 'type') === 'checkbox' ? 'on' : '') : toText(v);
-    if (old !== text || !('value' in props)) Reflect.set(el, 'value', text);
+    // An option is written for a new raw value too: `v-model` on its select observes the write.
+    if (old !== text || !('value' in props) || (tag === 'OPTION' && props.value !== v)) {
+      Reflect.set(el, 'value', text);
+    }
     if (v == null) el.removeAttribute(key);
     props.value = v;
+    modelSync.get(el)?.();
     return;
   }
   if (key in props && Object.is(props[key], v)) return;

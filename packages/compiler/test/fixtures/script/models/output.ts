@@ -20,5 +20,5 @@ function _render($setup: any, $props: any, $ctx: any) {
   _applyTextModel(_n0, () => $setup.value, ($event) => { $setup.value = $event })
   return _n0
 }
-const _sfc = { __propKeys: ["modelValue", "modelValueModifiers", "count", "countModifiers", "open", "openModifiers"], __emits: ["update:modelValue", "update:count", "update:open"], __defaults: _defaults, setup: _setup, render: _render }
+const _sfc = { __propKeys: ["modelValue", "modelModifiers", "count", "countModifiers", "open", "openModifiers"], __emits: ["update:modelValue", "update:count", "update:open"], __defaults: _defaults, setup: _setup, render: _render }
 export default _sfc

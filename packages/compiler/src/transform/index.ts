@@ -12,6 +12,7 @@ import {
 } from '../expr/rewrite.ts';
 import { isIdentifier } from '../expr/walk.ts';
 import type { InternalAnalysis } from '../script/analyze.ts';
+import { modifiersKey } from '../script/keys.ts';
 import type { SFCDescriptor } from '../sfc/parse.ts';
 import {
   ElementTypes,
@@ -896,7 +897,7 @@ function componentItem(s: State, el: ElementNode, env: Env): Item {
         add({ key: `onUpdate:${camelize(name)}`, value: target.set, loc });
         if (p.modifiers.length > 0) {
           const mods = p.modifiers.map((m) => `${JSON.stringify(m.content)}: true`);
-          add({ key: `${name}Modifiers`, value: join(`{ ${mods.join(', ')} }`), loc });
+          add({ key: modifiersKey(name), value: join(`{ ${mods.join(', ')} }`), loc });
         }
         break;
       }

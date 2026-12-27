@@ -191,7 +191,7 @@ const color = ref('red');
 - Text inputs and `<textarea>` update on `input`. `.lazy` updates on `change` instead, `.trim` trims the value and `.number` converts it to a number (an `<input type="number">` always does). While an input method composes text, the model is updated when the composition ends.
 - A checkbox binds a boolean, or adds and removes its `value` in an array or a `Set`; `true-value` and `false-value` replace `true` and `false`.
 - A radio button sets the model to its `value`.
-- `<select>` binds the selected option's value; `<select multiple>` binds an array of values.
+- `<select>` binds the selected option's value; `<select multiple>` binds an array of values. The selection follows the model when the options change later.
 
 [Components](./components.md#v-model) can take `v-model` too.
 

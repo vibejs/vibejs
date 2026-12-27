@@ -1,8 +1,9 @@
 // Server rendering of components compiled by the built vibe(), in a process without a document.
 import { createApp, createHead } from '@usevibejs/ui';
 import { renderToString, renderToStringAsync } from '@usevibejs/ui/server';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import Escape from '../test/server/Escape.vibe';
+import Form from '../test/server/Form.vibe';
 import Head from '../test/server/Head.vibe';
 import Hooks from '../test/server/Hooks.vibe';
 
@@ -90,4 +91,31 @@ describe('the head of a failed render is not in the next page', () => {
     expect(html).toContain('content="home"');
     expect(html).not.toMatch(/ada/i);
   });
+});
+
+test('the fields of v-model are filled, without an error', () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const html = renderToString(createApp(Form));
+  expect(log).not.toHaveBeenCalled();
+  const fields = html.match(/<(input|textarea|option)[^>]*>([^<]*<\/textarea>)?/g);
+  expect(fields).toEqual([
+    '<input value="a &amp; &quot;b&quot;">',
+    '<input value="a &amp; &quot;b&quot;" type="search">',
+    '<textarea>&lt;/textarea>&lt;b></textarea>',
+    '<input class="empty">',
+    '<textarea class="empty"></textarea>',
+    '<input checked="" type="checkbox">',
+    '<input value="x" type="checkbox">',
+    '<input checked="" value="y" type="checkbox">',
+    '<input type="radio" value="free">',
+    '<input checked="" type="radio" value="pro">',
+    '<option>',
+    '<option selected="">',
+    '<option>',
+    '<option value="1">',
+    '<option selected="" value="2">',
+    '<option selected="" value="3">',
+    '<option>',
+    '<option selected="">',
+  ]);
 });

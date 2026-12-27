@@ -83,7 +83,7 @@ describe('prop keys', () => {
     expect(keysOf(code)).toStrictEqual([
       'a',
       'modelValue',
-      'modelValueModifiers',
+      'modelModifiers',
       'title',
       'titleModifiers',
     ]);
