@@ -59,6 +59,7 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | ---------------------------- | ------------------------------------------------- |
 | [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.     |
 | [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.       |
+| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.      |
 | [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.          |
 | [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value. |
 | [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.          |

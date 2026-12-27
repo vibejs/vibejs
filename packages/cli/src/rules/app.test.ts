@@ -6,7 +6,7 @@ import { runOn } from '../../test/rules.ts';
 
 const APP = fileURLToPath(new URL('../../test/fixtures/rules-app/', import.meta.url));
 
-it('reports nothing in an app that handles its failures', async () => {
+it('reports nothing in an app without silent errors', async () => {
   const files = readdirSync(APP, { recursive: true, encoding: 'utf8' }).filter((file) =>
     /\.\w+$/.test(file),
   );
@@ -14,5 +14,6 @@ it('reports nothing in an app that handles its failures', async () => {
   const app = Object.fromEntries(
     files.map((file) => [file, readFileSync(join(APP, file), 'utf8')]),
   );
+  app['tsconfig.json'] = '{ "extends": "./tsconfig.options.json", "include": ["ui"] }';
   expect(await runOn(app)).toEqual({ diagnostics: [], exceptions: 1 });
 }, 60_000);

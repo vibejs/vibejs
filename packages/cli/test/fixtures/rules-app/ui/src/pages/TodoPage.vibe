@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { computed, useAsync } from '@usevibejs/ui';
+import { RouterLink, useRoute, useRouter } from '@usevibejs/ui/router';
+import { api } from '../api.ts';
+
+const route = useRoute('todo');
+const router = useRouter();
+const { data: todo, error } = useAsync((signal) =>
+  api.todos.one({ params: { id: route.params.id } }, { signal }),
+);
+const next = computed(() => `/todos/${Number(route.params.id) + 1}`);
+
+async function leave(done: boolean) {
+  await router.push(done ? '/todos?done=1' : `/todos/${route.params.id}#top`);
+}
+</script>
+
+<template>
+  <p v-if="error">{{ error.code }}</p>
+  <h1 v-else-if="todo">{{ todo.title }}</h1>
+  <RouterLink :to="next">Next</RouterLink>
+  <RouterLink :to="{ name: 'todo', params: { id: route.params.id }, hash: '#top' }">Top</RouterLink>
+  <button type="button" @click="leave(true)">Done</button>
+</template>
