@@ -37,7 +37,7 @@ rows.value.push(2); // not tracked
 triggerRef(rows); // runs what reads rows now
 ```
 
-`triggerRef()` also updates the `v-for` rows whose item changed in place, as after `rows.value[0].label = 'New'`. Assigning a copy of the array does not: a row whose item is the same object keeps what it shows. Replace the changed item too, or call `triggerRef()`.
+`triggerRef()` also updates the `v-for` rows whose item changed in place, as after `rows.value[0].label = 'New'`. Assigning a copy of the array does not: a row whose item is the same object keeps what it shows. Replace the changed item too, or call `triggerRef()`. `vibejs check` reports a change that nothing shows as [VIBE8711](/errors/VIBE8711).
 
 `markRaw(object)` keeps an object plain wherever it is stored, even inside reactive state.
 
