@@ -14,8 +14,8 @@ export abstract class Logger {
 const RANK: Record<LogLevel, number> = { debug: 0, info: 1, warn: 2, error: 3, silent: 4 };
 
 /**
- * A `JSON.stringify` replacer: an `Error` becomes `{ name, message, stack, code?, cause? }`, a
- * BigInt its decimal string, and an object seen before `'[Circular]'`.
+ * A `JSON.stringify` replacer: an `Error` becomes `{ name, message, stack, code?, cause? }`, and an
+ * `AggregateError` also has its `errors`, a BigInt its decimal string, and an object seen before `'[Circular]'`.
  */
 function replacer(): (key: string, value: unknown) => unknown {
   // An object referenced twice without a cycle also prints as '[Circular]' after its first use.
@@ -27,7 +27,8 @@ function replacer(): (key: string, value: unknown) => unknown {
     seen.add(value);
     if (!(value instanceof Error)) return value;
     const { name, message, stack, cause } = value;
-    return { name, message, stack, code: Reflect.get(value, 'code'), cause };
+    const errors: unknown = value instanceof AggregateError ? value.errors : undefined;
+    return { name, message, stack, code: Reflect.get(value, 'code'), cause, errors };
   };
 }
 

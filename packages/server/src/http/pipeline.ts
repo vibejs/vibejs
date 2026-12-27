@@ -70,6 +70,33 @@ function arrayKeys(schema: StandardSchemaV1): ReadonlySet<string> {
   }
 }
 
+/** `body`, with a failure logged: its status is already sent, so no error response can follow. */
+function watched(
+  body: ReadableStream<Uint8Array>,
+  route: string,
+  { log, signal }: RequestContext,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const read = await reader.read().catch((error: unknown) => {
+          // A client that is gone often ends the source of the stream too.
+          if (!signal.aborted) {
+            const { message, code } = vibeError('VIBE9509', { route });
+            log.error(message, { code, cause: error });
+          }
+          throw error;
+        });
+        if (read.done) controller.close();
+        else controller.enqueue(read.value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    },
+    { highWaterMark: 0 },
+  );
+}
+
 const isBodyInit = (value: unknown): value is BodyInit =>
   typeof value === 'string' ||
   value instanceof Blob ||
@@ -144,8 +171,11 @@ export function createPipeline(
     Object.assign(ctx, validated);
   }
 
-  async function respond(value: unknown): Promise<Response> {
-    if (value instanceof Response) return value;
+  async function respond(value: unknown, ctx: RequestContext): Promise<Response> {
+    if (value instanceof Response) {
+      if (!value.body || value.bodyUsed) return value;
+      return new Response(watched(value.body, route, ctx), value);
+    }
     const { response, status } = def;
     if (!response) return new Response(null, { status: status ?? 204 });
     if (!('~standard' in response)) {
@@ -157,7 +187,8 @@ export function createPipeline(
         throw vibeError('VIBE9505', { route, type });
       }
       const headers = { 'content-type': response.contentType };
-      return new Response(value, { status: status ?? 200, headers });
+      const body = value instanceof ReadableStream ? watched(value, route, ctx) : value;
+      return new Response(body, { status: status ?? 200, headers });
     }
     let body = value;
     if (options.validateResponses) {
@@ -209,7 +240,7 @@ export function createPipeline(
       };
       const run = (i: number): Promise<unknown> =>
         i === interceptors.length ? core() : interceptors[i].intercept(ctx, () => run(i + 1));
-      return await respond(await run(0));
+      return await respond(await run(0), ctx);
     } catch (error) {
       return handleError(error, ctx);
     }

@@ -12,6 +12,8 @@ const api = defineContract('/api', {
   hello: get('/hello', { response: { kind: 'raw', contentType: 'text/plain' } }),
   slow: get('/slow'),
   stream: get('/stream', { response: { kind: 'raw', contentType: 'text/plain' } }),
+  broken: get('/broken/:as', { response: { kind: 'raw', contentType: 'text/plain' } }),
+  follow: get('/follow', { response: { kind: 'raw', contentType: 'text/plain' } }),
 });
 
 let log: string[] = [];
@@ -33,6 +35,31 @@ class ApiController implements OnModuleDestroy {
   @Handle(api.stream)
   stream(): Response {
     return new Response(new ReadableStream({ start: (c) => c.enqueue(new Uint8Array(1)) }));
+  }
+  @Handle(api.broken)
+  broken(ctx: Ctx<typeof api.broken>): Response | ReadableStream {
+    let pulls = 0;
+    const body = new ReadableStream({
+      async pull(c) {
+        if (pulls++ === 0) return c.enqueue(new Uint8Array(1));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        throw new Error('lost the database');
+      },
+    });
+    return ctx.params.as === 'stream' ? body : new Response(body);
+  }
+  /** A stream that fails when its client goes away, as an aborted upstream `fetch` does. */
+  @Handle(api.follow)
+  follow(ctx: Ctx<typeof api.follow>): ReadableStream {
+    return new ReadableStream({
+      start(c) {
+        c.enqueue(new Uint8Array(1));
+        ctx.signal.addEventListener('abort', () => {
+          log.push('aborted');
+          c.error(ctx.signal.reason);
+        });
+      },
+    });
   }
   onModuleDestroy(): void {
     log.push('onModuleDestroy');
@@ -72,6 +99,34 @@ describe('listen', () => {
     await expect(app.listen(0)).rejects.toMatchObject({ code: 'VIBE9403', args: { url } });
     await app.close();
     await expect(fetch(new URL('api/hello', url))).rejects.toThrow('fetch failed');
+  });
+
+  it.each(['stream', 'response'])('logs a %s body that breaks midway', async (as) => {
+    const { app, lines } = await create();
+    const { url } = await app.listen(0, '127.0.0.1');
+    const res = await fetch(new URL(`api/broken/${as}`, url));
+    expect(res.status).toBe(200);
+    await expect(res.text()).rejects.toThrow('terminated');
+    expect(lines.filter((line) => line.level === 'error')).toEqual([
+      expect.objectContaining({
+        code: 'VIBE9509',
+        requestId: res.headers.get('x-request-id'),
+        cause: expect.objectContaining({ message: 'lost the database' }),
+      }),
+    ]);
+    await app.close();
+  });
+
+  it('does not log a stream that ends because its client is gone', async () => {
+    const { app, lines } = await create();
+    const { url } = await app.listen(0, '127.0.0.1');
+    const client = new AbortController();
+    const res = await fetch(new URL('api/follow', url), { signal: client.signal });
+    await res.body!.getReader().read();
+    client.abort();
+    await vi.waitFor(() => expect(log).toEqual(['aborted']));
+    await app.close();
+    expect(lines.filter((line) => line.level === 'error')).toEqual([]);
   });
 
   it('throws VIBE9403 after close started', async () => {
