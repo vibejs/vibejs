@@ -4,7 +4,8 @@
 // Props, attrs and emits read the getters a parent passes, so a read tracks the parent's state.
 import type { EmitFn, ModelRef } from '../component.ts';
 import { vibeError } from '../errors.gen.ts';
-import { ref, shallowRef } from '../reactivity/ref.ts';
+import { computed } from '../reactivity/computed.ts';
+import { ref, shallowRef, type Ref } from '../reactivity/ref.ts';
 import {
   camelize,
   capitalize,
@@ -21,6 +22,8 @@ import { watchSyncEffect } from './watch.ts';
 
 /** The props a parent passes: a getter per key, and `$` for `v-bind` objects (the last one wins; `class`, `style` and listeners merge). */
 export type RawProps = Record<string, () => unknown> & { $?: (() => Record<string, unknown>)[] };
+
+const isListener = (key: string): boolean => /^on[^a-z]/.test(key);
 
 /** The `$` sources of `raw`. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `$` is the only non-getter key
@@ -75,21 +78,31 @@ const descriptor = (value: unknown): PropertyDescriptor => ({
   configurable: true,
 });
 
-/** An enumerable, getter-backed view of the keys of `raw` that `accept` takes: attrs and slot props. */
+/**
+ * An enumerable, getter-backed view of the keys of `raw` that `accept` takes: attrs and slot props.
+ * With `keepListeners`, a listener stays the same function until what its getter reads changes.
+ */
 export function rawView(
   raw: RawProps | null,
   accept: (key: string) => boolean = () => true,
+  keepListeners = false,
 ): Record<string, unknown> {
+  const listeners = new Map<string, Ref<unknown>>();
+  const read = (key: string): unknown => {
+    if (!keepListeners || !isListener(key)) return findRaw(raw, [key])!();
+    let listener = listeners.get(key);
+    if (!listener) listeners.set(key, (listener = computed(() => findRaw(raw, [key])?.())));
+    return listener.value;
+  };
   const has = (key: string | symbol): key is string =>
     typeof key === 'string' && accept(key) && !!findRaw(raw, [key]);
   return new Proxy(
     {},
     {
-      get: (_, key) => (has(key) ? findRaw(raw, [key])!() : undefined),
+      get: (_, key) => (has(key) ? read(key) : undefined),
       has: (_, key) => has(key),
       ownKeys: () => rawKeys(raw).filter((key) => accept(key)),
-      getOwnPropertyDescriptor: (_, key) =>
-        has(key) ? descriptor(findRaw(raw, [key])!()) : undefined,
+      getOwnPropertyDescriptor: (_, key) => (has(key) ? descriptor(read(key)) : undefined),
     },
   );
 }
@@ -141,7 +154,7 @@ export function createProps(instance: ComponentInstance): Record<string, unknown
 
 /** Whether `key` is the `on*` listener of a declared event. */
 function isEmitListener(emits: readonly string[], key: string): boolean {
-  if (!/^on[^a-z]/.test(key)) return false;
+  if (!isListener(key)) return false;
   const event = key.slice(2);
   return [event.charAt(0).toLowerCase() + event.slice(1), hyphenate(event), event].some((e) =>
     emits.includes(e),
@@ -155,6 +168,8 @@ export function createAttrs(instance: ComponentInstance): Record<string, unknown
   return rawView(
     instance.rawProps,
     (key) => !keys.has(camelize(key)) && !isEmitListener(emits, key),
+    // `v-bind="{ ...$attrs }"` on the root holds the listeners that the root also inherits.
+    true,
   );
 }
 

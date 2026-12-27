@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import Root from './Root.vibe';
+import RootAttrs from './RootAttrs.vibe';
+
+defineProps<{ kind: string }>();
+const clicks = ref(0);
+const save = () => {
+  clicks.value += 1;
+};
+</script>
+
+<template>
+  <div>
+    <Root :kind="kind" class="card" @click="clicks++" />
+    <RootAttrs :kind="kind" class="card" @click="clicks++" />
+    <RootAttrs :kind="kind" class="card" @click="save" />
+    <RootAttrs :kind="kind" class="card" v-bind="{ onClick: () => save() }" @click="save" />
+    <output>{{ clicks }}</output>
+  </div>
+</template>

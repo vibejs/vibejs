@@ -146,7 +146,7 @@ The parent binds the default model with `v-model="text"` and a named one with `v
 
 ## Attributes
 
-Attributes and listeners that a parent passes but the component does not declare as props or events are its attributes. When the component renders a single root element, they are added to it: `class` and `style` are merged with the root's own, and listeners are added next to the root's. When the root is another component, they pass on to that component.
+Attributes and listeners that a parent passes but the component does not declare as props or events are its attributes. When the component renders a single root element, also one that a `v-if` chooses, they are added to it: `class` and `style` are merged with the root's own, and listeners are added next to the root's. When the root is another component, they pass on to that component.
 
 ```vibe
 <script setup lang="ts">
@@ -166,7 +166,7 @@ console.log(Object.keys(attrs));
 </template>
 ```
 
-`defineOptions({ inheritAttrs: false })` keeps the attributes off the root, so that `v-bind="$attrs"` can place them on another element. `useAttrs()` returns them in the script. A component with several root elements does not receive attributes and warns VIBE5201 in development when it is passed some.
+`defineOptions({ inheritAttrs: false })` keeps the attributes off the root, so that `v-bind="$attrs"` can place them on another element. Without it, `v-bind="$attrs"` on the root changes nothing: the root has them once. `useAttrs()` returns them in the script. A component with several root elements does not receive attributes and warns VIBE5201 in development when it is passed some.
 
 ## Exposing values
 
