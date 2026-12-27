@@ -186,7 +186,7 @@ Object.assign(controller.signal, {
 A library can register the codes of its errors. `vibejs explain` and `vibejs docs` then explain them offline, and `vibejs check` shows their fixes when such an error fails a test.
 
 1. Start the message of each error with its code in brackets: `[QUERY001] No QueryClient was provided.` Choose a prefix of your own. `VIBE` is for the framework.
-2. Ship a JSON file with one entry per code. `title`, `message`, `fixes` and `docs` are required, `body` is optional Markdown. An entry without one of them is left out.
+2. Ship a JSON file with one entry per code. `title`, `message`, `fixes` and `docs` are required: an entry without one of them is left out. `body` is optional Markdown.
 3. Name the file in `package.json`: `"vibejs": { "errors": "./dist/errors.json" }`.
 
 ```json

@@ -30,10 +30,10 @@ user.value.tags.push('editor'); // tracked
 ```ts
 import { shallowRef, triggerRef } from '@usevibejs/ui';
 
-const rows = shallowRef<number[]>([]);
-rows.value = [...rows.value, 1]; // tracked
+const rows = shallowRef<{ label: string }[]>([]);
+rows.value = [...rows.value, { label: 'One' }]; // tracked
 
-rows.value.push(2); // not tracked
+rows.value.push({ label: 'Two' }); // not tracked
 triggerRef(rows); // runs what reads rows now
 ```
 

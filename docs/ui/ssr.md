@@ -39,7 +39,7 @@ const html = await renderToStringAsync(createApp(App).use(router), { state });
 
 ## Errors
 
-An error in setup, a template binding or a watcher rejects the render with that error, so no page is served with a part missing. The server then answers with the single-page app, as [Server rendering](../guides/server-rendering.md) describes.
+An error in setup, a template binding or a watcher ends the render with that error: `renderToString()` throws it and `renderToStringAsync()` rejects with it. So no page is served with a part missing. The server then answers with the single-page app, as [Server rendering](../guides/server-rendering.md) describes.
 
 Only an `onErrorCaptured` hook that returns `false` handles an error on the server. The component that failed is then left out of the HTML, the rest of the page is rendered, and hydration renders that component in the browser. What the hook changes, such as a `failed` ref, is not in the server HTML. `app.config.errorHandler` is for reporting: it receives the error, and the render still rejects.
 
@@ -80,7 +80,7 @@ await hydrateAsync(createApp(App).use(router), '#app');
 
 ## Hydrate
 
-`hydrate()` attaches a new app to the nodes that string already contains. The same nodes stay when the client render matches. A different tag or text throws [VIBE5307](/errors/VIBE5307) and the container is left as it was. `mount()` still replaces its container. `hydrateAsync()` waits for the same first navigation, then hydrates, so a routed page matches the server HTML. Both take an element or a selector, as `mount()` does.
+`hydrate()` attaches a new app to the nodes that the server sent. The same nodes stay when the client render matches. A different tag or text throws [VIBE5307](/errors/VIBE5307) and the container is left as it was. `mount()` still replaces the content of its container. `hydrateAsync()` waits for the same first navigation, then hydrates, so a routed page matches the server HTML. Both take an element or a selector, as `mount()` does.
 
 Child components, slots, `v-if`, `v-for` and `RouterView` hydrate too. The server HTML marks the content of each block with `<!--[-->` and `<!--]-->` comments, and the client claims the nodes from there. The comment after a `v-if`, a slot or a dynamic component names what the server chose, such as `<!--1-->` or `<!--HomePage-->`. Leave these comments in the HTML: a server node the client render does not claim, or another choice than on the server, is a mismatch. Bound attributes that differ are not: hydration writes the value of the browser.
 

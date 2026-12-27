@@ -34,7 +34,7 @@ export const timing: Middleware = async (req, next) => {
 };
 ```
 
-`next(req?)` continues with the same request or with a replacement. A replacement keeps the client address (`ctx.ip`). It always resolves to a response: an error that a later middleware throws is already a problem. Middleware is a plain function, so a package can export a factory of middleware, such as the built-in `cors()`.
+`next(req?)` continues with the same request or with a replacement. A replacement keeps the client address (`ctx.ip`). `next()` always resolves to a response: an error that a later middleware throws is already a problem. Middleware is a plain function, so a package can export a factory of middleware, such as the built-in `cors()`.
 
 ## Guards
 
@@ -180,7 +180,7 @@ import {
   type ExceptionFilter,
   type Interceptor,
 } from '@usevibejs/server';
-declare class SessionGuard implements CanActivate {
+declare class SignedInGuard implements CanActivate {
   canActivate(): boolean;
 }
 declare class LogDuration implements Interceptor {
@@ -193,7 +193,7 @@ declare class DbErrors implements ExceptionFilter {
 export const appOptions: AppOptions = {
   basePath: '/api',
   middleware: [cors({ origin: ['https://app.example.com'], credentials: true })],
-  guards: [SessionGuard],
+  guards: [SignedInGuard],
   interceptors: [LogDuration],
   filters: [DbErrors],
 };

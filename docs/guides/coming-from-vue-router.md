@@ -30,7 +30,7 @@ description: The vue-router and Vue Test Utils idioms you know, their vibe.js fo
 | `beforeRouteEnter`, `beforeRouteLeave` and `beforeRouteUpdate` component options | `beforeEnter` on the record or `router.beforeEach()`; `onBeforeRouteLeave()` and `onBeforeRouteUpdate()` in setup | [VIBE1004](/errors/VIBE1004) for an options `<script>`, [VIBE3331](/errors/VIBE3331) in `defineOptions()` |
 | Typed routes from a generated file or a `RouteNamedMap`                          | `defineRoutes([...])` and `interface Register { router: typeof router }`                                          | A wrong name or param is a type error; see [Typed routes](../ui/routing.md#creating-the-router)           |
 | `useRoute()` with `route.params.id as string`                                    | `useRoute('user')`, whose params are typed                                                                        | [VIBE7113](/errors/VIBE7113) when that route is not shown                                                 |
-| Pinia `defineStore()` and `storeToRefs()`                                        | A module-scope composable that returns refs and functions                                                         | Not exported, a compile error; see [Shared state](../ui/data.md#shared-state)                             |
+| Pinia `defineStore()` and `storeToRefs()`                                        | A function that creates refs and functions, shared with `app.provide()`                                           | Not exported, a compile error; see [Shared state](../ui/data.md#shared-state)                             |
 
 ## Component testing
 

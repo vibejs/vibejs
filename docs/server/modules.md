@@ -83,10 +83,12 @@ A factory receives the tokens listed in `inject` as parameters, and may be async
 
 ```ts
 import { token, type Provider } from '@usevibejs/server';
-declare function connect(url: string): Promise<{ close(): Promise<void> }>;
+declare function connect(
+  url: string,
+): Promise<{ migrate(): Promise<void>; close(): Promise<void> }>;
 // ---cut---
 const DatabaseUrl = token<string>('DatabaseUrl');
-const Database = token<{ close(): Promise<void> }>('Database');
+const Database = token<{ migrate(): Promise<void>; close(): Promise<void> }>('Database');
 
 export const database: Provider[] = [
   { provide: DatabaseUrl, useValue: 'postgres://localhost/app' },
@@ -109,13 +111,13 @@ A provider, controller, enhancer (also a global one) or module class can impleme
 
 ```ts
 import { inject, token, type OnModuleDestroy, type OnModuleInit } from '@usevibejs/server';
-const Database = token<{ connect(): Promise<void>; close(): Promise<void> }>('Database');
+const Database = token<{ migrate(): Promise<void>; close(): Promise<void> }>('Database');
 // ---cut---
 class Migrations implements OnModuleInit, OnModuleDestroy {
   private readonly db = inject(Database);
 
   async onModuleInit(): Promise<void> {
-    await this.db.connect();
+    await this.db.migrate();
   }
 
   async onModuleDestroy(): Promise<void> {
