@@ -87,20 +87,19 @@ const status = computed(() =>
 
 ## Shared state
 
-State that several components read, such as the signed-in user or a cart, lives in a module: create it once at module scope and expose it through a composable.
+State that several components read, such as the signed-in user or a cart, belongs to the app: create it in a function, provide it to the app, and read it through a composable.
 
-```ts
-import { computed, readonly, ref } from '@usevibejs/ui';
+```ts [cart.ts]
+import { computed, inject, readonly, ref, type InjectionKey } from '@usevibejs/ui';
 
 interface Item {
   id: number;
   price: number;
 }
 
-const items = ref<Item[]>([]);
-const total = computed(() => items.value.reduce((sum, item) => sum + item.price, 0));
-
-export function useCart() {
+export function createCart() {
+  const items = ref<Item[]>([]);
+  const total = computed(() => items.value.reduce((sum, item) => sum + item.price, 0));
   return {
     items: readonly(items),
     total,
@@ -112,11 +111,34 @@ export function useCart() {
     },
   };
 }
+
+type Cart = ReturnType<typeof createCart>;
+export const CartKey: InjectionKey<Cart> = Symbol('cart');
+
+/** The cart of the app that the component belongs to. */
+export function useCart(): Cart {
+  const cart = inject(CartKey);
+  if (!cart) throw new Error('Provide CartKey to the app first');
+  return cart;
+}
 ```
 
-Every component that calls `useCart()` reads and changes the same state, and the template unwraps the refs as usual. Keep the writes in the composable's functions, so that every change goes through one place. In tests, reset the state with `clear()` in a `beforeEach`, because the module stays loaded between tests of the same file.
+Provide it where the app is created: in `main.ts`, and in `entry-server.ts` when the app renders on the server.
 
-For state that belongs to one part of the tree, or that a test must replace, provide it with `provide()` and read it with `inject()` instead.
+```ts
+import { createApp, type Component } from '@usevibejs/ui';
+import { CartKey, createCart } from './cart.ts';
+
+declare const App: Component;
+// ---cut---
+const app = createApp(App).provide(CartKey, createCart());
+```
+
+Every component that calls `useCart()` reads and changes the same state, and the template unwraps the refs as usual. Keep the writes in the functions that `createCart()` returns, so that every change goes through one place. A test provides a new cart to each mount, so there is nothing to reset.
+
+**Never keep a visitor's data at module scope.** A server loads a module once and uses it for every request. A `ref` at module scope that holds a user or a cart is therefore shared by all visitors, and one visitor's data shows up in another's page. A new app for each request, with its own provided state, keeps them apart.
+
+For state that belongs to one part of the tree, call [`provide()`](./provide-inject.md) in the component at its top instead.
 
 ## See also
 

@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import { useHead, type HeadInput } from '@usevibejs/ui';
+
+const props = defineProps<{ head: HeadInput }>();
+useHead(props.head);
+</script>
+
+<template>
+  <p>page</p>
+</template>

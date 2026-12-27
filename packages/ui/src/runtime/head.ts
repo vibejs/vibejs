@@ -105,6 +105,18 @@ function apply(tags: readonly HeadTag[]): void {
 }
 
 /**
+ * Starts a server render with no latest head, so `useHead()` cannot reach the one of an earlier
+ * render. The returned function brings the page's own head back.
+ */
+export function isolateHead(): () => void {
+  const previous = active;
+  active = undefined;
+  return () => {
+    active = previous;
+  };
+}
+
+/**
  * A head manager. `app.use(createHead())` provides it to `useHead()`. `tags()` is the record list
  * a server render can collect; in the browser the same list is written into `document.head`.
  */

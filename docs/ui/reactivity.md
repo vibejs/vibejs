@@ -201,7 +201,7 @@ console.log(useDouble(x).value, useDouble(() => state.y).value, useDouble(2).val
 
 ## Shared state
 
-A composable is a function that creates and returns reactive state. State created at module scope, outside any function, is shared by every component that imports it:
+A composable is a function that creates and returns reactive state. Each call returns new state, so each caller has its own:
 
 ```ts
 import { computed, ref } from '@usevibejs/ui';
@@ -211,14 +211,14 @@ interface Item {
   title: string;
 }
 
-// One cart for the whole app.
-const items = ref<Item[]>([]);
-
-export function useCart() {
+export function createCart() {
+  const items = ref<Item[]>([]);
   const count = computed(() => items.value.length);
   const add = (item: Item) => items.value.push(item);
   return { items, count, add };
 }
 ```
 
-Each call of `useCart()` returns the same `items`. Put the state inside the function instead to give each caller its own. For state that only part of the tree should share, [provide it](./provide-inject.md).
+To share one cart in the whole app, create it once for each app and provide it with `app.provide()`; [Shared state](./data.md#shared-state) shows the complete pattern. For state that only part of the tree should share, [provide it](./provide-inject.md) in a component.
+
+State created at module scope, outside any function, is shared by everything that imports the module. On a server that is every request, so never keep a visitor's data there: one visitor would see another's.

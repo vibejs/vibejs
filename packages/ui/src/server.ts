@@ -5,6 +5,7 @@
 import { parseHTML } from 'linkedom';
 import { vibeError } from './errors.gen.ts';
 import { isAppMounted, type App } from './runtime/app.ts';
+import { isolateHead } from './runtime/head.ts';
 import { waitForInstalledRouter } from './router/router.ts';
 import { markRanges } from './runtime/hydrateState.ts';
 import { SERVER_STATE_ID } from './runtime/serverState.ts';
@@ -242,19 +243,22 @@ function renderDocument(app: App, options: ServerRenderOptions = {}): string {
   const { template, state } = options;
   const session =
     typeof document === 'undefined' ? openLinkedom(template ?? SHELL) : openHere(template);
+  const restoreHead = isolateHead();
   try {
     if (template === undefined) {
       mountMarked(app, session.root);
-      const html = withState(serialize(session.root), state);
-      app.unmount();
-      return html;
+      return withState(serialize(session.root), state);
     }
     mountMarked(app, containerOf(session.doc, options.container ?? '#app'));
-    const html = documentHtml(session.doc, state);
-    app.unmount();
-    return html;
+    return documentHtml(session.doc, state);
   } finally {
-    session.close();
+    try {
+      // Also after an error: the effects and head records of this render must not stay.
+      if (isAppMounted(app)) app.unmount();
+    } finally {
+      restoreHead();
+      session.close();
+    }
   }
 }
 

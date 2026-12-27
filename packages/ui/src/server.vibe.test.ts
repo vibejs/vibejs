@@ -1,8 +1,9 @@
 // Server rendering of components compiled by the built vibe(), in a process without a document.
-import { createApp } from '@usevibejs/ui';
+import { createApp, createHead } from '@usevibejs/ui';
 import { renderToString, renderToStringAsync } from '@usevibejs/ui/server';
 import { describe, expect, test } from 'vitest';
 import Escape from '../test/server/Escape.vibe';
+import Head from '../test/server/Head.vibe';
 import Hooks from '../test/server/Hooks.vibe';
 
 const template =
@@ -57,4 +58,27 @@ test('no lifecycle hook runs on the server', async () => {
   expect(html).toContain('<p>0px</p>');
   expect(rejected).toEqual([]);
   expect(hooks).toEqual([]);
+});
+
+describe('the head of a failed render is not in the next page', () => {
+  const ada = { title: 'Orders of Ada', meta: [{ name: 'user', content: 'ada' }] };
+  const home = { meta: [{ name: 'page', content: 'home' }] };
+
+  test('without createHead()', async () => {
+    const failed = renderToStringAsync(createApp(Head, { head: ada }), { state: 1n });
+    await expect(failed).rejects.toMatchObject({ code: 'VIBE5309' });
+    const html = renderToString(createApp(Head, { head: home }));
+    expect(html).toContain('content="home"');
+    expect(html).not.toMatch(/ada/i);
+  });
+
+  test('with one createHead() for all apps', async () => {
+    const head = createHead();
+    const failed = renderToStringAsync(createApp(Head, { head: ada }).use(head), { state: 1n });
+    await expect(failed).rejects.toMatchObject({ code: 'VIBE5309' });
+    expect(head.tags()).toEqual([]);
+    const html = renderToString(createApp(Head, { head: home }).use(head));
+    expect(html).toContain('content="home"');
+    expect(html).not.toMatch(/ada/i);
+  });
 });

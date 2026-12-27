@@ -143,10 +143,16 @@ export function createApp(root: Component, rootProps: Record<string, unknown> | 
       let rootScope: EffectScopeImpl;
       const render = (): ComponentInstance => {
         rootScope = scope.run(() => new EffectScopeImpl())!;
-        const created = rootScope.run(() => createRootComponent(root, props, context))!;
-        insertBlock(created, el);
-        flushPostFlushCbs();
-        return created;
+        try {
+          const created = rootScope.run(() => createRootComponent(root, props, context))!;
+          insertBlock(created, el);
+          flushPostFlushCbs();
+          return created;
+        } catch (error) {
+          // Nothing can unmount this app, so what its setup started stops here.
+          rootScope.stop();
+          throw error;
+        }
       };
       instance = render();
       // Built only in dev, so prod builds drop the closure.
