@@ -30,7 +30,13 @@ export async function runOn(files: Record<string, string>): Promise<RuleRun> {
       },
     }),
   );
-  for (const pkg of ['typescript', 'zod', '@usevibejs/ui', '@usevibejs/contract']) {
+  for (const pkg of [
+    'typescript',
+    'zod',
+    '@usevibejs/ui',
+    '@usevibejs/contract',
+    '@usevibejs/server',
+  ]) {
     symlinkSync(realpathSync(join(MODULES, pkg)), join(root, 'node_modules', pkg), 'junction');
   }
   write('package.json', '{ "type": "module" }');
@@ -44,6 +50,7 @@ export async function runOn(files: Record<string, string>): Promise<RuleRun> {
         module: 'esnext',
         moduleResolution: 'bundler',
         customConditions: ['vibejs-source'],
+        experimentalDecorators: true,
         strict: true,
         noEmit: true,
         skipLibCheck: true,

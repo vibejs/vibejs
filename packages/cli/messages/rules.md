@@ -130,6 +130,30 @@ const name = computed(() => props.user.name.trim());
 </template>
 ```
 
+## VIBE8705: Declared error that never comes
+
+> The route of {handler} declares the error `{error}`, but the handler {problem}.
+
+A route declares each error code that it can answer with, and the client handles those codes. `vibejs check` looks for the code in the handler, in the functions and services that it calls, in the error classes that they create, and in the guards, interceptors and filters around it. When the code is in none of them, the failure is not handled, or the client gets something else: an error that is not an `HttpError` and that no filter turns into one is a 500 `INTERNAL_ERROR`. The same holds for a `new HttpError()` with a status that the contract does not declare for the code.
+
+Nothing is reported when the check cannot read all of that code, for example because it calls a function through an interface.
+
+### Fix
+
+- Answer with the code where the failure happens: `return item ?? ctx.fail('{error}')`.
+- When a service throws its own error class, add a filter that turns it into `new HttpError(status, '{error}')`, with the status from the contract, and apply it with `@UseFilters()` or in the `filters` of `appOptions`.
+- When the route cannot fail that way, remove `{error}` from its `errors`.
+- When the check is wrong, say why on the line before `@Handle()`: `// vibe-allow VIBE8705: reason`.
+
+### Example
+
+```ts
+@Handle(todos.remove)
+remove(ctx: Ctx<typeof todos.remove>): void {
+  if (!this.todos.remove(ctx.params.id)) ctx.fail('TODO_NOT_FOUND');
+}
+```
+
 ## VIBE8707: Form that reloads the page
 
 > Nothing prevents the submit after `@{event}`, so the browser loads the page again and the input is lost.
