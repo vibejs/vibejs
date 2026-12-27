@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+const hidden = ref<boolean | 'until-found'>(false);
+const html = ref<string | undefined>('<b>bold</b>');
+const text = ref<string | undefined>('<b>text</b>');
+</script>
+
+<template>
+  <div>
+    <p class="hidden" :hidden="hidden">text</p>
+    <p class="html" :innerHTML="html"></p>
+    <p class="text" :textContent="text"></p>
+    <button type="button" class="show" @click="hidden = true">hide</button>
+    <button type="button" class="find" @click="hidden = 'until-found'">find</button>
+    <button type="button" class="clear" @click="html = text = undefined">clear</button>
+  </div>
+</template>

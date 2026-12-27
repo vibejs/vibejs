@@ -531,7 +531,7 @@ A function ref is called with the element or component instance when it mounts a
 
 > `{directive}` replaces the content of the element, which must be empty.
 
-The children would be overwritten.
+The children would be overwritten. `:innerHTML` and `:textContent` do the same as `v-html` and `v-text`.
 
 ### Fix
 
