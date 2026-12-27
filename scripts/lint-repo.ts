@@ -494,9 +494,9 @@ export function main(root: string): number {
     }
     const required = [
       'id-token: write',
-      'publish-script: pnpm changeset publish',
+      '- run: pnpm check',
+      'script: pnpm changeset publish',
       'NPM_CONFIG_PROVENANCE: true',
-      'github-token: ${{ github.token }}',
     ];
     for (const line of required.filter((r) => !yaml.includes(r))) {
       reportFile(file, 'workflow', `missing \`${line}\``);

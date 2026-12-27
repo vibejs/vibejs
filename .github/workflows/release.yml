@@ -1,9 +1,9 @@
 name: Release
 
-# Runs only when a maintainer dispatches it from main. With pending changesets it opens or updates
-# the "chore: release" PR; with none it publishes the 8 npm packages through npm trusted publishing
-# (OIDC) with provenance. It holds no npm token. It uses the workflow's own token, so CI does not
-# start on the release PR by itself: close and reopen the PR to run it (CONTRIBUTING.md).
+# Runs only when a maintainer dispatches it from main, after the "chore: release" PR is merged
+# (CONTRIBUTING.md). It repeats the checks, publishes the 8 npm packages through npm trusted
+# publishing (OIDC) with provenance, and adds the git tags and the GitHub releases. It holds no npm
+# token.
 on:
   workflow_dispatch:
 
@@ -19,22 +19,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           install: false
+      - name: Stop while a changeset waits for its version
+        run: '! ls .changeset/*.md'
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm check
       - run: pnpm build
       - run: node scripts/pack-check.ts
-      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+      - uses: changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          github-token: ${{ github.token }}
-          version-script: pnpm version-packages
-          publish-script: pnpm changeset publish --tag next
-          pr-title: 'chore: release'
-          commit-message: 'chore: release'
+          script: pnpm changeset publish
         env:
           NPM_CONFIG_PROVENANCE: true

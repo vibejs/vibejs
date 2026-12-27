@@ -8,11 +8,9 @@ Include the affected package and version, the steps to reproduce, and the impact
 
 ## Supported versions
 
-vibe.js is pre-release and no version has been published yet.
+The latest minor release on npm receives security fixes.
 
-| Version            | Supported |
-| ------------------ | --------- |
-| `main` branch      | Yes       |
-| Published releases | None yet  |
-
-Once v0.1.0 is published, the latest minor release receives security fixes; this table will list the supported versions from then on.
+| Version              | Supported |
+| -------------------- | --------- |
+| Latest minor release | Yes       |
+| Older releases       | No        |
