@@ -682,6 +682,25 @@ describe('setDynamicProps', () => {
     expect(el.getAttribute('aria-label')).toBe('L');
   });
 
+  test('adds up class, style and listeners of several sources', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = document.createElement('button');
+    const calls: string[] = [];
+    const failing = () => {
+      calls.push('failing');
+      throw new Error('x');
+    };
+    setDynamicProps(el, [
+      { class: 'a', style: 'color: red', onClick: failing },
+      { class: { b: true }, style: { top: '1px' }, onClick: [() => calls.push('second'), null] },
+      { class: 'c' },
+    ]);
+    expect(el.className).toBe('a b c');
+    expect(el.getAttribute('style')).toBe('color: red; top: 1px;');
+    el.dispatchEvent(new Event('click'));
+    expect(calls).toEqual(['failing', 'second']);
+  });
+
   test('removes keys that are no longer present, per channel', () => {
     const el = document.createElement('div');
     setDynamicProps(el, [{ title: 'own', 'data-own': 1, class: 'own' }]);

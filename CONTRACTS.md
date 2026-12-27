@@ -58,7 +58,7 @@ interface Diagnostic { code: ErrorCode; message: string; fixes: readonly string[
 ## C3 Runtime ABI v1 (`@usevibejs/ui/internal`)
 ```ts
 type Block = Node | Fragment | ComponentInstance | Block[]
-type RawProps = Record<string, () => unknown> & { $?: (() => Record<string, unknown>)[] }   // $ = v-bind spreads, last wins
+type RawProps = Record<string, () => unknown> & { $?: (() => Record<string, unknown>)[] }   // $ = v-bind spreads, last wins; class, style and on* merge, several listeners are an array
 type Slot = (props: Record<string, unknown>) => Block
 type RawSlots = Record<string, Slot> & { $?: (() => { name: string; fn: Slot } | null | undefined)[] }
 interface ComponentDef {
@@ -97,7 +97,8 @@ The compiler MUST follow these rules:
    - Every component prop and slot prop is a getter.
    - Event props are getters that return the handler.
    - A valueless attribute is `() => true`.
-   - `v-model:x` becomes `x` plus `'onUpdate:x'` plus `xModifiers`.
+   - `v-model:x` becomes `x` plus `'onUpdate:x'` (`x` in camelCase) plus `xModifiers`.
+   - `class`, `style` or a listener from two sources becomes one array.
 4. `createFor` always receives `getKey`; a numeric literal source uses `v => v`. A `:key` outside v-for compiles to `createKeyed`.
 5. Pass `isSingleRoot = true` when the component is the template's only root.
 6. Template strings:

@@ -59,10 +59,12 @@ export interface HandlerIR {
   options: { once?: true; capture?: true; passive?: true };
 }
 
-/** `value`: a string is static text and `true` a valueless attribute. */
+type PropValue = ExprIR | HandlerIR | string | true;
+
+/** `value`: a string is static text, `true` a valueless attribute and an array merged values. */
 export interface PropIR {
   key: string;
-  value: ExprIR | HandlerIR | string | true;
+  value: PropValue | PropValue[];
   loc: number;
 }
 

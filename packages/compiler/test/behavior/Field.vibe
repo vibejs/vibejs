@@ -1,0 +1,14 @@
+<script setup lang="ts">
+const model = defineModel<string>();
+const myTitle = defineModel<string>('myTitle');
+
+const update = (event: Event) => {
+  const { value } = event.target as HTMLInputElement;
+  model.value = value;
+  myTitle.value = value;
+};
+</script>
+
+<template>
+  <span><input :value="model ?? myTitle" @input="update" /></span>
+</template>
