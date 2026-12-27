@@ -27,12 +27,12 @@ function parameter(header: string, name: string): string | undefined {
     // `at` is typed for a group that did not match; an index is not.
     const found = match.at(1)?.toLowerCase();
     const token = match.at(3);
-    const encoded = found === `${name}*` && token?.match(/^UTF-8''(.+)$/i)?.[1];
+    const encoded = found === `${name}*` && token?.match(/^UTF-8'[^']*'(.+)$/i)?.[1];
     if (encoded) {
       try {
         return decodeURIComponent(encoded);
       } catch {
-        return undefined;
+        // A bad encoding does not hide the plain value.
       }
     }
     if (found === name)

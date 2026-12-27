@@ -178,6 +178,16 @@ describe('readFiles', () => {
   });
 
   it.each([
+    [`filename*=UTF-8'en'a%20b.png`, 'a b.png'],
+    [`filename="plain.png"; filename*=UTF-8''%zz`, 'plain.png'],
+    [`filename*=UTF-8''%zz; filename="plain.png"`, 'plain.png'],
+  ])('reads the filename of %s', async (parameters, filename) => {
+    const headers = `Content-Disposition: form-data; name="doc"; ${parameters}\r\nContent-Type: image/png`;
+    const [file] = await readFiles(raw(`${part(headers)}--bound--\r\n`), spec);
+    expect(file.filename).toBe(filename);
+  });
+
+  it.each([
     ['../../etc/x', 'x'],
     ['..\\..\\etc\\x', 'x'],
     ['', ''],

@@ -99,7 +99,7 @@ export class SessionController {
 }
 ```
 
-A cookie name must be an RFC 9110 token ([VIBE9504](/errors/VIBE9504)).
+Pass `delete()` the `path`, `domain`, `secure` and `sameSite` that the cookie was set with, or the browser may keep it. A cookie name must be an RFC 9110 token ([VIBE9504](/errors/VIBE9504)).
 
 ## Limits and shutdown
 
