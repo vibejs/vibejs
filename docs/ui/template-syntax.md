@@ -7,6 +7,8 @@ description: Interpolation, attribute bindings and spreads, class and style valu
 
 A template is HTML with expressions and directives. An expression reads the bindings and imports of `<script setup>`, the props, and `$attrs`, `$slots`, `$emit` and `$props`; refs are unwrapped. A name that is none of these is reported as [VIBE2007](/errors/VIBE2007) when the file compiles.
 
+Elements must be where the HTML parser leaves them. A block such as `<div>` in a `<p>`, a link in a link, a button in a button, a form in a form, and a part of a table outside its table are compile errors ([VIBE2013](/errors/VIBE2013)), because a server render of them does not hydrate.
+
 ## Text
 
 `{{ expression }}` renders text. `null` and `undefined` render nothing; arrays and plain objects render as JSON.
@@ -73,7 +75,7 @@ The `.prop` modifier always sets a DOM property and `.attr` always an attribute;
 
 ## Class and style
 
-`:class` takes a string, an object whose keys are added when their values are truthy, or an array of these. `:style` takes a string, an object of CSS properties in camelCase or kebab-case, or an array. CSS custom properties (`--name`) and `!important` work in both forms. A length needs its unit, as in `` `${size}px` ``: `width: 100` is a type error, because the browser ignores it. A static `class` or `style`, the bound one and the one of a `v-bind` object are merged, on elements and on components.
+`:class` takes a string, an object whose keys are added when their values are truthy, or an array of these. `:style` takes a string, an object of CSS properties in camelCase or kebab-case, or an array. CSS custom properties (`--name`) and `!important` work in both forms. A length needs its unit, as in `` `${size}px` ``: `width: 100` is a type error, because the browser ignores it. When such a number gets past the types, as `any`, a development build warns ([VIBE5404](/errors/VIBE5404)). A static `class` or `style`, the bound one and the one of a `v-bind` object are merged, on elements and on components.
 
 ```vibe
 <script setup lang="ts">

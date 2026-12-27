@@ -13,7 +13,8 @@
     "packages/*/src/**/*.vibe.test.ts",
     "packages/ui/test/vibe.d.ts",
     "packages/compiler/src/hmr.integration.test.ts",
-    "packages/compiler/src/template-roundtrip.test.ts"
+    "packages/compiler/src/template-roundtrip.test.ts",
+    "packages/compiler/src/transform/placement.test.ts"
   ],
   "references": [{ "path": "packages/ui" }, { "path": "packages/compiler" }]
 }

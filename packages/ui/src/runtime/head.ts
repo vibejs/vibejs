@@ -108,17 +108,42 @@ export function setTitle(head: Element, text: string | undefined): void {
   } else if (original === '') title!.remove();
 }
 
+const META_KEYS = ['name', 'property', 'http-equiv'];
+
+function rename(el: Element, from: string, to: string): void {
+  el.setAttribute(to, el.getAttribute(from)!);
+  el.removeAttribute(from);
+}
+
+/**
+ * Adds `el` to `head`. A meta of the page with the same key loses that attribute, which turns it
+ * off; `apply()` gives it back, also after a server render.
+ */
+export function addTag(head: Element, el: Element): void {
+  const key = META_KEYS.find((name) => el.localName === 'meta' && el.hasAttribute(name));
+  if (key) {
+    for (const meta of head.querySelectorAll(`meta[${key}]:not([${MARK}])`)) {
+      if (meta.getAttribute(key) === el.getAttribute(key)) rename(meta, key, `${MARK}-${key}`);
+    }
+  }
+  head.append(el);
+}
+
 /** Writes `tags` into `document.head`, replacing the tags this head wrote before. */
 function apply(tags: readonly HeadTag[]): void {
   const parent = document.head;
   setTitle(parent, tags.find((tag) => tag.tag === 'title')?.text);
   for (const node of parent.querySelectorAll(`[${MARK}]:not(title)`)) node.remove();
+  for (const key of META_KEYS) {
+    const off = `${MARK}-${key}`;
+    for (const node of parent.querySelectorAll(`[${off}]`)) rename(node, off, key);
+  }
   for (const tag of tags) {
     if (tag.tag === 'title') continue;
     const el = document.createElement(tag.tag);
     el.setAttribute(MARK, '');
     for (const [key, value] of Object.entries(tag.props)) el.setAttribute(key, value);
-    parent.append(el);
+    addTag(parent, el);
   }
 }
 

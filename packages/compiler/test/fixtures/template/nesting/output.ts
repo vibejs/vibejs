@@ -10,8 +10,8 @@ return { rows, on }
 }
 const _t0 = _template("<tr data-vb-0a1b2c3d><td data-vb-0a1b2c3d> </td></tr>")
 const _t1 = _template("<table data-vb-0a1b2c3d><!----></table>")
-const _t2 = _template("<div data-vb-0a1b2c3d>split</div>")
-const _t3 = _template("<p data-vb-0a1b2c3d><!----></p>")
+const _t2 = _template("<dt data-vb-0a1b2c3d>split</dt>")
+const _t3 = _template("<section data-vb-0a1b2c3d><!----></section>")
 const _t4 = _template("<circle r=\"5\" data-vb-0a1b2c3d></circle>", "svg")
 const _t5 = _template("<svg viewBox=\"0 0 10 10\" data-vb-0a1b2c3d><!----></svg>", "svg")
 const _t6 = _template("<math data-vb-0a1b2c3d><mi data-vb-0a1b2c3d>x</mi></math>", "math")

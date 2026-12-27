@@ -90,9 +90,6 @@ export function onBeforeRouteUpdate(guard: NavigationGuard): void {
   addGuard('update', 'onBeforeRouteUpdate()', guard);
 }
 
-/** A URL with a scheme, or protocol-relative. */
-const EXTERNAL = /^[a-z][\w+.-]*:|^\/\//i;
-
 /** Whether the param values are equal; repeatable params compare item by item. */
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const includesParams = (outer: object, inner: object): boolean =>
@@ -110,11 +107,7 @@ export function useLink(options: {
   navigate(e?: MouseEvent): Promise<NavigationFailure | undefined>;
 } {
   const router = injectRouter('useLink()');
-  const route = computed(() => {
-    const to = toValue(options.to);
-    if (typeof to === 'string' && EXTERNAL.test(to)) throw vibeError('VIBE7114', { to });
-    return router.resolve(to);
-  });
+  const route = computed(() => router.resolve(toValue(options.to)));
   /** The index in the current `matched` of the target's record, or of its parent for an empty-path child. */
   const index = computed(() => {
     const record = route.value.matched.at(-1);

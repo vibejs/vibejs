@@ -14,6 +14,15 @@ fix: Add `</p>` where the element ends.
 fix: Write `<p />` for an element without content.
 docs: https://vibejs.org/v0/errors/VIBE1124
 
+error[VIBE2013]: `<p>` cannot be inside `<p>`: the HTML parser puts it elsewhere.
+  --> html/unclosed/input.vibe:4:6
+4 |     <p>Two</p>
+  |      ^
+fix: Use `<div>` or `<span>` in place of the `<p>` or the `<p>`.
+fix: Put other content of a table into a `<td>`, `<th>` or `<caption>`, a `<td>` or `<th>` into a `<tr>`, and a `<tr>` into a table.
+fix: Move a link, a button or a form out of the one around it.
+docs: https://vibejs.org/v0/errors/VIBE2013
+
 error[VIBE1123]: The end tag `</div>` has no matching start tag.
   --> html/unclosed/input.vibe:5:3
 5 |   </div>

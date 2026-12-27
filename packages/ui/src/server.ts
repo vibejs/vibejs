@@ -6,7 +6,7 @@ import { parseHTML } from 'linkedom';
 import { vibeError } from './errors.gen.ts';
 import { ROWS } from './runtime/hydrate.ts';
 import { isAppMounted, type App } from './runtime/app.ts';
-import { isolateHead, setTitle } from './runtime/head.ts';
+import { addTag, isolateHead, setTitle } from './runtime/head.ts';
 import { waitForInstalledRouter } from './router/router.ts';
 import { markRanges, type ServerRender } from './runtime/hydrateState.ts';
 import { setServerProp } from './runtime/serverDom.ts';
@@ -239,7 +239,7 @@ function documentHtml(doc: Document, state: unknown): string {
   if (document !== doc) {
     for (const node of document.head.querySelectorAll(`[${HEAD_ATTR}]`)) {
       if (node.localName === 'title') setTitle(doc.head, node.textContent);
-      else doc.head.append(doc.importNode(node, true));
+      else addTag(doc.head, doc.importNode(node, true));
     }
   }
   if (state !== undefined) {

@@ -44,6 +44,7 @@ VIBE2009 compiler
 VIBE2010 compiler
 VIBE2011 compiler
 VIBE2012 compiler
+VIBE2013 compiler
 VIBE2101 compiler
 VIBE2102 compiler
 VIBE2103 compiler
@@ -160,6 +161,7 @@ VIBE5312 ui
 VIBE5401 ui
 VIBE5402 ui
 VIBE5403 ui
+VIBE5404 ui
 VIBE5501 ui
 VIBE5900 ui
 VIBE6001 language-tools

@@ -7,7 +7,7 @@ description: Render one HTML document with renderToString, and wait for the firs
 
 `renderToString()` runs the same component code that `mount()` runs in the browser and returns one complete HTML document. There is no second compiler and no streamed HTML. This render does not wait for the router: the root is a component tree.
 
-`useHead()` records are written into the document head. A page has one title: while a component sets one, it replaces the `<title>` of your `index.html`, on the server and in the browser, and that title comes back when the component unmounts. `mount()` is unchanged and remains the way a SPA starts.
+`useHead()` records are written into the document head. A page has one title: while a component sets one, it replaces the `<title>` of your `index.html`, on the server and in the browser, and that title comes back when the component unmounts. A `<meta>` does the same with the ones of your `index.html` that have its `name`, `property` or `http-equiv`. `mount()` is unchanged and remains the way a SPA starts.
 
 ```ts
 import { createApp, createHead, type Component } from '@usevibejs/ui';

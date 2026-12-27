@@ -95,7 +95,7 @@ import { RouterLink, RouterView } from '@usevibejs/ui/router';
 - `replace` replaces the current history entry instead of adding one.
 - The link gets the class `router-link-active` while its route is part of the current route, and `router-link-exact-active` and `aria-current="page"` while it is the current route. `activeClass`, `exactActiveClass` and `ariaCurrentValue` change them.
 - Clicks with a modifier key, with the middle button, or on a link with `target="_blank"` are left to the browser.
-- `to` is always a location inside the app. Use a plain `<a href>` for other sites ([VIBE7114](/errors/VIBE7114)).
+- `to` is always a location inside the app, also for `router.push()` and redirects. Use a plain `<a href>` for other sites ([VIBE7114](/errors/VIBE7114)).
 - `RouterView` takes no slot content ([VIBE7115](/errors/VIBE7115)).
 
 When a link needs other markup, build it with `useLink()`. It returns `href`, `isActive`, `isExactActive`, the resolved `route`, and `navigate(event)`, which applies the same click rules:

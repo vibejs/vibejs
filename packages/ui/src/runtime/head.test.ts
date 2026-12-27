@@ -18,6 +18,9 @@ const host = (): HTMLElement => {
   return el;
 };
 
+const contents = (selector: string) =>
+  [...document.head.querySelectorAll(selector)].map((el) => el.getAttribute('content'));
+
 describe('useHead', () => {
   it('creates a head when none exists, then follows the latest createHead()', () => {
     useHead({ title: 'First' });
@@ -120,5 +123,33 @@ describe('createHead', () => {
     scope.stop();
     expect(head.tags()).toEqual([]);
     expect(titles()).toEqual([]);
+  });
+
+  it('replaces the metas of the page with the same key, and brings them back', () => {
+    document.head.innerHTML =
+      '<meta name="description" content="Page"><meta property="og:image" content="/1.png">' +
+      '<meta property="og:image" content="/2.png"><meta name="viewport" content="width=1">';
+    const description = ref('One');
+    const scope = effectScope();
+    const head = createHead();
+    scope.run(() =>
+      head.use(() => ({
+        meta: [
+          { name: 'description', content: description.value },
+          { property: 'og:image', content: '/own.png' },
+          { charset: 'utf-8' },
+        ],
+      })),
+    );
+    expect(contents('meta[name="description"]')).toEqual(['One']);
+    expect(contents('meta[property="og:image"]')).toEqual(['/own.png']);
+    expect(contents('meta[name="viewport"]')).toEqual(['width=1']);
+    description.value = 'Two';
+    expect(contents('meta[name="description"]')).toEqual(['Two']);
+    scope.stop();
+    expect(contents('meta[name="description"]')).toEqual(['Page']);
+    expect(contents('meta[property="og:image"]')).toEqual(['/1.png', '/2.png']);
+    expect(document.head.innerHTML).not.toContain('data-vibe');
+    document.head.innerHTML = '';
   });
 });

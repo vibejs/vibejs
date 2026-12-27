@@ -138,6 +138,9 @@ const register =
     };
   };
 
+/** The path of a page may start with `//`; as an address that would be another site. */
+const inApp = (location: string): string => location.replace(/^[/\\]+/, '/');
+
 /** Returns `routes` as-is; its literal names and paths type the router. */
 export function defineRoutes<const R extends readonly RouteRecordRaw[]>(routes: R): R {
   return routes;
@@ -237,7 +240,7 @@ export function createRouter<const R extends readonly RouteRecordRaw[]>(
     unlisten ??= history.listen((location, _from, info) => {
       offset += info.delta;
       // A failure was handed to afterEach and an error to onError: nothing is left to report.
-      navigate(location, false, true).catch(() => {});
+      navigate(inApp(location), false, true).catch(() => {});
     });
   }
 
@@ -375,7 +378,7 @@ export function createRouter<const R extends readonly RouteRecordRaw[]>(
       // It replaces the entry the page was loaded with, and reports its errors to onError and isReady().
       // A navigation in flight, from an earlier push or install, is the first one already.
       if (currentRoute.value === START_LOCATION && settled === navigations) {
-        navigate(history.location, true).catch(() => {});
+        navigate(inApp(history.location), true).catch(() => {});
       }
     },
     currentRoute,
