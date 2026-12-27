@@ -104,7 +104,7 @@ A provider, controller, enhancer (also a global one) or module class can impleme
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
 | `onModuleInit()`                 | After every object is created, in module order (deepest import first), global enhancers last. |
 | `onApplicationBootstrap()`       | After every `onModuleInit`.                                                                   |
-| `onModuleDestroy()`              | On `close()`, in reverse order.                                                               |
+| `onModuleDestroy()`              | On `close()`, and when one of the hooks above fails, in reverse order.                        |
 | `onApplicationShutdown(signal?)` | After every `onModuleDestroy`.                                                                |
 
 ```ts
