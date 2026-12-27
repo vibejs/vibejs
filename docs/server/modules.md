@@ -98,14 +98,14 @@ Every factory settles before any class is created, so classes can inject a facto
 
 ## Lifecycle hooks
 
-A provider, controller, enhancer or module class can implement these hooks:
+A provider, controller, enhancer (also a global one) or module class can implement these hooks:
 
-| Hook                             | When                                                                   |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| `onModuleInit()`                 | After every object is created, in module order (deepest import first). |
-| `onApplicationBootstrap()`       | After every `onModuleInit`.                                            |
-| `onModuleDestroy()`              | On `close()`, in reverse order.                                        |
-| `onApplicationShutdown(signal?)` | After every `onModuleDestroy`.                                         |
+| Hook                             | When                                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `onModuleInit()`                 | After every object is created, in module order (deepest import first), global enhancers last. |
+| `onApplicationBootstrap()`       | After every `onModuleInit`.                                                                   |
+| `onModuleDestroy()`              | On `close()`, in reverse order.                                                               |
+| `onApplicationShutdown(signal?)` | After every `onModuleDestroy`.                                                                |
 
 ```ts
 import { inject, token, type OnModuleDestroy, type OnModuleInit } from '@usevibejs/server';

@@ -70,6 +70,34 @@ function arrayKeys(schema: StandardSchemaV1): ReadonlySet<string> {
   }
 }
 
+/** The `keys` whose own value has an issue, not something inside it. */
+const refused = ({ issues = [] }: StandardSchemaV1.Result<unknown>, keys: readonly string[]) =>
+  keys.filter((key) => issues.some((issue) => pointer(issue.path) === pointer([key])));
+
+/**
+ * Validates `query`. A value that the schema refuses as a string, but takes as a list, is a list of
+ * one: a schema without a JSON Schema does not say which keys are arrays.
+ */
+async function validateQuery(
+  schema: StandardSchemaV1,
+  query: Readonly<Record<string, string | string[]>>,
+): Promise<StandardSchemaV1.Result<unknown>> {
+  const listing = async (keys: readonly string[]) => {
+    const lists = Object.fromEntries(keys.map((key) => [key, [query[key]]]));
+    return schema['~standard'].validate({ ...query, ...lists });
+  };
+  const result = await schema['~standard'].validate(query);
+  const strings = refused(
+    result,
+    Object.keys(query).filter((key) => typeof query[key] === 'string'),
+  );
+  if (strings.length === 0) return result;
+  const listed = await listing(strings);
+  const mistakes = refused(listed, strings);
+  if (mistakes.length === 0) return listed;
+  return listing(strings.filter((key) => !mistakes.includes(key)));
+}
+
 const isBodyInit = (value: unknown): value is BodyInit =>
   typeof value === 'string' ||
   value instanceof Blob ||
@@ -144,7 +172,6 @@ export function createPipeline(
     if (isFilesBody(def.body)) Object.assign(ctx, { files: await readFiles(req, def.body) });
     const inputs = {
       params: ctx.params,
-      query: def.query && parseQuery(url),
       headers: def.headers && Object.fromEntries(req.headers),
       body: def.body && !isFilesBody(def.body) ? await readJson(req, options.bodyLimit) : undefined,
     };
@@ -154,7 +181,11 @@ export function createPipeline(
       return [{ part, schema }];
     });
     const results = await Promise.all(
-      parts.map(async ({ part, schema }) => schema['~standard'].validate(inputs[part])),
+      parts.map(async ({ part, schema }) =>
+        part === 'query'
+          ? validateQuery(schema, parseQuery(url))
+          : schema['~standard'].validate(inputs[part]),
+      ),
     );
     const errors: ValidationIssue[] = [];
     const validated: Record<string, unknown> = {};

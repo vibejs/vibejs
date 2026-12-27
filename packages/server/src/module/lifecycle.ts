@@ -27,14 +27,15 @@ type Hook = 'onModuleInit' | 'onApplicationBootstrap' | 'onModuleDestroy' | 'onA
 
 type Target = readonly [value: object, rec: ProviderRecord];
 
-/** The built objects of the graph in init order, each once with the first record that built it. */
-function targets(graph: ModuleGraph): Target[] {
+/**
+ * The built objects of the graph, then those of `globals`, in init order; each once with the first
+ * record that built it.
+ */
+function targets(graph: ModuleGraph, globals: readonly ProviderRecord[]): Target[] {
   const values = new Map<object, ProviderRecord>();
-  for (const node of graph.modules) {
-    for (const rec of node.hookTargets) {
-      const value = recordValue(rec);
-      if (typeof value === 'object' && value !== null && !values.has(value)) values.set(value, rec);
-    }
+  for (const rec of [...graph.modules.flatMap((node) => node.hookTargets), ...globals]) {
+    const value = recordValue(rec);
+    if (typeof value === 'object' && value !== null && !values.has(value)) values.set(value, rec);
   }
   return [...values];
 }
@@ -59,8 +60,11 @@ async function run(
 }
 
 /** Runs `onModuleInit` on every target, then `onApplicationBootstrap`; the first error stops it. */
-export async function init(graph: ModuleGraph): Promise<void> {
-  const list = targets(graph);
+export async function init(
+  graph: ModuleGraph,
+  globals: readonly ProviderRecord[] = [],
+): Promise<void> {
+  const list = targets(graph, globals);
   await run(list, 'onModuleInit', []);
   await run(list, 'onApplicationBootstrap', []);
 }
@@ -69,8 +73,12 @@ export async function init(graph: ModuleGraph): Promise<void> {
  * Runs `onModuleDestroy`, then `onApplicationShutdown(signal)`, each in reverse init order. Every
  * hook runs; failures are thrown together afterwards as VIBE9204.
  */
-export async function shutdown(graph: ModuleGraph, signal?: string): Promise<void> {
-  const list = targets(graph).toReversed();
+export async function shutdown(
+  graph: ModuleGraph,
+  signal?: string,
+  globals: readonly ProviderRecord[] = [],
+): Promise<void> {
+  const list = targets(graph, globals).toReversed();
   const errors: unknown[] = [];
   const hooks: string[] = [];
   for (const [hook, args] of [

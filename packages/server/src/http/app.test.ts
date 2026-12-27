@@ -10,7 +10,7 @@ import { JsonLogger, Logger } from '../logger.ts';
 import { Controller, Handle, Module, UseFilters, UseGuards } from '../module/decorators.ts';
 import type { OnModuleInit } from '../module/lifecycle.ts';
 import { inspect, VibeFactory, type Middleware } from './app.ts';
-import type { CanActivate, Ctx, ExceptionFilter, Interceptor } from './context.ts';
+import type { CanActivate, Ctx, ExceptionFilter, Interceptor, RequestContext } from './context.ts';
 
 const srvx = vi.hoisted(() => ({ loaded: vi.fn<() => void>() }));
 vi.mock('srvx', () => {
@@ -336,6 +336,52 @@ describe('VibeFactory.create', () => {
     );
     expect(app.get(Greeting)).toBe('hi');
     expect((await app.request('/users')).status).toBe(200);
+  });
+
+  it('runs the lifecycle hooks of global guards, interceptors and filters', async () => {
+    const calls: string[] = [];
+    const hooked = (name: string) => ({
+      onModuleInit: () => void calls.push(`${name} init`),
+      onModuleDestroy: () => void calls.push(`${name} destroy`),
+      onApplicationShutdown: (signal?: string) => void calls.push(`${name} ${String(signal)}`),
+    });
+    class Guard implements CanActivate {
+      canActivate = () => true;
+      constructor() {
+        Object.assign(this, hooked('guard'));
+      }
+    }
+    class Wrap implements Interceptor {
+      intercept = (_ctx: RequestContext, next: () => Promise<unknown>) => next();
+      constructor() {
+        Object.assign(this, hooked('interceptor'));
+      }
+    }
+    class Filter implements ExceptionFilter {
+      catch = () => undefined;
+      constructor() {
+        Object.assign(this, hooked('filter'));
+      }
+    }
+    @Module({})
+    class Root {
+      constructor() {
+        Object.assign(this, hooked('root'));
+      }
+    }
+    const app = await VibeFactory.create(Root, {
+      guards: [Guard],
+      interceptors: [Wrap],
+      filters: [Filter],
+    });
+    expect(calls).toEqual(['root init', 'guard init', 'interceptor init', 'filter init']);
+    calls.length = 0;
+    await app.close('SIGTERM');
+    const order = ['filter', 'interceptor', 'guard', 'root'];
+    expect(calls).toEqual([
+      ...order.map((name) => `${name} destroy`),
+      ...order.map((name) => `${name} SIGTERM`),
+    ]);
   });
 
   it('throws VIBE9104 for a global guard with constructor parameters', async () => {
