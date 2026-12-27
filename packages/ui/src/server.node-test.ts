@@ -167,12 +167,12 @@ describe('renderToStringAsync into a template', () => {
       state: { text: 'a & b </script>' },
     });
     expect(html).toBe(
-      '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>App</title>' +
+      '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title data-vibe-head="App">Hello</title>' +
         '<link rel="stylesheet" href="/assets/app.css">' +
         '<script id="vibe-state" type="application/json">{"text":"a & b \\u003c/script>"}</script>' +
         '<script type="module" src="/assets/main.js"></script>' +
         // linkedom escapes only quotes in attribute values.
-        '<title data-vibe-head="">Hello</title><meta content="Hi &amp; you" name="description" data-vibe-head="">' +
+        '<meta content="Hi &amp; you" name="description" data-vibe-head="">' +
         '</head><body><div id="app"><p>a&lt;b</p></div><footer>static</footer></body></html>',
     );
     expect(typeof document).toBe('undefined');
@@ -185,7 +185,7 @@ describe('renderToStringAsync into a template', () => {
       state: 1,
     });
     expect(html).toBe(
-      '<!DOCTYPE html><html><head><title>T</title><title data-vibe-head="">Hello</title>' +
+      '<!DOCTYPE html><html><head><title data-vibe-head="T">Hello</title>' +
         '<meta content="Hi &amp; you" name="description" data-vibe-head="">' +
         '<script id="vibe-state" type="application/json">1</script></head>' +
         '<body><main class="root"><p>a&lt;b</p></main></body></html>',

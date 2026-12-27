@@ -1,5 +1,5 @@
 // Server rendering of components compiled by the built vibe(), in a process without a document.
-import { createApp, createHead } from '@usevibejs/ui';
+import { createApp, createHead, type HeadInput } from '@usevibejs/ui';
 import { renderToString, renderToStringAsync } from '@usevibejs/ui/server';
 import { describe, expect, test, vi } from 'vitest';
 import Escape from '../test/server/Escape.vibe';
@@ -9,6 +9,12 @@ import Hooks from '../test/server/Hooks.vibe';
 
 const template =
   '<!doctype html><html><head><title>App</title></head><body><div id="app"></div></body></html>';
+
+/** Every title of the page that renders `head`. */
+async function titles(head: HeadInput): Promise<string[] | null> {
+  const html = await renderToStringAsync(createApp(Head, { head }), { template });
+  return html.match(/<title.*?<\/title>/gs);
+}
 
 describe('text from a user stays text', () => {
   test.each(['</title><script>x()</script>', '</textarea><script>x()</script>'])(
@@ -91,6 +97,13 @@ describe('the head of a failed render is not in the next page', () => {
     expect(html).toContain('content="home"');
     expect(html).not.toMatch(/ada/i);
   });
+});
+
+test('the title of useHead() replaces the title of the template', async () => {
+  expect(await titles({ title: 'Orders <3' })).toEqual([
+    '<title data-vibe-head="App">Orders &lt;3</title>',
+  ]);
+  expect(await titles({})).toEqual(['<title>App</title>']);
 });
 
 test('the fields of v-model are filled, without an error', () => {
