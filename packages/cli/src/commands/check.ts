@@ -2,6 +2,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOCS_BASE, type VibeError } from '@usevibejs/errors';
 import { CATALOG, type CatalogEntry } from '../catalog.gen.ts';
+import { checkApp } from '../check/app.ts';
 import {
   parseCompiler,
   parseCoverage,
@@ -30,7 +31,7 @@ import {
 } from '../project.ts';
 import { runRules } from '../rules/engine.ts';
 
-const STEPS = ['types', 'rules', 'lint', 'format', 'test'] as const;
+const STEPS = ['types', 'rules', 'app', 'lint', 'format', 'test'] as const;
 type StepName = (typeof STEPS)[number];
 
 /** The packages each step runs, with the bin it runs (`''`: loaded by the bin before it). */
@@ -38,6 +39,8 @@ const TOOLS: Record<StepName, [pkg: string, bin: string][]> = {
   types: [['typescript', 'tsc']],
   // Loaded in this process, through its API.
   rules: [['typescript', '']],
+  // Vite is a peer dependency of the CLI.
+  app: [],
   lint: [['oxlint', 'oxlint']],
   format: [['oxfmt', 'oxfmt']],
   test: [
@@ -54,7 +57,7 @@ const VIBE_TOOLS: [pkg: string, bin: string][] = [
 
 const OUT = '.vibejs/check';
 /** The arguments of each step. Report paths are absolute: Vitest resolves them against its own `root`. */
-const args = (root: string): Record<Exclude<StepName, 'rules'>, string[]> => ({
+const args = (root: string): Record<Exclude<StepName, 'rules' | 'app'>, string[]> => ({
   types: ['-b', '--pretty', 'false', '--runExternalCode'],
   lint: ['--format', 'json'],
   format: ['--list-different'],
@@ -183,6 +186,7 @@ function failed(ctx: Ctx, error: JsonEnvelope['error'], next?: string[]): CheckR
     steps: {
       types: skipped,
       rules: { ...skipped, exceptions: 0 },
+      app: { ...skipped, exceptions: 0 },
       lint: skipped,
       format: skipped,
       tests: { ...skipped, passed: 0, failed: 0, skipped: 0 },
@@ -198,13 +202,13 @@ const usage = (ctx: Ctx, name: string) =>
 export const check: CommandDef<CheckResult> = {
   name: 'check',
   summary:
-    'Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently.',
-  usage: 'vibejs check [--only types,rules,lint,format,test] [--fix] [--max N]',
+    'Type-check, apply the framework rules, check the module graph of the server, lint, format-check and test the project with coverage, concurrently.',
+  usage: 'vibejs check [--only types,rules,app,lint,format,test] [--fix] [--max N]',
   examples: ['vibejs check', 'vibejs check --only types,lint', 'vibejs check --fix --max 50'],
   options: {
     only: {
       type: 'string',
-      description: 'Run only these steps: types, rules, lint, format, test.',
+      description: 'Run only these steps: types, rules, app, lint, format, test.',
     },
     fix: { type: 'boolean', description: 'Apply lint fixes and format the files first.' },
     max: { type: 'string', description: 'Show at most N diagnostics (default 20).' },
@@ -257,7 +261,7 @@ export const check: CommandDef<CheckResult> = {
     const pending = Promise.all(
       STEPS.map(async (s) => {
         const bin = bins[s];
-        if (!bin || s === 'rules') return undefined;
+        if (!bin || s === 'rules' || s === 'app') return undefined;
         const at = ctx.now();
         const r = await exec(bin, args(root)[s]);
         return { r, ms: ctx.now() - at };
@@ -287,7 +291,13 @@ export const check: CommandDef<CheckResult> = {
       return { ...result, ms: ctx.now() - at };
     };
     const rules = only.includes('rules') ? await applyRules() : undefined;
-    const [types, , lint, format, tests] = await pending;
+    const applyApp = async () => {
+      const at = ctx.now();
+      const result = await checkApp(root);
+      return result && { ...result, ms: ctx.now() - at };
+    };
+    const app = only.includes('app') ? await applyApp() : undefined;
+    const [types, , , lint, format, tests] = await pending;
 
     const errors: VibeError[] = [];
     const or8301 = (tool: string, r: ExecResult, ds: CheckDiagnostic[] | null | undefined) => {
@@ -330,7 +340,7 @@ export const check: CommandDef<CheckResult> = {
     // Without a test report there is no coverage to read.
     const coverage = tests && report && or8301('vitest', tests.r, totals?.diagnostics);
 
-    const all = [tsc, ruled, oxlint, oxfmt, vitest, coverage]
+    const all = [tsc, ruled, app?.diagnostics, oxlint, oxfmt, vitest, coverage]
       .flatMap((ds) => ds ?? [])
       .map((d) => enrich(d, CATALOG, d.code === 'TS1241' ? sourceLine(root, d) : undefined))
       // A tsc diagnostic with a VIBE code comes from the mapper.
@@ -358,6 +368,7 @@ export const check: CommandDef<CheckResult> = {
       steps: {
         types: step(tsc, types?.ms),
         rules: { ...step(ruled, rules?.ms), exceptions: rules?.exceptions ?? 0 },
+        app: { ...step(app?.diagnostics, app?.ms), exceptions: app?.exceptions ?? 0 },
         lint: step(oxlint, lint?.ms),
         format: step(oxfmt, format?.ms),
         tests: {

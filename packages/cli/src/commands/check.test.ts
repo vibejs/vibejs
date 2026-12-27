@@ -15,12 +15,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { CatalogEntry } from '../catalog.gen.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
 import { compilerSrc, installCompiler } from '../../test/app.ts';
+import { checkApp } from '../check/app.ts';
 import { exitCode, type CheckDiagnostic, type CheckResult } from '../output.ts';
 import { runRules } from '../rules/engine.ts';
 import { check, enrich } from './check.ts';
 
 // The rules have their own tests, on the real TypeScript; the stub installed here has no API.
 vi.mock('../rules/engine.ts', () => ({ runRules: vi.fn<typeof runRules>() }));
+vi.mock('../check/app.ts', () => ({ checkApp: vi.fn<typeof checkApp>() }));
 
 const fixtures = new URL('../../test/fixtures/', import.meta.url);
 const tool = (name: string) => readFileSync(new URL(`tools/${name}`, fixtures), 'utf8');
@@ -45,6 +47,7 @@ beforeAll(() => import(pathToFileURL(compilerSrc).href), 60_000);
 
 beforeEach(() => {
   vi.mocked(runRules).mockReset().mockResolvedValue({ diagnostics: [], exceptions: 0 });
+  vi.mocked(checkApp).mockReset().mockResolvedValue(undefined);
   root = mkdtempSync(join(tmpdir(), 'vibejs-check-'));
   // broken/ holds the sources the recorded output points into (TS1241 reads its line). Its .vibe
   // files, which the compile step reads, join only the tests that call vibeSeeds().
@@ -631,6 +634,7 @@ describe('options', () => {
     expect(r.steps).toEqual({
       types: { status: 'failed', errors: 3, warnings: 0, ms: 0 },
       rules: { status: 'skipped', errors: 0, warnings: 0, ms: 0, exceptions: 0 },
+      app: { status: 'skipped', errors: 0, warnings: 0, ms: 0, exceptions: 0 },
       lint: { status: 'skipped', errors: 0, warnings: 0, ms: 0 },
       format: { status: 'skipped', errors: 0, warnings: 0, ms: 0 },
       tests: { status: 'skipped', errors: 0, warnings: 0, ms: 0, passed: 0, failed: 0, skipped: 0 },
@@ -701,19 +705,45 @@ it('times each step and the whole run with ctx.now', async () => {
   expect(r.durationMs).toBe(30);
 });
 
-describe('the rules step', () => {
-  const finding: CheckDiagnostic = {
-    source: 'vibejs',
-    code: 'VIBE8701',
-    severity: 'error',
-    file: 'src/math.ts',
-    loc: 'src/math.ts:1:1',
-    range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
-    message: 'The result is never read.',
-    docs: 'https://vibejs.org/v0/errors/VIBE8701',
-    fixes: ['Read the result.'],
-  };
+const finding: CheckDiagnostic = {
+  source: 'vibejs',
+  code: 'VIBE8701',
+  severity: 'error',
+  file: 'src/math.ts',
+  loc: 'src/math.ts:1:1',
+  range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+  message: 'The result is never read.',
+  docs: 'https://vibejs.org/v0/errors/VIBE8701',
+  fixes: ['Read the result.'],
+};
 
+describe('the app step', () => {
+  it('is skipped without a server and by the other steps', async () => {
+    const { r } = await run({}, CLEAN);
+    expect(checkApp).toHaveBeenCalledExactlyOnceWith(root);
+    expect(r).toMatchObject({ ok: true, steps: { app: { status: 'skipped' } } });
+    await run({ only: 'types' }, CLEAN);
+    expect(checkApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails the check with its errors and counts the exceptions', async () => {
+    const found = { ...finding, code: 'VIBE9303' };
+    vi.mocked(checkApp).mockResolvedValue({ diagnostics: [found], exceptions: 1 });
+    const { r, calls } = await run({ only: 'app' });
+    expect(calls).toEqual([]);
+    expect(exitCode(r)).toBe(1);
+    expect(r.diagnostics).toEqual([found]);
+    expect(r.steps.app).toEqual({ status: 'failed', errors: 1, warnings: 0, ms: 0, exceptions: 1 });
+  });
+
+  it('passes a complete app', async () => {
+    vi.mocked(checkApp).mockResolvedValue({ diagnostics: [], exceptions: 0 });
+    const { r } = await run({ only: 'app' });
+    expect(r).toMatchObject({ ok: true, steps: { app: { status: 'passed' } } });
+  });
+});
+
+describe('the rules step', () => {
   it('fails the check with its errors and counts the exceptions', async () => {
     vi.mocked(runRules).mockResolvedValue({ diagnostics: [finding], exceptions: 2 });
     const { r } = await run({}, CLEAN);

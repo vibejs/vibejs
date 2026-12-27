@@ -2,7 +2,7 @@
 import { defineContract, get } from '@usevibejs/contract';
 import { describe, expect, it, vi } from 'vitest';
 import { caught } from '../../test/log.ts';
-import { inject, token } from '../index.ts';
+import { inject, token, type Provider, type Token } from '../index.ts';
 import { JsonLogger } from '../logger.ts';
 import { Controller, Handle, Module, UseGuards } from '../module/decorators.ts';
 import type { ModuleImport } from '../module/graph.ts';
@@ -119,5 +119,65 @@ describe('inspect', () => {
     @Module({})
     class Empty {}
     expect(await both(Empty, { basePath: 'api' })).toMatchObject({ code: 'VIBE9405' });
+  });
+});
+
+describe('inspect with the injected tokens', () => {
+  class Db {}
+  class Clock {}
+  class Service {}
+  const Url = token<string>('Url');
+  const app = (providers: Provider[], tokens: [object, Token<unknown>[]][], guards = [Guard]) => {
+    @Module({ providers })
+    class AppModule {}
+    const injected = new Map<object, Token<unknown>[]>(tokens);
+    return () => inspect(AppModule, { guards }, (built) => injected.get(built) ?? []);
+  };
+  class Guard implements CanActivate {
+    canActivate(): boolean {
+      return true;
+    }
+  }
+
+  it('passes when every token is visible, and never calls a factory', () => {
+    const useFactory = vi.fn<() => string>();
+    const providers = [Db, Service, { provide: Url, useFactory }];
+    const tokens: [object, Token<unknown>[]][] = [
+      [Service, [Db, Url, Url]],
+      [useFactory, [Db]],
+      [Guard, [Service]],
+    ];
+    expect(app(providers, tokens)().modules).toHaveLength(1);
+    expect(useFactory).not.toHaveBeenCalled();
+  });
+
+  it('throws VIBE9102 for a class, a global guard and the inject list of a factory', () => {
+    const missing = { token: 'Clock', module: 'AppModule' };
+    expect(app([Service], [[Service, [Clock]]])).toThrow(
+      expect.objectContaining({
+        code: 'VIBE9102',
+        args: { ...missing, chain: 'Service -> Clock' },
+      }),
+    );
+    expect(app([], [[Guard, [Clock]]])).toThrow(
+      expect.objectContaining({ code: 'VIBE9102', args: { ...missing, chain: 'Guard -> Clock' } }),
+    );
+    const url = { provide: Url, useFactory: () => '', inject: [Clock] };
+    expect(app([url], [])).toThrow(
+      expect.objectContaining({ code: 'VIBE9102', args: { ...missing, chain: 'Url -> Clock' } }),
+    );
+  });
+
+  it('throws VIBE9103 for a cycle', () => {
+    const tokens: [object, Token<unknown>[]][] = [
+      [Service, [Db]],
+      [Db, [Service]],
+    ];
+    expect(app([Service, Db], tokens)).toThrow(
+      expect.objectContaining({
+        code: 'VIBE9103',
+        args: { cycle: 'Service -> Db -> Service', module: 'AppModule' },
+      }),
+    );
   });
 });

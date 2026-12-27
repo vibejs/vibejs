@@ -33,16 +33,27 @@ const ALLOW =
 const NEXT_LINE = /^\r?\n.*/;
 const NEXT_TAG = /^\s*<[^\s>]+(?:"[^"]*"|'[^']*'|[^"'>])*>/;
 
-interface Finding {
+/** The code of the `app` step's own finding, whose exceptions that step reads. */
+export const UNREACHED = 'VIBE8505';
+
+export interface Finding {
   start: number;
   end: number;
   error: VibeError;
 }
 
-/** The findings that no exception covers, with an error for each unusable exception. */
-function applyExceptions(text: string, findings: Finding[]) {
+/**
+ * The findings that no exception covers, with an error for each unusable exception. An exception
+ * for a code that is not `mine` belongs to another step.
+ */
+export function applyExceptions(
+  text: string,
+  findings: Finding[],
+  mine: (code: string | undefined) => boolean,
+): { findings: Finding[]; exceptions: number } {
   let exceptions = 0;
   for (const { 0: line, 1: code, 2: reason, index } of text.matchAll(ALLOW)) {
+    if (!mine(code)) continue;
     const end = index + line.length;
     const start = end - line.trimStart().length;
     if (!code || !reason) {
@@ -66,6 +77,27 @@ function applyExceptions(text: string, findings: Finding[]) {
 function position(text: string, offset: number) {
   const before = text.slice(0, offset).split('\n');
   return { line: before.length - 1, character: before.at(-1)!.length };
+}
+
+/** The diagnostic of a finding in the file `path` (relative to the project) with the source `text`. */
+export function diagnose(
+  path: string,
+  text: string,
+  { start, end, error }: Finding,
+): CheckDiagnostic {
+  const { code, message, docs, fixes } = envelopeError(error);
+  const at = position(text, start);
+  return {
+    source: 'vibejs',
+    code,
+    severity: 'error',
+    file: path,
+    loc: `${path}:${at.line + 1}:${at.character + 1}`,
+    range: { start: at, end: position(text, end) },
+    message,
+    docs,
+    fixes,
+  };
 }
 
 /**
@@ -125,24 +157,10 @@ export async function runRules(
         findings = [];
         visit(file);
         const text = file.originalText;
-        const result = applyExceptions(text, findings);
+        const result = applyExceptions(text, findings, (code) => code !== UNREACHED);
         exceptions += result.exceptions;
         const path = rel(root, name);
-        for (const { start, end, error } of result.findings) {
-          const { code, message, docs, fixes } = envelopeError(error);
-          const at = position(text, start);
-          diagnostics.push({
-            source: 'vibejs',
-            code,
-            severity: 'error',
-            file: path,
-            loc: `${path}:${at.line + 1}:${at.character + 1}`,
-            range: { start: at, end: position(text, end) },
-            message,
-            docs,
-            fixes,
-          });
-        }
+        diagnostics.push(...result.findings.map((finding) => diagnose(path, text, finding)));
       }
     }
   } finally {

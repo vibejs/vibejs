@@ -14,6 +14,7 @@ it('passes vibejs check with no diagnostics and 100% coverage per file', () => {
     steps: {
       types: { status: 'passed' },
       rules: { status: 'passed', exceptions: 0 },
+      app: { status: 'passed', exceptions: 0 },
       lint: { status: 'passed' },
       format: { status: 'passed' },
       tests: { status: 'passed', failed: 0 },

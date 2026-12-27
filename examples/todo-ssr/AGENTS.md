@@ -12,7 +12,7 @@ Commands (always the local CLI, never a global one):
 - `npx --no vibejs explain VIBE####` explains an error code offline.
 - `npx --no vibejs dev` serves the UI and the API on one port; it reuses a running dev server.
 - `npx --no vibejs errors --json` lists the errors of the running dev server.
-- Done = `npx --no vibejs check --json` exits 0 (types, rules, lint, format, tests, coverage per file).
+- Done = `npx --no vibejs check --json` exits 0 (types, rules, app, lint, format, tests, coverage per file).
 - `npx --no vibejs g resource|component|page <name>` adds code with its tests; `--dry-run --json` previews it.
 - `npx --no vibejs routes --json`, `npx --no vibejs components --json` and `npx --no vibejs di --json` show the app's routes, components and providers; `npx --no vibejs request <METHOD> <path> --json` calls the API.
 - `npx --no vibejs mcp` serves these commands to MCP clients; `npx --no vibejs agents sync` refreshes this block, the skills and `.mcp.json`.

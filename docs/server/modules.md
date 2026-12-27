@@ -26,7 +26,7 @@ export class TodosModule {}
 export class AppModule {}
 ```
 
-A module sees its own providers, the exports of the modules it imports and the exports of global modules. Anything else fails at startup with [VIBE9102](/errors/VIBE9102), which names the module and the chain that asked for the token. Modules cannot import each other in a cycle ([VIBE9202](/errors/VIBE9202)), and every imported class needs its own `@Module()` ([VIBE9201](/errors/VIBE9201)).
+A module sees its own providers, the exports of the modules it imports and the exports of global modules. Anything else fails at startup, and before that in `vibejs check`, with [VIBE9102](/errors/VIBE9102), which names the module and the chain that asked for the token. Modules cannot import each other in a cycle ([VIBE9202](/errors/VIBE9202)), and every imported class needs its own `@Module()` ([VIBE9201](/errors/VIBE9201)).
 
 A module can export an imported module, which passes that module's exports on to its own importers. `@Module({ global: true })` makes the exports visible everywhere without an import; use it for cross-cutting services such as a database client.
 

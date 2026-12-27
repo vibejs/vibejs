@@ -40,6 +40,7 @@ import { api } from './api.ts';
   </button>
 </template>
 `,
+  'src/app-step.ts': '// vibe-allow VIBE8505: read by the app step\nexport {};\n',
   'src/skipped.test.ts': `import { api } from './api.ts';
 void api.todos.list();
 `,
@@ -75,6 +76,10 @@ it('reads exceptions in files with CRLF lines', () => {
 
 it('covers the start tag after an HTML comment, not its children', () => {
   expect(at('src/Template.vibe')).toEqual([['VIBE8701', '11:16']]);
+});
+
+it('leaves the exceptions of the app step to it', () => {
+  expect(at('src/app-step.ts')).toEqual([]);
 });
 
 it('does not check test files', () => {

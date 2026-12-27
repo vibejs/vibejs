@@ -103,7 +103,7 @@ export const TOOLS: readonly Tool[] = [
     'Call it after every change; it reports diagnostics with docs links and fixes.',
     z.object({
       only: z
-        .array(z.enum(['types', 'rules', 'lint', 'format', 'test']))
+        .array(z.enum(['types', 'rules', 'app', 'lint', 'format', 'test']))
         .min(1)
         .optional(),
       max: limit,

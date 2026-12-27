@@ -4,6 +4,8 @@ import {
   get,
   instantiate,
   providerRecord,
+  verify,
+  type InjectedTokens,
   type Injector,
   type Provider,
   type ProviderRecord,
@@ -176,10 +178,23 @@ function describeApp(
 
 /**
  * Scans `root` and returns its routes and modules. Constructs nothing: no provider, controller,
- * enhancer or lifecycle hook runs. Throws the same scan errors as `VibeFactory.create`.
+ * enhancer or lifecycle hook runs. Throws the same scan errors as `VibeFactory.create`. With
+ * `injected`, which tells what each class and factory passes to `inject()`, a missing provider
+ * (VIBE9102) and a cycle (VIBE9103) are errors too.
  */
-export function inspect(root: ModuleImport, options: AppOptions = {}): AppInspection {
-  return describeApp(scanApp(root, options), options);
+export function inspect(
+  root: ModuleImport,
+  options: AppOptions = {},
+  injected?: InjectedTokens,
+): AppInspection {
+  const scanned = scanApp(root, options);
+  if (injected) {
+    const { records, root: node } = scanned.graph;
+    const { guards = [], interceptors = [], filters = [] } = options;
+    const globals = [...guards, ...interceptors, ...filters];
+    verify([...records, ...globals.map((cls) => providerRecord(cls, node.scope))], injected);
+  }
+  return describeApp(scanned, options);
 }
 
 /** Turns a module graph into a running application. */
