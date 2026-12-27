@@ -125,7 +125,9 @@ describe('generate', () => {
       '<div><Item><template #a v-if="text">A</template><template #b>B</template></Item></div>',
     );
     expect(code).toContain('_createComponent(Item, {}, {\n    b: () => {');
-    expect(code).toContain('    $: [\n      () => ($setup.text ? { name: "a", fn: () => {');
+    expect(code).toContain(
+      '    $: [\n      ((_slot0) => () => ($setup.text ? { name: "a", fn: _slot0 } : null))(() => {',
+    );
   });
 
   it('passes isSingleRoot only for the only root, and _sfc for the file itself', () => {

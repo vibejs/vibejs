@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import Panel from './Panel.vibe';
+
+defineProps<{ n: number }>();
+</script>
+
+<template>
+  <div>
+    <Panel>
+      <template v-if="n > 0" #header>n is {{ n }} <input /></template>
+      <template v-else #header>none</template>
+    </Panel>
+  </div>
+</template>

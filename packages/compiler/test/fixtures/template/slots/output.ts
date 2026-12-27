@@ -36,7 +36,7 @@ function _render($setup: any, $props: any, $ctx: any) {
       return _n5
     },
     $: [
-      () => ($setup.open ? { name: "footer", fn: () => {
+      ((_slot2) => () => ($setup.open ? { name: "footer", fn: _slot2 } : null))(() => {
         const _n4 = _createSlot("footer", {
           rows: () => $setup.rows,
         }, () => {
@@ -44,7 +44,7 @@ function _render($setup: any, $props: any, $ctx: any) {
           return _n3
         })
         return _n4
-      } } : null),
+      }),
     ],
   }, true)
   return _n0
