@@ -1,0 +1,52 @@
+name: Ecosystem
+
+# Tests the libraries of the ecosystem against the core of this commit, every night and on pull
+# requests with the label `ecosystem`. Not a required check.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+  schedule:
+    - cron: '47 3 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecosystem-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  library:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ecosystem')
+    strategy:
+      fail-fast: false
+      matrix:
+        library:
+          - vibeauth
+          - vibedb
+          - vibequery
+          - vibeform
+          - vibecn
+          - vibeshield
+          - vibebilling
+          - vibeflags
+          - vibetable
+          - vibevirtual
+          - vibejobs
+          - vibemail
+          - vibestorage
+          - vibesocket
+          - vibeuse
+          - vibemotion
+          - vibednd
+          - vibei18n
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+      - run: pnpm build
+      # The summary page of the run shows the rows of all jobs.
+      - run: node scripts/ecosystem.ts ${{ matrix.library }} >> "$GITHUB_STEP_SUMMARY"

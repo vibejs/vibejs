@@ -113,27 +113,42 @@ function untar(tgz: Buffer): Map<string, Buffer> {
   return files;
 }
 
+/** Packs the package in `dir` into `out` and returns its name and its tarball. */
+export function pack(dir: string, out: string): { name: string; filename: string } {
+  // A shell command, so that Windows resolves pnpm.cmd. A `prepack` script would print into the JSON.
+  return JSON.parse(
+    execSync(
+      `pnpm pack --json --config.ignore-scripts=true --pack-destination ${JSON.stringify(out)}`,
+      {
+        cwd: dir,
+        encoding: 'utf8',
+      },
+    ),
+  );
+}
+
+/** Packs every public package under `root` into `out`. */
+export function packPublic(
+  root: string,
+  out: string,
+): { dir: string; name: string; filename: string }[] {
+  return globSync('packages/*/package.json', { cwd: root })
+    .toSorted()
+    .filter((file) => JSON.parse(readFileSync(join(root, file), 'utf8')).private !== true)
+    .map((file) => ({ dir: join(root, dirname(file)), ...pack(join(root, dirname(file)), out) }));
+}
+
 /** Packs and checks every public package under `root`, prints the problems, returns the exit code. */
 export function main(root: string): number {
   const out = mkdtempSync(join(tmpdir(), 'vibejs-pack-check-'));
   const problems: string[] = [];
   try {
-    for (const file of globSync('packages/*/package.json', { cwd: root }).toSorted()) {
-      const dir = join(root, dirname(file));
-      const source: PackedManifest = JSON.parse(readFileSync(join(root, file), 'utf8'));
-      if (source.private === true) continue;
-      // A shell command, so that Windows resolves pnpm.cmd.
-      const { filename } = JSON.parse(
-        execSync(`pnpm pack --json --pack-destination ${JSON.stringify(out)}`, {
-          cwd: dir,
-          encoding: 'utf8',
-        }),
-      );
+    for (const { dir, name, filename } of packPublic(root, out)) {
       const packed = untar(readFileSync(filename));
-      const read = (name: string): string => packed.get(name)!.toString('utf8');
+      const read = (file: string): string => packed.get(file)!.toString('utf8');
       const manifest: PackedManifest = JSON.parse(read('package.json'));
       for (const problem of checkPackage(dir, manifest, [...packed.keys()], read)) {
-        problems.push(`${source.name}: ${problem}`);
+        problems.push(`${name}: ${problem}`);
       }
     }
   } finally {
