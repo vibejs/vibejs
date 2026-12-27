@@ -188,7 +188,7 @@ const app = createApp(App).provide(CartKey, createCart());
 
 Every component that calls `useCart()` reads and changes the same state, and the template unwraps the refs as usual. Keep the writes in the functions that `createCart()` returns, so that every change goes through one place. A test provides a new cart to each mount, so there is nothing to reset.
 
-**Never keep a visitor's data at module scope.** A server loads a module once and uses it for every request. A `ref` at module scope that holds a user or a cart is therefore shared by all visitors, and one visitor's data shows up in another's page. A new app for each request, with its own provided state, keeps them apart.
+**Never keep a visitor's data at module scope.** A server loads a module once and uses it for every request. A `ref` at module scope that holds a user or a cart is therefore shared by all visitors, and one visitor's data shows up in another's page. A new app for each request, with its own provided state, keeps them apart. In a project with `entry-server.ts`, `vibejs check` reports such state as [VIBE8710](/errors/VIBE8710).
 
 For state that belongs to one part of the tree, call [`provide()`](./provide-inject.md) in the component at its top instead.
 
