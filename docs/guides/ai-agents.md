@@ -55,9 +55,10 @@ A command exits with:
 
 The `rules` step of `vibejs check` reports code that is valid TypeScript but fails without a message, using the types of the script and the templates. Each finding is an error:
 
-| Code                         | Reports                                       |
-| ---------------------------- | --------------------------------------------- |
-| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads. |
+| Code                         | Reports                                           |
+| ---------------------------- | ------------------------------------------------- |
+| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.     |
+| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value. |
 
 The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 
