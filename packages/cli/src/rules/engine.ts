@@ -1,0 +1,151 @@
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { VibeError } from '@usevibejs/errors';
+import type { Node } from 'typescript/ast';
+import type { Checker } from 'typescript/sync';
+import { rel } from '../check/parse.ts';
+import { vibeError } from '../errors.gen.ts';
+import { envelopeError, type CheckDiagnostic } from '../output.ts';
+import { apiResult } from './api-result.ts';
+
+interface RuleContext {
+  ts: typeof import('typescript/ast');
+  checker: Checker;
+  /** Whether `node` is in a source file of the project, not in a package or a library file. */
+  own: (node: Node) => boolean;
+  report: (node: Node, error: VibeError) => void;
+}
+
+/** Called once per tsconfig project; the visitor it returns gets each node of each file once. */
+export type Rule = (ctx: RuleContext) => (node: Node) => void;
+
+const RULES: Rule[] = [apiResult];
+
+/** Rules check the app: a test that ignores something fails by itself. */
+const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
+
+/** A line `// vibe-allow VIBE####: reason`, or the same in an HTML comment. */
+const ALLOW =
+  /^[ \t]*(?:\/\/|<!--)[ \t]*vibe-allow\b[ \t]*(VIBE\d{4})?[ \t]*(?::[ \t]*(.*?))?[ \t]*(?:-->)?[ \t\r]*$/gm;
+/** What an exception covers: the next line, or the whole start tag that begins there. */
+const NEXT_LINE = /^\r?\n.*/;
+const NEXT_TAG = /^\s*<[^\s>]+(?:"[^"]*"|'[^']*'|[^"'>])*>/;
+
+interface Finding {
+  start: number;
+  end: number;
+  error: VibeError;
+}
+
+/** The findings that no exception covers, with an error for each unusable exception. */
+function applyExceptions(text: string, findings: Finding[]) {
+  let exceptions = 0;
+  for (const { 0: line, 1: code, 2: reason, index } of text.matchAll(ALLOW)) {
+    const end = index + line.length;
+    const start = end - line.trimStart().length;
+    if (!code || !reason) {
+      findings.push({ start, end, error: vibeError('VIBE8790') });
+      continue;
+    }
+    const rest = text.slice(line.endsWith('\r') ? end - 1 : end);
+    const until =
+      end + Math.max(...[NEXT_LINE, NEXT_TAG].map((next) => next.exec(rest)?.[0].length ?? 0));
+    const left = findings.filter((f) => f.error.code !== code || f.start < end || f.start > until);
+    if (left.length === findings.length) {
+      findings.push({ start, end, error: vibeError('VIBE8791', { code }) });
+    } else {
+      findings = left;
+      exceptions++;
+    }
+  }
+  return { findings, exceptions };
+}
+
+function position(text: string, offset: number) {
+  const before = text.slice(0, offset).split('\n');
+  return { line: before.length - 1, character: before.at(-1)!.length };
+}
+
+/**
+ * Runs the rules on the files of the project's tsconfig files, with the types of the project's own
+ * TypeScript. Its content mapper gives the types inside `.vibe` files and the original positions.
+ */
+export async function runRules(
+  root: string,
+): Promise<{ diagnostics: CheckDiagnostic[]; exceptions: number }> {
+  const { resolve } = createRequire(join(root, 'package.json'));
+  const { API }: typeof import('typescript/sync') = await import(
+    pathToFileURL(resolve('typescript/sync')).href
+  );
+  const ts: RuleContext['ts'] = await import(pathToFileURL(resolve('typescript/ast')).href);
+
+  const dir = `${root.replaceAll('\\', '/')}/`;
+  const own = (file: string) => file.startsWith(dir) && !file.includes('/node_modules/');
+  const diagnostics: CheckDiagnostic[] = [];
+  let exceptions = 0;
+
+  const api = new API({ cwd: root, runExternalCode: true });
+  try {
+    const configs = [`${dir}tsconfig.json`];
+    for (const config of configs) {
+      const { projectReferences, errors } = api.parseConfigFile(config);
+      if (errors.length) throw new Error(`${rel(root, config)}: ${errors[0].text}`);
+      for (const { path } of projectReferences ?? []) {
+        const file = path.endsWith('.json') ? path : `${path}/tsconfig.json`;
+        if (!configs.includes(file)) configs.push(file);
+      }
+    }
+    const snapshot = api.createSnapshot({ openProjects: configs });
+    const seen = new Set<string>();
+    for (const { program, checker } of snapshot.getProjects()) {
+      let findings: Finding[] = [];
+      const visitors = RULES.map((rule) =>
+        rule({
+          ts,
+          checker,
+          own: (node) => own(node.getSourceFile().fileName),
+          report(node, error) {
+            const file = node.getSourceFile();
+            const range = { pos: node.getStart(), end: node.getEnd() };
+            const { pos, end } = file.spanMap?.virtualToOriginalSpan(range).range ?? range;
+            findings.push({ start: pos, end, error });
+          },
+        }),
+      );
+      const visit = (node: Node) => {
+        for (const visitor of visitors) visitor(node);
+        node.forEachChild(visit);
+      };
+      for (const name of program.getRootFileNames()) {
+        if (seen.has(name) || !own(name) || TEST_FILE.test(name)) continue;
+        seen.add(name);
+        const file = program.getSourceFile(name)!;
+        findings = [];
+        visit(file);
+        const text = file.originalText;
+        const result = applyExceptions(text, findings);
+        exceptions += result.exceptions;
+        const path = rel(root, name);
+        for (const { start, end, error } of result.findings) {
+          const { code, message, docs, fixes } = envelopeError(error);
+          const at = position(text, start);
+          diagnostics.push({
+            source: 'vibejs',
+            code,
+            severity: 'error',
+            file: path,
+            loc: `${path}:${at.line + 1}:${at.character + 1}`,
+            range: { start: at, end: position(text, end) },
+            message,
+            docs,
+            fixes,
+          });
+        }
+      }
+    }
+  } finally {
+    api.close();
+  }
+  return { diagnostics, exceptions };
+}

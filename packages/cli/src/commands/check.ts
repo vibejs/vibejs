@@ -28,13 +28,16 @@ import {
   resolveTool,
   vibeFiles,
 } from '../project.ts';
+import { runRules } from '../rules/engine.ts';
 
-const STEPS = ['types', 'lint', 'format', 'test'] as const;
+const STEPS = ['types', 'rules', 'lint', 'format', 'test'] as const;
 type StepName = (typeof STEPS)[number];
 
 /** The packages each step runs, with the bin it runs (`''`: loaded by the bin before it). */
 const TOOLS: Record<StepName, [pkg: string, bin: string][]> = {
   types: [['typescript', 'tsc']],
+  // Loaded in this process, through its API.
+  rules: [['typescript', '']],
   lint: [['oxlint', 'oxlint']],
   format: [['oxfmt', 'oxfmt']],
   test: [
@@ -43,7 +46,7 @@ const TOOLS: Record<StepName, [pkg: string, bin: string][]> = {
   ],
 };
 
-/** The types step also needs these when the project has `.vibe` files: the mapper and the compile step. */
+/** The types and rules steps also need these when the project has `.vibe` files: the mapper and the compiler. */
 const VIBE_TOOLS: [pkg: string, bin: string][] = [
   ['@usevibejs/language-tools', ''],
   ['@usevibejs/compiler', ''],
@@ -51,7 +54,7 @@ const VIBE_TOOLS: [pkg: string, bin: string][] = [
 
 const OUT = '.vibejs/check';
 /** The arguments of each step. Report paths are absolute: Vitest resolves them against its own `root`. */
-const args = (root: string): Record<StepName, string[]> => ({
+const args = (root: string): Record<Exclude<StepName, 'rules'>, string[]> => ({
   types: ['-b', '--pretty', 'false', '--runExternalCode'],
   lint: ['--format', 'json'],
   format: ['--list-different'],
@@ -74,10 +77,12 @@ const args = (root: string): Record<StepName, string[]> => ({
   ],
 });
 
-/** TypeScript 7.1 runs content mappers; a 7.1 prerelease passes. */
-const tsTooOld = (version: string) => {
+/** TypeScript 7.1 runs content mappers. A 7.1 prerelease does too, but its API lacks what the rules use. */
+const tsTooOld = (version: string, step: StepName) => {
   const [major, minor] = version.split('.').map(Number);
-  return major < 7 || (major === 7 && minor < 1);
+  return (
+    major < 7 || (major === 7 && minor < 1) || (step === 'rules' && version.startsWith('7.1.0-'))
+  );
 };
 
 const TS1241_FIX =
@@ -177,6 +182,7 @@ function failed(ctx: Ctx, error: JsonEnvelope['error'], next?: string[]): CheckR
     durationMs: 0,
     steps: {
       types: skipped,
+      rules: { ...skipped, exceptions: 0 },
       lint: skipped,
       format: skipped,
       tests: { ...skipped, passed: 0, failed: 0, skipped: 0 },
@@ -191,11 +197,15 @@ const usage = (ctx: Ctx, name: string) =>
 
 export const check: CommandDef<CheckResult> = {
   name: 'check',
-  summary: 'Type-check, lint, format-check and test the project with coverage, concurrently.',
-  usage: 'vibejs check [--only types,lint,format,test] [--fix] [--max N]',
+  summary:
+    'Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently.',
+  usage: 'vibejs check [--only types,rules,lint,format,test] [--fix] [--max N]',
   examples: ['vibejs check', 'vibejs check --only types,lint', 'vibejs check --fix --max 50'],
   options: {
-    only: { type: 'string', description: 'Run only these steps: types, lint, format, test.' },
+    only: {
+      type: 'string',
+      description: 'Run only these steps: types, rules, lint, format, test.',
+    },
     fix: { type: 'boolean', description: 'Apply lint fixes and format the files first.' },
     max: { type: 'string', description: 'Show at most N diagnostics (default 20).' },
   },
@@ -211,24 +221,26 @@ export const check: CommandDef<CheckResult> = {
     if (!root) return failed(ctx, envelopeError(vibeError('VIBE8001', { cwd: ctx.cwd })));
 
     const bins: Partial<Record<StepName, string>> = {};
-    const missing: string[] = [];
-    const vibe = only.includes('types') ? vibeFiles(root) : [];
+    const missing = new Set<string>();
+    const vibe = only.includes('types') || only.includes('rules') ? vibeFiles(root) : [];
     for (const s of STEPS.filter((name) => only.includes(name))) {
-      const tools = s === 'types' && vibe.length ? [...TOOLS.types, ...VIBE_TOOLS] : TOOLS[s];
+      const typed = s === 'types' || s === 'rules';
+      const tools = typed && vibe.length ? [...TOOLS[s], ...VIBE_TOOLS] : TOOLS[s];
       for (const [pkg, bin] of tools) {
         const tool = resolveTool(root, pkg, bin);
-        if (!tool || (bin && !tool.bin) || (pkg === 'typescript' && tsTooOld(tool.version))) {
-          missing.push(pkg);
+        if (!tool || (bin && !tool.bin) || (pkg === 'typescript' && tsTooOld(tool.version, s))) {
+          missing.add(pkg);
         } else if (bin) bins[s] = tool.bin;
       }
     }
-    if (missing.length) {
+    if (missing.size) {
       // Without a tag, npm keeps the range of a TypeScript that package.json already lists.
-      const pkgs = missing.map((pkg) => (pkg === 'typescript' ? 'typescript@latest' : pkg));
+      const pkgs = [...missing].map((pkg) => (pkg === 'typescript' ? 'typescript@latest' : pkg));
       const install = installCommand(packageManager(root), pkgs);
       // The 7.1 minimum is TypeScript's alone: name it only when typescript is the one package.
-      const minimum = missing.join() === 'typescript' ? '7.1' : 'the required version';
-      const e = vibeError('VIBE8005', { tool: missing.join(', '), minimum, install });
+      const names = [...missing].join(', ');
+      const minimum = names === 'typescript' ? '7.1' : 'the required version';
+      const e = vibeError('VIBE8005', { tool: names, minimum, install });
       return failed(ctx, envelopeError(e), [install]);
     }
 
@@ -245,7 +257,7 @@ export const check: CommandDef<CheckResult> = {
     const pending = Promise.all(
       STEPS.map(async (s) => {
         const bin = bins[s];
-        if (!bin) return undefined;
+        if (!bin || s === 'rules') return undefined;
         const at = ctx.now();
         const r = await exec(bin, args(root)[s]);
         return { r, ms: ctx.now() - at };
@@ -255,7 +267,7 @@ export const check: CommandDef<CheckResult> = {
     // VIBE1000-1199, and only for files it maps), and the unflattened message, docs and fixes of
     // those it does.
     const compiled: CheckDiagnostic[] = [];
-    if (vibe.length) {
+    if (bins.types && vibe.length) {
       // The project's compiler, the one the gate found and the mapper uses, not one next to the CLI.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the gate above found it
       const { compile } = (await projectCompiler(root)) as typeof import('@usevibejs/compiler');
@@ -266,7 +278,16 @@ export const check: CommandDef<CheckResult> = {
         compiled.push(...parseCompiler(diagnostics, root));
       }
     }
-    const [types, lint, format, tests] = await pending;
+    const applyRules = async () => {
+      const at = ctx.now();
+      const result = await runRules(root).catch((error: unknown) => ({
+        failed: { code: 1, stdout: '', stderr: String(error) },
+        exceptions: 0,
+      }));
+      return { ...result, ms: ctx.now() - at };
+    };
+    const rules = only.includes('rules') ? await applyRules() : undefined;
+    const [types, , lint, format, tests] = await pending;
 
     const errors: VibeError[] = [];
     const or8301 = (tool: string, r: ExecResult, ds: CheckDiagnostic[] | null | undefined) => {
@@ -286,6 +307,8 @@ export const check: CommandDef<CheckResult> = {
       // Each problem once: a compile diagnostic that tsc reported is left out.
       ...compiled.filter((c) => !fromTsc.some((d) => sameStart(c, d))),
     ];
+    const ruled =
+      rules && ('failed' in rules ? or8301('typescript', rules.failed, null) : rules.diagnostics);
     const oxlint = lint && or8301('oxlint', lint.r, parseOxlint(lint.r, root));
     const oxfmt = format && or8301('oxfmt', format.r, parseOxfmt(format.r, root));
     const report = tests && parseVitest(read(join(root, OUT, 'vitest.json')), root);
@@ -307,7 +330,7 @@ export const check: CommandDef<CheckResult> = {
     // Without a test report there is no coverage to read.
     const coverage = tests && report && or8301('vitest', tests.r, totals?.diagnostics);
 
-    const all = [tsc, oxlint, oxfmt, vitest, coverage]
+    const all = [tsc, ruled, oxlint, oxfmt, vitest, coverage]
       .flatMap((ds) => ds ?? [])
       .map((d) => enrich(d, CATALOG, d.code === 'TS1241' ? sourceLine(root, d) : undefined))
       // A tsc diagnostic with a VIBE code comes from the mapper.
@@ -334,6 +357,7 @@ export const check: CommandDef<CheckResult> = {
       durationMs: ctx.now() - start,
       steps: {
         types: step(tsc, types?.ms),
+        rules: { ...step(ruled, rules?.ms), exceptions: rules?.exceptions ?? 0 },
         lint: step(oxlint, lint?.ms),
         format: step(oxfmt, format?.ms),
         tests: {

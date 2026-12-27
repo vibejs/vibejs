@@ -16,6 +16,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0010](0010-server-rendering-integration.md)    | Server rendering integration: template document and server entry   | Accepted |
 | [0011](0011-nested-hydration.md)                | Nested hydration: range markers and `enter`                        | Proposed |
 | [0012](0012-stable-typescript.md)               | One stable TypeScript for the whole repository                     | Accepted |
+| [0013](0013-silent-error-rules.md)              | Silent-error rules in `vibejs check`                               | Accepted |
 | [0014](0014-template-names-and-merged-props.md) | Imported refs and props from two sources work as in Vue            | Accepted |
 
 ## Proposing a decision

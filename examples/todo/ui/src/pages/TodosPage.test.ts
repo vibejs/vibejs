@@ -1,5 +1,7 @@
+import type { Plugin } from '@usevibejs/ui';
 import { createMemoryHistory, createRouter } from '@usevibejs/ui/router';
 import { flushPromises, mount } from '@usevibejs/ui/testing';
+import { flagsPlugin } from 'todo-flags/ui';
 import { expect, it } from 'vitest';
 import { API, createApi } from '../api.ts';
 import { routes } from '../routes.ts';
@@ -12,10 +14,10 @@ const problem = (status: number, code: string) =>
   );
 
 /** The page over an API whose fetch answers each request with `answer(method)`. */
-async function render(answer: (method: string) => Response) {
+async function render(answer: (method: string) => Response, plugins: Plugin[] = []) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   const api = createApi(async (request) => answer(request.method));
-  const wrapper = mount(TodosPage, { plugins: [router], provide: { [API]: api } });
+  const wrapper = mount(TodosPage, { plugins: [router, ...plugins], provide: { [API]: api } });
   await router.isReady();
   await flushPromises();
   return wrapper;
@@ -38,6 +40,31 @@ it('shows the error code of a failed create and keeps the title', async () => {
   await flushPromises();
   expect(wrapper.get('.error').text()).toBe('VALIDATION_FAILED');
   expect(wrapper.get<HTMLInputElement>('input').element.value).toBe(' ');
+});
+
+it('shows the error code of a failed toggle', async () => {
+  const wrapper = await render((method) =>
+    method === 'PATCH'
+      ? problem(404, 'TODO_NOT_FOUND')
+      : Response.json([{ id: 'a', title: 'Write', done: false }]),
+  );
+  await wrapper.get('li input').trigger('change');
+  await flushPromises();
+  expect(wrapper.get('.error').text()).toBe('TODO_NOT_FOUND');
+});
+
+it('shows the error code of a failed remove', async () => {
+  const flags = flagsPlugin({ fetch: async () => Response.json({ removeDone: true }) });
+  const wrapper = await render(
+    (method) =>
+      method === 'DELETE'
+        ? problem(404, 'TODO_NOT_FOUND')
+        : Response.json([{ id: 'a', title: 'Write', done: true }]),
+    [flags],
+  );
+  await wrapper.get('.remove-done').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.error').text()).toBe('TODO_NOT_FOUND');
 });
 
 it('shows no list when loading it failed', async () => {

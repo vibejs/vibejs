@@ -33,7 +33,7 @@ Package rules:
 | 5900–5999 | ui/tooling type contract (defined together with language-tools) |
 | 6000–6999 | language-tools (60xx mapper/codegen), VS Code extension (61xx) |
 | 7000–7999 | ui/router 71xx, ui/testing 72xx, useAsync 73xx |
-| 8000–8999 | cli; create-vibejs owns 81xx |
+| 8000–8999 | cli (rules of `check` 87xx); create-vibejs owns 81xx |
 | 9000–9999 | contract 90xx (client 909x), server 91xx–98xx |
 
 ```ts
@@ -215,6 +215,8 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
 - **Agent mode:** chosen by std-env `detectAgent()` or `VIBEJS_AGENT=1`. Output is a single JSON object (NDJSON for `dev`), never prompts, and is capped.
 - **Commands (v0.1):** `dev`, `build`, `check`, `generate|g resource|component|page|ssr`, `explain`, `docs`, `errors`, `logs`, `agents sync`, `routes`, `di`, `components`, `request <METHOD> <path>`, `mcp`. Every command is a pure `run(input, ctx)` handler returning one `JsonEnvelope`.
 - **`check` enrichment:** VIBE codes come from the catalog. A small static map also enriches `TS1241` on `@Handle` (docs `server/handlers`; fix: "the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`").
+- **`check` steps:** `types`, `rules`, `lint`, `format` and `test`, which `--only` selects; `CheckResult.steps` has `types`, `rules`, `lint`, `format`, `tests` and `coverage`.
+- **`check` rules:** code that type-checks but fails without a message is an error with a code VIBE87xx ([ADR 0013](docs/decisions/0013-silent-error-rules.md)). The rules read types through `typescript/sync` of the project's TypeScript, stable 7.1 or later, and skip test files. `// vibe-allow VIBE87xx: reason` on the line before, or the same in an HTML comment before a template node, turns one error off; without a reason (VIBE8790) or an error to turn off (VIBE8791) it is an error itself. `steps.rules.exceptions` counts the comments in use.
 - **User-app coverage:** `check` reports coverage per file. Below 100% is the warning VIBE8302, not a failure. The template's `vitest.config.ts` contains a commented one-line `thresholds: { 100: true, perFile: true }` opt-in.
 - **MCP (`vibejs mcp`, stdio, `@modelcontextprotocol/server` v2):** discovers the running dev server via `.vibejs/dev.lock`. Tools, in this deterministic order, each wrapping the matching `--json` command: `get_errors`, `get_logs`, `get_routes`, `get_di_graph`, `get_component_tree`, `check`, `request`, `explain`; plus docs search over the bundled docs. `--read-only` registers only non-mutating tools.
 - **AGENTS.md managed block** (written by `create-vibejs`, refreshed by `vibejs agents sync`; markers `<!-- BEGIN:vibejs-agent-rules -->` / `<!-- END:vibejs-agent-rules -->`):

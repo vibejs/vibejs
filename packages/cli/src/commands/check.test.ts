@@ -16,7 +16,11 @@ import type { CatalogEntry } from '../catalog.gen.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
 import { compilerSrc, installCompiler } from '../../test/app.ts';
 import { exitCode, type CheckDiagnostic, type CheckResult } from '../output.ts';
+import { runRules } from '../rules/engine.ts';
 import { check, enrich } from './check.ts';
+
+// The rules have their own tests, on the real TypeScript; the stub installed here has no API.
+vi.mock('../rules/engine.ts', () => ({ runRules: vi.fn<typeof runRules>() }));
 
 const fixtures = new URL('../../test/fixtures/', import.meta.url);
 const tool = (name: string) => readFileSync(new URL(`tools/${name}`, fixtures), 'utf8');
@@ -40,6 +44,7 @@ function install(pkg: string, version: string, bin?: string): void {
 beforeAll(() => import(pathToFileURL(compilerSrc).href), 60_000);
 
 beforeEach(() => {
+  vi.mocked(runRules).mockReset().mockResolvedValue({ diagnostics: [], exceptions: 0 });
   root = mkdtempSync(join(tmpdir(), 'vibejs-check-'));
   // broken/ holds the sources the recorded output points into (TS1241 reads its line). Its .vibe
   // files, which the compile step reads, join only the tests that call vibeSeeds().
@@ -307,6 +312,14 @@ describe('required tools', () => {
   it.each(['7.1.0-dev.20261015.1', '7.1.0', '8.0.0'])('lets typescript %s pass', async (v) => {
     install('typescript', v, 'bin/tsc');
     expect((await run({ only: 'types' }, CLEAN)).r.ok).toBe(true);
+  });
+
+  it('needs a stable TypeScript 7.1 for the rules, and names a missing tool once', async () => {
+    install('typescript', '7.1.0-dev.20261015.1', 'bin/tsc');
+    const { r } = await run({}, CLEAN);
+    expect(r.error).toMatchObject({ code: 'VIBE8005', message: expect.stringContaining('7.1') });
+    install('typescript', '7.0.2', 'bin/tsc');
+    expect((await run({}, CLEAN)).r.next).toEqual(['npm install -D typescript@latest']);
   });
 });
 
@@ -617,6 +630,7 @@ describe('options', () => {
     expect(calls.map(([name]) => name)).toEqual(['tsc']);
     expect(r.steps).toEqual({
       types: { status: 'failed', errors: 3, warnings: 0, ms: 0 },
+      rules: { status: 'skipped', errors: 0, warnings: 0, ms: 0, exceptions: 0 },
       lint: { status: 'skipped', errors: 0, warnings: 0, ms: 0 },
       format: { status: 'skipped', errors: 0, warnings: 0, ms: 0 },
       tests: { status: 'skipped', errors: 0, warnings: 0, ms: 0, passed: 0, failed: 0, skipped: 0 },
@@ -685,4 +699,61 @@ it('times each step and the whole run with ctx.now', async () => {
   expect(calls).toHaveLength(1);
   expect(r.steps.types.ms).toBe(10);
   expect(r.durationMs).toBe(30);
+});
+
+describe('the rules step', () => {
+  const finding: CheckDiagnostic = {
+    source: 'vibejs',
+    code: 'VIBE8701',
+    severity: 'error',
+    file: 'src/math.ts',
+    loc: 'src/math.ts:1:1',
+    range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+    message: 'The result is never read.',
+    docs: 'https://vibejs.org/v0/errors/VIBE8701',
+    fixes: ['Read the result.'],
+  };
+
+  it('fails the check with its errors and counts the exceptions', async () => {
+    vi.mocked(runRules).mockResolvedValue({ diagnostics: [finding], exceptions: 2 });
+    const { r } = await run({}, CLEAN);
+    expect(exitCode(r)).toBe(1);
+    expect(r.diagnostics).toContainEqual(finding);
+    expect(r.steps.rules).toEqual({
+      status: 'failed',
+      errors: 1,
+      warnings: 0,
+      ms: 0,
+      exceptions: 2,
+    });
+    expect(r.next).toEqual(['vibejs explain VIBE8701']);
+    expect(check.human(r)).toContain('rules: failed (1 errors, 0 warnings, 0 ms, exceptions 2)');
+  });
+
+  it('runs alone with --only rules, which compiles nothing', async () => {
+    vibeSeeds();
+    const { r, calls } = await run({ only: 'rules' });
+    expect(calls).toEqual([]);
+    expect(runRules).toHaveBeenCalledExactlyOnceWith(root);
+    expect(r).toMatchObject({ ok: true, diagnostics: [] });
+    expect(r.steps.types.status).toBe('skipped');
+    expect(r.steps.rules.status).toBe('passed');
+  });
+
+  it('is skipped by the other steps', async () => {
+    const { r } = await run({ only: 'types' }, CLEAN);
+    expect(runRules).not.toHaveBeenCalled();
+    expect(r.steps.rules.status).toBe('skipped');
+  });
+
+  it('reports a TypeScript that fails to start as VIBE8301', async () => {
+    vi.mocked(runRules).mockRejectedValue(new Error('no config'));
+    const { r } = await run({ only: 'rules' });
+    expect(r).toMatchObject({
+      ok: false,
+      error: { code: 'VIBE8301' },
+      steps: { rules: { errors: 1 } },
+    });
+    expect(r.diagnostics[0].message).toContain('Error: no config');
+  });
 });
