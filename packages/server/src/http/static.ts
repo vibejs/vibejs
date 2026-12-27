@@ -30,7 +30,7 @@ export interface RenderOptions {
   readonly template?: string;
 }
 
-/** Files served for GET requests outside `basePath`. */
+/** Files served for GET and HEAD requests outside `basePath`. */
 export interface StaticOptions {
   /** The directory of files, such as `ui/dist`. A relative path resolves from the process directory. */
   readonly root: string;
@@ -163,22 +163,33 @@ export function isPageRequest(req: Request, pathname: string): boolean {
 /**
  * A `fetch` for the server entry that calls the app in process. A relative URL resolves against
  * the page's origin, the call has the page's client address, the page's `cookie` and
- * `authorization` headers are added when the call has none, and another origin is refused with VIBE9413 so credentials never leave the app.
+ * `authorization` headers are added when the call has none, and another origin is refused with
+ * VIBE9413 so credentials never leave the app. The refusal is logged too, because a page can
+ * handle it as a failed call. The `Set-Cookie` headers of the responses are added to `cookies`.
  */
 export function inProcessFetch(
   page: Request,
   handle: (req: Request) => Promise<Response>,
+  log: Logger,
+  cookies: string[],
 ): typeof fetch {
   const { origin } = new URL(page.url);
   return async (input, init) => {
     const first = new Request(input instanceof Request ? input : new URL(input, origin), init);
-    if (new URL(first.url).origin !== origin) throw vibeError('VIBE9413', { url: first.url });
+    if (new URL(first.url).origin !== origin) {
+      const error = vibeError('VIBE9413', { url: first.url });
+      log.error(error.message, { code: error.code });
+      throw error;
+    }
     const headers = new Headers(first.headers);
     for (const name of ['cookie', 'authorization']) {
       const value = page.headers.get(name);
       if (value !== null && !headers.has(name)) headers.set(name, value);
     }
-    return handle(Object.assign(new Request(first, { headers }), { ip: Reflect.get(page, 'ip') }));
+    const call = Object.assign(new Request(first, { headers }), { ip: Reflect.get(page, 'ip') });
+    const res = await handle(call);
+    cookies.push(...res.headers.getSetCookie());
+    return res;
   };
 }
 
@@ -193,11 +204,18 @@ export async function renderPage(
   log: Logger,
 ): Promise<Response> {
   const url = new URL(req.url);
+  const cookies: string[] = [];
+  /** The page with the cookies of its API calls; those are one visitor's, so no cache may keep it. */
+  const send = (html: string, headers: Headers, status = 200) => {
+    for (const cookie of cookies) headers.append('set-cookie', cookie);
+    if (cookies.length > 0) headers.set('cache-control', 'private, no-store');
+    return new Response(html, { status, headers });
+  };
   try {
     const result = await render.fn({
       url: url.pathname + url.search,
       request: req,
-      fetch: inProcessFetch(req, handle),
+      fetch: inProcessFetch(req, handle, log, cookies),
       template: render.template,
     });
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- the entry is untyped JavaScript
@@ -206,11 +224,11 @@ export async function renderPage(
     if (!headers.has('content-type')) headers.set('content-type', TYPES.html);
     // A page can hold one visitor's data, so no cache keeps it unless the app says so.
     if (!headers.has('cache-control')) headers.set('cache-control', 'private, no-store');
-    return new Response(result.html, { status: result.status ?? 200, headers });
+    return send(result.html, headers, result.status);
   } catch (error) {
     const { message, code } = vibeError('VIBE9412', { path: url.pathname });
     log.error(message, { code, cause: error });
-    return new Response(render.template, { headers: { 'content-type': TYPES.html } });
+    return send(render.template, new Headers({ 'content-type': TYPES.html }));
   }
 }
 
@@ -247,7 +265,7 @@ async function locate(root: string, candidate: string, depth: number): Promise<s
 }
 
 /**
- * The response for a GET of `pathname`, or `undefined` when the file is missing and there is no
+ * The response for a GET or HEAD of `pathname`, or `undefined` when the file is missing and there is no
  * SPA fallback. Throws VIBE9408 when the path leaves the root, including through a symbolic link.
  */
 export async function serveStatic(

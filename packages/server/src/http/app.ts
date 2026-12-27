@@ -61,7 +61,7 @@ export interface AppOptions {
   /** Validates handler results against the route's response schema; default `true`. */
   readonly validateResponses?: boolean;
   /**
-   * Serves files for GET requests outside `basePath`, and with `render` renders page requests from
+   * Serves files for GET and HEAD requests outside `basePath`, and with `render` renders page requests from
    * the UI's server entry. `vibejs dev` serves the UI itself and ignores this option.
    */
   readonly static?: StaticOptions;
@@ -250,7 +250,9 @@ export async function createApp(
     const log = logger.child({ requestId });
     try {
       const url = new URL(req.url);
-      if (files && req.method === 'GET' && isStaticPath(url.pathname, basePath)) {
+      // finish() drops the body of a HEAD.
+      const reads = req.method === 'GET' || req.method === 'HEAD';
+      if (files && reads && isStaticPath(url.pathname, basePath)) {
         if (files.render && isPageRequest(req, url.pathname))
           return await renderPage(files.render, req, fetch, log);
         const served = await serveStatic(files, url.pathname);

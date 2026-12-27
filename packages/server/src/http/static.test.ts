@@ -10,6 +10,7 @@ import { captureLog } from '../../test/log.ts';
 import { Controller, Handle, Module } from '../module/decorators.ts';
 import type { OnModuleInit } from '../module/lifecycle.ts';
 import { inspect, VibeFactory } from './app.ts';
+import type { Ctx } from './context.ts';
 import {
   errnoCode,
   inProcessFetch,
@@ -24,6 +25,7 @@ import {
 
 const health = defineContract('/health', {
   get: get('/', { response: v.object({ status: v.literal('ok') }) }),
+  refresh: get('/refresh'),
 });
 
 @Controller(health)
@@ -31,6 +33,11 @@ class HealthController {
   @Handle(health.get)
   get(): { status: 'ok' } {
     return { status: 'ok' };
+  }
+  @Handle(health.refresh)
+  refresh(ctx: Ctx<typeof health.refresh>): void {
+    ctx.cookies.set('sid', '2');
+    ctx.cookies.set('seen', '1');
   }
 }
 
@@ -332,6 +339,55 @@ describe('render', () => {
     await app.close();
   });
 
+  it('answers HEAD for pages and files as GET, without a body', async () => {
+    const { app } = await renderApp(`
+      export const render = async () => ({ html: 'page', headers: { 'x-rendered': '1' } });`);
+    const { url } = await app.listen(0, '127.0.0.1');
+    const head = (path: string, init: RequestInit = {}) =>
+      fetch(new URL(path, url), { ...init, method: 'HEAD' });
+    const rendered = await head('/', page);
+    expect([rendered.status, rendered.headers.get('x-rendered')]).toEqual([200, '1']);
+    expect(await rendered.text()).toBe('');
+    const file = await head('/app.js');
+    expect([file.status, file.headers.get('content-type')]).toEqual([
+      200,
+      'text/javascript; charset=utf-8',
+    ]);
+    await app.close();
+  });
+
+  it('sends the cookies that the API calls of a render set, and keeps such a page private', async () => {
+    const { app } = await renderApp(`
+      export async function render({ url, fetch }) {
+        await fetch('/api/health/refresh');
+        if (url === '/boom') throw new Error('boom');
+        return { html: 'x', headers: { 'cache-control': 'public', 'set-cookie': 'own=1' } };
+      }`);
+    const cookies = [
+      'sid=2; Path=/; HttpOnly; Secure; SameSite=Lax',
+      'seen=1; Path=/; HttpOnly; Secure; SameSite=Lax',
+    ];
+    const res = await app.request('/', page);
+    expect(res.headers.getSetCookie()).toEqual(['own=1', ...cookies]);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    const failed = await app.request('/boom', page);
+    expect(failed.headers.getSetCookie()).toEqual(cookies);
+    expect(failed.headers.get('cache-control')).toBe('private, no-store');
+    await app.close();
+  });
+
+  it('logs VIBE9413 for a call to another origin that the page handles', async () => {
+    const { app, lines } = await renderApp(`
+      export const render = async ({ fetch }) => ({
+        html: await fetch('https://elsewhere.test/').then(() => 'ok', () => 'offline'),
+      });`);
+    expect(await (await app.request('/', page)).text()).toBe('offline');
+    expect(lines.filter((line) => line.level === 'error')).toEqual([
+      expect.objectContaining({ code: 'VIBE9413', requestId: expect.any(String) }),
+    ]);
+    await app.close();
+  });
+
   it('throws VIBE9409, VIBE9410 and VIBE9411 for an entry or template it cannot use', async () => {
     const dir = await temp();
     await writeFile(join(dir, 'index.html'), 'x');
@@ -369,7 +425,9 @@ describe('render', () => {
     const pageReq = new Request('https://app.test/page', {
       headers: { cookie: 'sid=1', authorization: 'Bearer page' },
     });
-    const call = inProcessFetch(pageReq, handle);
+    const { lines, logger } = captureLog();
+    const cookies: string[] = [];
+    const call = inProcessFetch(pageReq, handle, logger, cookies);
     await call('/api/a');
     await call(new URL('https://app.test/api/b'), { headers: { authorization: 'Bearer own' } });
     const body = await call(new Request('https://app.test/api/c', { method: 'POST', body: 'hi' }));
@@ -382,7 +440,8 @@ describe('render', () => {
       ['https://app.test/api/c', 'sid=1', 'Bearer page'],
     ]);
     await expect(call('https://evil.test/')).rejects.toMatchObject({ code: 'VIBE9413' });
-    const bare = inProcessFetch(new Request('https://app.test/'), handle);
+    expect(lines).toMatchObject([{ level: 'error', code: 'VIBE9413' }]);
+    const bare = inProcessFetch(new Request('https://app.test/'), handle, logger, cookies);
     await bare('/api/d');
     expect(seen.at(-1)?.headers.has('cookie')).toBe(false);
   });
