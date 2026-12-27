@@ -55,7 +55,7 @@ it('writes nothing in a dry run and returns every op with its content', async ()
   expect(r).toMatchObject({ ok: true, kind: 'resource', name: 'users', dryRun: true });
   expect(r.ops).toHaveLength(7);
   for (const op of r.ops) expect(op).toHaveProperty('content');
-  expect(r.next).toEqual(['vibejs check --json']);
+  expect(r.next).toEqual(['vibejs contract accept', 'vibejs check --json']);
 });
 
 it('writes the files without contents in the result, then only skips', async () => {

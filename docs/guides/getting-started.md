@@ -24,12 +24,13 @@ With another package manager, run `npm create vibejs@latest my-app`, `yarn creat
 
 ## Project layout
 
-| Path         | What it holds                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------ |
-| `contracts/` | The API contracts: routes with their params, bodies, responses and errors. The UI and the server share them. |
-| `server/`    | The server: modules, controllers that serve the contracts, and services.                                     |
-| `ui/`        | The UI: `.vibe` components, pages, routes and the typed API client.                                          |
-| `AGENTS.md`  | The rules and docs index for coding agents.                                                                  |
+| Path                  | What it holds                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `contracts/`          | The API contracts: routes with their params, bodies, responses and errors. The UI and the server share them.       |
+| `server/`             | The server: modules, controllers that serve the contracts, and services.                                           |
+| `ui/`                 | The UI: `.vibe` components, pages, routes and the typed API client.                                                |
+| `contracts.lock.json` | The API contract that `vibejs check` compares with the code ([Contract changes](./ai-agents.md#contract-changes)). |
+| `AGENTS.md`           | The rules and docs index for coding agents.                                                                        |
 
 ## Run it
 

@@ -1,0 +1,9 @@
+{
+  "GET /api/health": {
+    "access": "public",
+    "response": {
+      "contentType": "text/plain"
+    },
+    "status": 200
+  }
+}

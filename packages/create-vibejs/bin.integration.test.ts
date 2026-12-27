@@ -142,6 +142,8 @@ describe('pnpm', () => {
         expect(JSON.parse(r.stdout)).toMatchObject({ ok: true, dryRun: false });
         expect(r.status).toBe(0);
       }
+      const accepted = vibejs(app, 'contract', 'accept', '--json');
+      expect(JSON.parse(accepted.stdout)).toMatchObject({ ok: true, op: 'update', unknown: [] });
       const check = vibejs(app, 'check', '--json');
       expect(JSON.parse(check.stdout)).toMatchObject({ ok: true, diagnostics: [] });
       expect(check.status).toBe(0);

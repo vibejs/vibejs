@@ -1,0 +1,17 @@
+{
+  "GET /api/health": {
+    "access": "public",
+    "response": {
+      "properties": {
+        "status": {
+          "const": "ok"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "status": 200
+  }
+}

@@ -1,5 +1,5 @@
 {
   "singleQuote": true,
   "printWidth": 100,
-  "ignorePatterns": [".mcp.json"]
+  "ignorePatterns": [".mcp.json", "contracts.lock.json"]
 }

@@ -156,7 +156,9 @@ export const generate: CommandDef<GenerateResult> = {
       }
     }
     const manual = ops.flatMap((o) => (o.op === 'manual' ? [o.instruction] : []));
-    return { ...result, next: ['vibejs check --json', ...manual], ops };
+    // New routes change the contract that the check compares.
+    const accept = kind === 'resource' ? ['vibejs contract accept'] : [];
+    return { ...result, next: [...accept, 'vibejs check --json', ...manual], ops };
   },
   human: (r) =>
     r.ops

@@ -80,6 +80,7 @@ describe('the tutorial pages', () => {
       'pnpm vibejs g resource users --access public',
       'pnpm vibejs g page Users',
       'pnpm vibejs g component UserCard',
+      'pnpm vibejs contract accept',
       'pnpm vibejs check',
       'pnpm vibejs check exit=1',
       'pnpm vibejs check',

@@ -59,4 +59,4 @@ const { data: users, error } = useAsync((signal) => api.users.list(undefined, { 
 
 ## 7. Test and finish
 
-For a route that is not public, send the credentials in the generated test, and add a test that a request without them is refused. Extend the tests to every new branch: each error code, each validation failure and each UI state. Then run `vibejs check --json` until it exits 0; the `vibejs-cover-100` skill covers missing lines.
+For a route that is not public, send the credentials in the generated test, and add a test that a request without them is refused. Extend the tests to every new branch: each error code, each validation failure and each UI state. Then run `vibejs contract accept --json`, which writes the new routes to `contracts.lock.json`, and read its `changes`: every line must be one that you planned. Run `vibejs check --json` until it exits 0; the `vibejs-cover-100` skill covers missing lines.

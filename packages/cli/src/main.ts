@@ -5,6 +5,7 @@ import { agents } from './commands/agents.ts';
 import { build } from './commands/build.ts';
 import { check } from './commands/check.ts';
 import { components } from './commands/components.ts';
+import { contract } from './commands/contract.ts';
 import { dev } from './commands/dev.ts';
 import { di } from './commands/di.ts';
 import { docs } from './commands/docs.ts';
@@ -37,6 +38,7 @@ export const COMMANDS: readonly CommandDef[] = [
   errors,
   logs,
   agents,
+  contract,
   routes,
   di,
   components,

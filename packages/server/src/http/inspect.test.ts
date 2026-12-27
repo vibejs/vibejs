@@ -6,7 +6,7 @@ import { inject, token, type Provider, type Token } from '../index.ts';
 import { JsonLogger } from '../logger.ts';
 import { Controller, Handle, Module, UseGuards } from '../module/decorators.ts';
 import type { ModuleImport } from '../module/graph.ts';
-import { inspect, VibeFactory } from './app.ts';
+import { inspect, servedRoutes, VibeFactory } from './app.ts';
 import type { CanActivate } from './context.ts';
 
 const contract = defineContract('/things', {
@@ -93,6 +93,11 @@ describe('inspect', () => {
         },
       ],
     });
+    expect(servedRoutes(Root, { basePath: '/api' })).toEqual({
+      'GET /api/things': contract.list,
+      'POST /api/things': contract.add,
+    });
+    expect(Object.keys(servedRoutes(Root))).toEqual(['GET /things', 'POST /things']);
     expect(calls).not.toHaveBeenCalled();
   });
 

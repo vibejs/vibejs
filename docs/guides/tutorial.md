@@ -25,7 +25,7 @@ The app has three parts: `contracts/` for the API contracts, `server/` for the s
 pnpm vibejs check
 ```
 
-`vibejs check` runs the type checker on the TypeScript and the `.vibe` templates, the framework rules, a check of the server modules, the linter, the format check and the tests with coverage. A new app passes with every file fully covered.
+`vibejs check` runs the type checker on the TypeScript and the `.vibe` templates, the framework rules, a check of the server modules and of the [API contract](./ai-agents.md#contract-changes), the linter, the format check and the tests with coverage. A new app passes with every file fully covered.
 
 ## 3. Generate a resource, a page and a component
 
@@ -33,6 +33,7 @@ pnpm vibejs check
 pnpm vibejs g resource users --access public
 pnpm vibejs g page Users
 pnpm vibejs g component UserCard
+pnpm vibejs contract accept
 pnpm vibejs check
 ```
 
@@ -41,6 +42,8 @@ Each generator writes its files with tests, and registers them where they belong
 - `g resource users --access public` writes the contract `contracts/src/users.contract.ts` with routes to list, get, create, update and remove users, and a server module with a controller, an in-memory service and a test. It adds the module to `server/src/app.module.ts` and the contract to the UI's API client in `ui/src/api.ts`. `--access` says who may call the routes: `public` for this tutorial, or a name such as `user` that a [guard](../server/pipeline.md#guards) grants.
 - `g page Users` writes `ui/src/pages/UsersPage.vibe` with a test, and adds the route `/users` to `ui/src/routes.ts`.
 - `g component UserCard` writes `ui/src/components/UserCard.vibe`, a component with a `title` prop, and its test.
+
+`vibejs contract accept` writes the new routes to `contracts.lock.json`. Without it, `vibejs check` reports them, because it fails for each change of the contract that nobody accepted.
 
 A contract declares each route once, with its params, body, response and errors, and both sides are typed from it. The contract of the example todo app looks the same:
 

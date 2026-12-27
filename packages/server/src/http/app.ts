@@ -230,6 +230,20 @@ export function inspect(
   return describeApp(scanned, options);
 }
 
+/** The route objects that the app serves, by method and full path: `GET /api/users`. */
+export function servedRoutes(
+  root: ModuleImport,
+  options: AppOptions = {},
+): Readonly<Record<string, Route>> {
+  const { basePath = '' } = options;
+  return Object.fromEntries(
+    scanApp(root, options).graph.routes.map(({ route }) => [
+      `${route.method} ${basePath}${route.path}`,
+      route,
+    ]),
+  );
+}
+
 /** Turns a module graph into a running application. */
 export const VibeFactory = {
   /** Scans, builds and initializes the application; it does not listen. */

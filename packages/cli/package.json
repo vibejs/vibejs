@@ -37,6 +37,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
     "@usevibejs/errors": "workspace:*",
+    "@valibot/to-json-schema": "catalog:",
     "oxc-parser": "catalog:",
     "srvx": "catalog:",
     "std-env": "catalog:",
@@ -50,10 +51,12 @@
     "@usevibejs/server": "workspace:*",
     "@usevibejs/ui": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
+    "arktype": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
+    "valibot": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   },

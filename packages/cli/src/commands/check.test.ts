@@ -618,7 +618,7 @@ describe('options', () => {
     const { calls } = await run({ fix: true }, CLEAN);
     expect(calls.slice(0, 2)).toEqual([
       ['oxlint', '--fix'],
-      ['oxfmt', '--write'],
+      ['oxfmt', '--write', '!contracts.lock.json'],
     ]);
     expect(calls.slice(2).map(([name]) => name)).toEqual(['tsc', 'oxlint', 'oxfmt', 'vitest']);
   });
