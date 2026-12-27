@@ -99,6 +99,33 @@ const literal = (node: Node | undefined) =>
 const isBoolean = (node: Node | undefined) =>
   node?.type === 'Literal' && typeof node.value === 'boolean';
 
+/** Expressions whose value is never a ref. */
+const NO_REF = new Set([
+  'Literal',
+  'TemplateLiteral',
+  'ArrayExpression',
+  'ObjectExpression',
+  'ArrowFunctionExpression',
+  'FunctionExpression',
+  'ClassExpression',
+  'BinaryExpression',
+  'UnaryExpression',
+  'UpdateExpression',
+  'NewExpression',
+]);
+
+/** Whether the value of `node` can be a ref, as far as its syntax tells. */
+function mayHoldRef(node: Node): boolean {
+  if (TS_WRAPPERS.has(node.type)) return mayHoldRef(first(node, 'expression')!);
+  if (node.type === 'ConditionalExpression') {
+    return mayHoldRef(first(node, 'consequent')!) || mayHoldRef(first(node, 'alternate')!);
+  }
+  if (node.type === 'LogicalExpression') {
+    return mayHoldRef(first(node, 'left')!) || mayHoldRef(first(node, 'right')!);
+  }
+  return !NO_REF.has(node.type) && str(node) !== 'undefined' && !isCall(node, REACTIVE);
+}
+
 function empty(): InternalAnalysis {
   return {
     bindings: new Map(),
@@ -112,7 +139,13 @@ function empty(): InternalAnalysis {
     defaults: new Map(),
     options: {},
     program: null,
-    scope: { bindings: new Map(), propAliases: new Map(), refImports: new Set(), locals: [] },
+    scope: {
+      bindings: new Map(),
+      propAliases: new Map(),
+      refImports: new Set(),
+      plainLets: new Set(),
+      locals: [],
+    },
     hoisted: [],
     edits: [],
   };
@@ -187,6 +220,8 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
   // Module syntax, value bindings and the statements that move or disappear.
   const imported = new Set<string>();
   const refImports = new Set<string>();
+  /** Variables that a declaration or an assignment may give a ref. */
+  const refLets = new Set<string>();
   const skipped = new Set<Node>();
   for (const statement of body) {
     const { type } = statement;
@@ -249,7 +284,10 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
                 (init?.type === 'CallExpression' && !REACTIVE.has(str(first(init, 'callee')) ?? ''))
               ? 'maybe-ref'
               : 'const';
-        for (const name of patternIds(id)) bind(name, kind);
+        for (const name of patternIds(id)) {
+          bind(name, kind);
+          if (id.type !== 'Identifier' || (init && mayHoldRef(init))) refLets.add(name.name);
+        }
       }
     }
   }
@@ -287,6 +325,15 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
     if (awaited && fns === 0) {
       const start = d.source.indexOf('await', n.start);
       at(vibeError('VIBE3002'), [start, start + 'await'.length]);
+    }
+    // `+=` and the like never give a ref.
+    const assigns =
+      n.type === 'AssignmentExpression' && /^(?:=|\?\?|\|\||&&)/.test(str(n, 'operator')!);
+    if (assigns || n.type === 'ForOfStatement' || n.type === 'ForInStatement') {
+      const target = first(n, 'left')!;
+      if (!isIdentifier(target) || mayHoldRef(first(n, 'right')!)) {
+        for (const id of patternIds(target)) refLets.add(id.name);
+      }
     }
     const inner = FUNCTIONS.has(n.type) ? fns + 1 : fns;
     // Index loops, as in `varIds` (expr/walk.ts): a `for…of` here allocates per step.
@@ -559,6 +606,11 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
     bindings: new Map([...a.bindings].map(([name, b]) => [name, b.kind])),
     propAliases,
     refImports,
+    plainLets: new Set(
+      [...a.bindings].flatMap(([name, b]) =>
+        b.kind === 'let' && !refLets.has(name) ? [name] : [],
+      ),
+    ),
     locals: [],
   };
   a.diagnostics.sort((x, y) => x.start.offset - y.start.offset);

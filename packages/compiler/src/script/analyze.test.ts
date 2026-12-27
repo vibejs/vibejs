@@ -114,6 +114,33 @@ describe('bindings', () => {
     expect(scope.locals).toStrictEqual([]);
   });
 
+  it.each([
+    ['let v = 0', true],
+    ['let v', true],
+    ['let v: Item | undefined = undefined', true],
+    ['let v = [1] as const', true],
+    ['let v = cond ? 1 : { a: 1 }', true],
+    ['let v = null ?? `x`', true],
+    ['let v = reactive({})', true],
+    ['var v = -1', true],
+    ['let v = 0; v += f(); const f = () => { v = 2; v === ref }', true],
+    ['let v = ref(0)', false],
+    ['let v = other', false],
+    ['let v = cond ? ref(0) : null', false],
+    ['let v = cond ? 0 : store.v', false],
+    ['let v = other || 0', false],
+    ['let v = 0 || other', false],
+    ['let v = ref(0) as Ref<number>', false],
+    ['let v; v = 1 as number', true],
+    ['let [v] = [1]', false],
+    ['let v; function f() { v = ref(0) }', false],
+    ['let v; [v] = [ref(0)]', false],
+    ['let v; for (v of refs);', false],
+    ['const v = 1', false],
+  ])('knows from `%s` whether `v` is a plain let: %s', (code, plain) => {
+    expect(analyzeCode(code).scope.plainLets.has('v')).toBe(plain);
+  });
+
   it('lists the imports that can hold a ref', () => {
     const { scope } = analyzeCode(
       `import * as ns from './a.ts'

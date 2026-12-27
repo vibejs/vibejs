@@ -470,7 +470,8 @@ function emit(el: ElementNode, w: Walk, locals: Locals): void {
 
 /** A directive's value, verbatim. */
 function value(dir: DirectiveNode, w: Walk, locals: Locals, mode?: Mode): void {
-  expression(w.b, w.names, w.source, range(dir.exp!), locals, mode);
+  const inRef = staticKey(dir) === 'ref';
+  expression(w.b, w.names, w.source, range(dir.exp!), locals, inRef ? { ref: true } : mode);
 }
 
 /** A statement `(…);` after the element. */

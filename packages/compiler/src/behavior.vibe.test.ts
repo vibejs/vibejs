@@ -7,6 +7,7 @@ import Chain from '../test/behavior/Chain.vibe';
 import Directives from '../test/behavior/Directives.vibe';
 import Imported from '../test/behavior/Imported.vibe';
 import Keyed from '../test/behavior/Keyed.vibe';
+import LetRef from '../test/behavior/LetRef.vibe';
 import Modifiers from '../test/behavior/Modifiers.vibe';
 import Namespaces from '../test/behavior/Namespaces.vibe';
 import Table from '../test/behavior/Table.vibe';
@@ -69,6 +70,14 @@ it('refs imported from another file are unwrapped and written like local ones', 
   todos.value = [];
   await nextTick();
   expect(el('.length')!.textContent).toBe('0 of 2');
+});
+
+it('a let that holds a ref is written from the template, and a :ref function writes any let', async () => {
+  const w = mount(LetRef);
+  const button = w.element.querySelector('button')!;
+  button.dispatchEvent(new MouseEvent('click'));
+  await nextTick();
+  expect(button.textContent).toBe('true BUTTON');
 });
 
 /** Mounts Modifiers; `hits()` returns the names emitted since its last call. */

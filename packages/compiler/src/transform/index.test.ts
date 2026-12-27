@@ -159,9 +159,9 @@ const cases: [string, string, string, string][] = [
   ],
   [
     'string and function refs',
-    '<div ref="box"></div><div v-for="i in items" :key="i.id" :ref="(el) => count++"></div><Item ref="box" /><Item :ref="Form.set" />',
+    '<div ref="box"></div><div v-for="i in items" :key="i.id" :ref="(el) => plain++"></div><Item ref="box" /><Item :ref="Form.set" />',
     '',
-    't0 = <div></div>\nt1 = <div></div>\nn4 = t1\nsetRef(n4, "box", false)\nn1 = for $setup.items as i,-,- key i.id @i\n  n0 = t0\n  setRef(n0, function((el) => $setup.count++), true)\n  return n0\nn2 = component Item\nsetRef(n2, "box", false)\nn3 = component Item\nsetRef(n3, path(Form.set), false)\nreturn n4, n1, n2, n3\nABI createComponent createFor setRef template',
+    't0 = <div></div>\nt1 = <div></div>\nn4 = t1\nsetRef(n4, "box", false)\nn1 = for $setup.items as i,-,- key i.id @i\n  n0 = t0\n  setRef(n0, function((el) => $setup.plain++), true)\n  return n0\nn2 = component Item\nsetRef(n2, "box", false)\nn3 = component Item\nsetRef(n3, path(Form.set), false)\nreturn n4, n1, n2, n3\nABI createComponent createFor setRef template',
   ],
   [
     'v-pre',

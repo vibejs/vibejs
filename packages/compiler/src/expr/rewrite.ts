@@ -24,6 +24,8 @@ export interface ExprScope {
   propAliases: ReadonlyMap<string, string>;
   /** The imports that can hold a ref. */
   refImports: ReadonlySet<string>;
+  /** The `let` bindings that hold no ref, so that the template cannot write them (VIBE2512). */
+  plainLets: ReadonlySet<string>;
   /** outer to inner */
   locals: readonly LocalScope[];
 }
@@ -142,9 +144,13 @@ export function rewriteExpr(
         return /\bnew\s+$/.test(content.slice(0, id.start - prefix))
           ? ['(_unref(', original, '))']
           : ['_unref(', original, ')'];
+      case 'let':
+        if (written && scope.plainLets.has(name)) {
+          report(ctx, vibeError('VIBE2512', { name }), ...at(id));
+        }
+        return ['$setup.', original];
       case 'const':
       case 'maybe-ref':
-      case 'let':
         return ['$setup.', original];
       case undefined:
         break;
