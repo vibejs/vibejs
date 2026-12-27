@@ -1,12 +1,14 @@
 import { setActiveSub } from '../reactivity/core.ts';
 import { activeEffectScope, EffectScopeImpl } from '../reactivity/effectScope.ts';
 import type { EffectScope } from '../reactivity/effectScope.ts';
+import { isObject } from '../shared.ts';
 import {
   claimHydrationNode,
   enterHydrationRange,
   exitHydrationRange,
   isHydrating,
   isMarkingRanges,
+  noteHydrationMismatch,
   rangeMarkers,
 } from './hydrateState.ts';
 import { callHooks, ComponentInstance } from './instance.ts';
@@ -30,11 +32,22 @@ export class Fragment {
   scope?: EffectScope;
 }
 
-/** While hydrating, makes the server comment after the content just claimed `frag`'s anchor. */
-export function claimFragmentAnchor(frag: Fragment): void {
+/**
+ * While hydrating, makes the server comment after the content just claimed `frag`'s anchor. The
+ * comment holds the `branch` that the server chose; another one is a mismatch.
+ */
+export function claimFragmentAnchor(frag: Fragment, branch = ''): void {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- claimed by its node name
   const anchor = claimHydrationNode('#comment') as Comment | undefined;
-  if (anchor) frag.anchor = anchor;
+  if (!anchor) return;
+  if (anchor.data !== branch) noteHydrationMismatch();
+  frag.anchor = anchor;
+}
+
+/** What `value` chooses in a fragment, as comment data: a component by its name, others by truth. */
+function branchOf(value: unknown): string {
+  if (isObject(value) && typeof value.name === 'string') return value.name.replaceAll(/\W/g, '');
+  return value ? '1' : '';
 }
 
 /**
@@ -165,9 +178,10 @@ export function createSwitch<T>(
         })
       : [undefined, []];
     if (initial && isHydrating()) {
-      claimFragmentAnchor(frag);
+      claimFragmentAnchor(frag, branchOf(value));
       return;
     }
+    if (initial && isMarkingRanges()) frag.anchor.data = branchOf(value);
     const parent = frag.anchor.parentNode;
     if (parent) insertBlock(frag.nodes, parent, frag.anchor);
   });

@@ -9,6 +9,9 @@ import {
   stopHydration,
 } from './hydrateState.ts';
 
+/** Marks the `<tbody>` that a server render writes around rows directly in a `<table>`. */
+export const ROWS = 'data-vibe-rows';
+
 /**
  * Mounts `app` onto the nodes already in `container`. The server nodes stay when the client
  * render matches them. A different tag or text throws VIBE5307 and leaves `container` as it was.
@@ -19,6 +22,10 @@ export function hydrate(app: App, target: Element | string): Record<string, unkn
   if (isAppMounted(app)) throw vibeError('VIBE5308');
   const container = typeof target === 'string' ? query(target) : target;
   const html = container.innerHTML;
+  // The server adds these where the parser of the browser would; the template has none.
+  for (const rows of container.querySelectorAll(`tbody[${ROWS}]`)) {
+    rows.replaceWith(...rows.childNodes);
+  }
   startHydration(container);
   try {
     const exposed = app.mount(container);
