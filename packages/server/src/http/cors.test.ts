@@ -1,5 +1,11 @@
+// oxlint-disable typescript/no-extraneous-class -- modules are plain classes
+import { defineContract, get } from '@usevibejs/contract';
 import { describe, expect, it, vi } from 'vitest';
+import { captureLog } from '../../test/log.ts';
+import { Controller, Handle, Module } from '../module/decorators.ts';
+import { VibeFactory, type Middleware } from './app.ts';
 import { cors, type CorsOptions } from './cors.ts';
+import { HttpError } from './errors.ts';
 
 const handler = vi.fn<() => Promise<Response>>(() =>
   Promise.resolve(new Response('ok', { headers: { vary: 'Accept' } })),
@@ -108,5 +114,61 @@ describe('cors', () => {
     expect(() => cors({ origin: '*', credentials: true })).toThrow(
       expect.objectContaining({ code: 'VIBE9404' }),
     );
+  });
+});
+
+// Not async, so it throws before there is a promise.
+const limit: Middleware = (req, next) => {
+  if (req.headers.has('x-many')) throw new HttpError(429, 'TOO_MANY', 'Slow down.');
+  return next();
+};
+
+describe('cors in a listening app', () => {
+  const api = defineContract('/api', { slow: get('/slow') });
+  let release: (() => void) | undefined;
+  const started = vi.fn<() => void>();
+
+  @Controller(api)
+  class ApiController {
+    @Handle(api.slow)
+    async slow(): Promise<void> {
+      started();
+      await new Promise<void>((resolve) => (release = resolve));
+    }
+  }
+  @Module({ controllers: [ApiController] })
+  class AppModule {}
+
+  async function listen() {
+    const { logger } = captureLog();
+    const middleware = [cors({ origin: ['https://a.test'] }), limit];
+    const app = await VibeFactory.create(AppModule, { logger, middleware });
+    const { url } = await app.listen(0, '127.0.0.1');
+    const send = (headers: Record<string, string> = {}) =>
+      fetch(new URL('api/slow', url), { headers: { origin: 'https://a.test', ...headers } });
+    return { app, send };
+  }
+
+  it('adds its headers to an error that a later middleware throws', async () => {
+    const { app, send } = await listen();
+    const res = await send({ 'x-many': '1' });
+    expect(res.status).toBe(429);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://a.test');
+    expect(await res.json()).toMatchObject({ code: 'TOO_MANY' });
+    await app.close();
+  });
+
+  it('adds its headers to the 503 while the app closes, and runs no other middleware', async () => {
+    const { app, send } = await listen();
+    const slow = send();
+    await vi.waitFor(() => expect(started).toHaveBeenCalled());
+    const closed = app.close();
+    const res = await send({ 'x-many': '1' });
+    expect(res.status).toBe(503);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://a.test');
+    expect(await res.json()).toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+    release?.();
+    expect((await slow).status).toBe(204);
+    await closed;
   });
 });

@@ -16,6 +16,9 @@ export interface CorsOptions {
 
 const METHODS = ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'];
 
+/** Every middleware that `cors()` made: it also runs for the requests that a closing app refuses. */
+export const corsMiddleware: WeakSet<Middleware> = new WeakSet();
+
 /** A middleware that answers CORS preflights and adds the CORS headers to every response. */
 export function cors(options: CorsOptions): Middleware {
   const { origin, credentials = false, methods = METHODS, allowHeaders, exposeHeaders } = options;
@@ -23,7 +26,7 @@ export function cors(options: CorsOptions): Middleware {
   const allows = (value: string): boolean =>
     origin === '*' || (typeof origin === 'function' ? origin(value) : origin.includes(value));
 
-  return async (req, next) => {
+  const middleware: Middleware = async (req, next) => {
     const from = req.headers.get('origin');
     const allowed = from !== null && allows(from);
     const preflight =
@@ -47,4 +50,6 @@ export function cors(options: CorsOptions): Middleware {
     }
     return out;
   };
+  corsMiddleware.add(middleware);
+  return middleware;
 }

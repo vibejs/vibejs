@@ -74,7 +74,7 @@ export const appOptions: AppOptions = {
 };
 ```
 
-`origin` is `'*'`, a list of origins or a predicate. `'*'` together with `credentials: true` is rejected ([VIBE9404](/errors/VIBE9404)), because browsers ignore it. When the UI and the API share an origin, which is the default layout, no CORS is needed.
+`origin` is `'*'`, a list of origins or a predicate. `'*'` together with `credentials: true` is rejected ([VIBE9404](/errors/VIBE9404)), because browsers ignore it. Put `cors()` first in `middleware`, so that it also covers the errors of the others. When the UI and the API share an origin, which is the default layout, no CORS is needed.
 
 ## Cookies
 
