@@ -41,11 +41,13 @@ Package rules:
 type ErrorCode = `VIBE${number}`
 class VibeError extends Error { code: ErrorCode; fixes: readonly string[]; docs: string; args: Readonly<Record<string, string | number>> }
 defineErrors<T>(load: () => T | undefined): VibeErrorFactory<T>   // typed codes + placeholder args
+createErrors<T>(load: () => [T, typeof formatError] | undefined): VibeErrorFactory<T>   // for the browser: prod drops both
 isVibeError(v: unknown, code?: ErrorCode): v is VibeError        // Symbol.for('vibejs.error') brand
 docsUrl(code, args?): string;  DOCS_BASE = 'https://vibejs.org/v0/errors/'
 ```
 - **Catalog source:** `packages/<pkg>/messages/*.md`. Each entry is `## VIBE####: Title`, one `>` message with `{camelCase}` placeholders, and `### Fix` bullets. `pnpm errors` generates each package's `src/errors.gen.ts` (committed), `packages/cli/src/catalog.gen.ts` (not committed; regenerated in `prebuild`/`pretest`) and the docs pages. `pnpm errors --check` validates ranges, uniqueness, that every code is thrown in `src` and asserted in a test, and that generated files are fresh.
 - **Throwing and warning:** throw with `vibeError(code, args)`. ui warns with `warn(vibeError(...))`, dev only and routed to `warnHandler`. server warns with `logger.warn`.
+- **Message:** `[CODE] message`, then the lines `Fix:`, `Explain: vibejs explain CODE` and `Docs:`.
 - **Prod ui message:** `[CODE] url?args`.
 - **Compiler diagnostics** are collected, never thrown:
 ```ts

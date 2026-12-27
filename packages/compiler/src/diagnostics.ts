@@ -57,9 +57,13 @@ export function toDiagnostic(
   start: Position,
   end: Position,
 ): Diagnostic {
-  // The catalog message without its `[VIBE####] ` prefix and its Fix and Docs lines. Cutting by
+  // The catalog message without its `[VIBE####] ` prefix and its Fix, Explain and Docs lines. Cutting by
   // length keeps an interpolated arg that holds a newline.
-  const tail = [...error.fixes.map((fix) => `\n  Fix: ${fix}`), `\n  Docs: ${error.docs}`].join('');
+  const tail = [
+    ...error.fixes.map((fix) => `\n  Fix: ${fix}`),
+    `\n  Explain: vibejs explain ${error.code}`,
+    `\n  Docs: ${error.docs}`,
+  ].join('');
   const message = error.message.slice(error.code.length + 3, error.message.length - tail.length);
   return { code: error.code, message, fixes: error.fixes, docs: error.docs, file, start, end };
 }

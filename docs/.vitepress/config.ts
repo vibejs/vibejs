@@ -14,6 +14,11 @@ export default defineConfig({
   markdown: {
     languageAlias: { vibe: 'vue' },
     codeTransformers: [{ preprocess: stripCut }],
+    // Inline code keeps its `{{ }}`, as a fenced block does.
+    config(md) {
+      const inline = md.renderer.rules.code_inline!;
+      md.renderer.rules.code_inline = (...args) => inline(...args).replace('<code', '<code v-pre');
+    },
   },
   themeConfig: {
     search: { provider: 'local' },

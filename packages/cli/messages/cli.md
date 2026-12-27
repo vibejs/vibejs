@@ -49,11 +49,11 @@ The first word after `vibejs` must be a command, and every option must belong to
 
 > No error code `{code}` in the catalog of this vibejs version.
 
-`vibejs explain` and `vibejs docs` read the error catalog that ships with the installed CLI, so they work offline. A code is missing when it is mistyped or when it comes from a newer vibe.js version than the installed one.
+`vibejs explain` and `vibejs docs` read the error catalog that ships with the installed CLI, and the errors files of the libraries in the project's `package.json`, so they work offline. A code is missing when it is mistyped, when it comes from a newer vibe.js version than the installed one, or when its library does not register its codes.
 
 ### Fix
 
-- Check the spelling: a code is `VIBE` followed by four digits.
+- Check the spelling: a code of vibe.js is `VIBE` followed by four digits.
 - Update the vibe.js packages in this project if the code comes from a newer version.
 
 ## VIBE8010: Overwrite needs consent

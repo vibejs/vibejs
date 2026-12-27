@@ -245,6 +245,17 @@ describe('enrich', () => {
     expect(enrich(unknown, [entry])).toBe(unknown);
     const lint = { ...ts1241, code: 'eslint(no-debugger)' };
     expect(enrich(lint, [entry], '@Handle(')).toBe(lint);
+    const failed = {
+      ...ts1241,
+      code: 'test-failed',
+      message: 'QueryError: [QUERY001] No QueryClient was provided.',
+    };
+    const library = { ...entry, code: 'QUERY001' };
+    expect(enrich(failed, [entry, library])).toEqual({
+      ...failed,
+      docs: entry.docs,
+      fixes: ['Remove it.'],
+    });
     const compiled = { ...vibe, fixes: ['Remove `v-bogus`.'] };
     expect(enrich(compiled, [entry])).toBe(compiled);
   });

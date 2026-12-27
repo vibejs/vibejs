@@ -20,6 +20,7 @@ test('warn() prints the message in dev', () => {
       '[VIBE5006] onScopeDispose() was called with no active effect scope or watcher, so its cleanup will never run.',
       "  Fix: Call onScopeDispose() synchronously inside `effectScope().run()`, a component's setup or a watcher.",
       '  Fix: Pass `true` as the second argument of onScopeDispose() when running without an owner is expected.',
+      '  Explain: vibejs explain VIBE5006',
       '  Docs: https://vibejs.org/v0/errors/VIBE5006',
     ].join('\n'),
   );

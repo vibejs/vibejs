@@ -61,6 +61,7 @@ export function wrapperSuite(): void {
           Fix: Compare the selector with the rendered HTML above.
           Fix: Await the action that renders the element, such as \`trigger()\`, \`setProps()\` or \`flushPromises()\`, before the query.
           Fix: Use \`find()\` and \`exists()\` when the element is expected to be absent.
+          Explain: vibejs explain VIBE7201
           Docs: https://vibejs.org/v0/errors/VIBE7201]
       `);
     });

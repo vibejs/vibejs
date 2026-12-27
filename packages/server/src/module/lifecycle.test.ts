@@ -166,6 +166,7 @@ describe('shutdown', () => {
     expect(error).toMatchInlineSnapshot(`
       [VibeError: [VIBE9204] 2 shutdown hooks failed: Service.onModuleDestroy, LibModule.onApplicationShutdown.
         Fix: Read \`cause.errors\` of this error and fix each hook that is listed.
+        Explain: vibejs explain VIBE9204
         Docs: https://vibejs.org/v0/errors/VIBE9204]
     `);
   });

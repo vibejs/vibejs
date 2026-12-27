@@ -240,11 +240,12 @@ A ref is an object, so it is always truthy and never `null` or `undefined`. A te
 <script setup lang="ts">
 import { useAsync } from '@usevibejs/ui';
 
-const { data, loading } = useAsync(async () => 'done');
+const { data, error, loading } = useAsync(async () => 'done');
 </script>
 
 <template>
   <p v-if="loading">Loading…</p>
+  <p v-else-if="error">Failed.</p>
   <p v-else>{{ data }}</p>
 </template>
 ```

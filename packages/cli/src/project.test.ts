@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   findRoot,
   installCommand,
+  installed,
   packageManager,
   projectCompiler,
   resolveTool,
@@ -40,6 +41,22 @@ describe('findRoot', () => {
     write('a/package.json', {});
     expect(findRoot(join(tmp, 'a'))).toBeUndefined();
   });
+});
+
+it('lists the direct dependencies that are installed, also in a parent folder', () => {
+  write('package.json', {});
+  write('node_modules/hoisted/package.json', {});
+  write('node_modules/transitive/package.json', {});
+  write('app/node_modules/@a/own/package.json', {});
+  write('app/package.json', {
+    dependencies: { hoisted: '1', absent: '1' },
+    devDependencies: { '@a/own': '1' },
+  });
+  expect(installed(join(tmp, 'app'))).toEqual([
+    { name: '@a/own', dir: join(tmp, 'app/node_modules/@a/own') },
+    { name: 'hoisted', dir: join(tmp, 'node_modules/hoisted') },
+  ]);
+  expect(installed(join(tmp, 'app/node_modules'))).toEqual([]);
 });
 
 describe('packageManager', () => {

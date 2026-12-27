@@ -78,5 +78,8 @@ In development, saving a `.vibe` file updates the running page without a reload:
 - [Components](./components.md): props, events, slots, models, attributes and exposed values.
 - [Lifecycle](./lifecycle.md): the lifecycle hooks, their order and error handling.
 - [Provide and inject](./provide-inject.md): passing values down the component tree.
+- [Data loading](./data.md): `useAsync`, its failures and reruns, and shared state.
+- [Forms](./forms.md): a form with `v-model` and the API client, and the VibeForm library.
+- [useAsync or VibeQuery?](./useasync-or-vibequery.md): when a page needs a cache.
 - [Server rendering](./ssr.md): `renderToString()`, the first route, and the head records.
 - [Extending vibe.js](../guides/extending.md): plugins and composables.

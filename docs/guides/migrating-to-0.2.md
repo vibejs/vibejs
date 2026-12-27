@@ -5,7 +5,9 @@ description: The breaking changes of vibe.js 0.2 and the new rules of vibejs che
 
 # Migrating to 0.2
 
-Update all `@usevibejs/*` packages together, then run `pnpm vibejs check`. It reports each place that this page describes.
+Update all `@usevibejs/*` packages of the framework together, TypeScript to 7.1 or later and Vite to 8.3.7 or later. Then follow the sections in this order: add `access` and `invalidates` to the contracts with the [script](#every-route-declares-its-access), fix what `pnpm vibejs check` reports, and write the [lock file](#the-contract-has-a-lock-file) at the end.
+
+`vibejs check` reports most places that this page describes. It cannot report the ones in [Changes that the check does not report](#changes-that-the-check-does-not-report).
 
 ## useAsync opens API results
 
@@ -167,6 +169,32 @@ A warning of the runtime used to be printed while the test passed. Now it fails 
 2. Run `vibejs contract accept` and read the file once. Each route with `"access": "public"` is open to everyone.
 3. Commit `contracts.lock.json`. Add it to `ignorePatterns` in `.oxfmtrc.json` when you run oxfmt yourself; `vibejs check` leaves it alone.
 
+## Packages with .vibe files
+
+A package in `node_modules` that ships `.vibe` files must say so in its `package.json`:
+
+```json
+{ "vibejs": { "sfc": true } }
+```
+
+Without it, the build fails with [VIBE4903](/errors/VIBE4903), and the type check with [VIBE6003](/errors/VIBE6003). This is a change for the author of the package. An app needs a version of the package that has the field. Files that a tool copied into the app are not affected.
+
+## The app step loads the server
+
+`vibejs check` has a step `app`, which loads `server/src/app.module.ts` ([Module graph](./ai-agents.md#module-graph)). An app that passed the check with 0.1 can fail here:
+
+- Top-level code that needs an environment variable fails on a machine without it ([VIBE8501](/errors/VIBE8501)). Pass such settings [as a function](./extending.md#configurable-modules).
+- A controller or module that is not part of the app is [VIBE8505](/errors/VIBE8505). Import it or delete it.
+- Three mistakes also stop the server now: a handler method with the name of another route ([VIBE9310](/errors/VIBE9310)), a module that needs `forRoot()` and is imported without it ([VIBE9311](/errors/VIBE9311)), and two global modules that export the same token ([VIBE9312](/errors/VIBE9312)).
+
+## Templates
+
+The compiler or the type check reports these places:
+
+- A template unwraps a ref that it reads from an import. Remove the `.value`: `{{ count.value }}` becomes `{{ count }}`.
+- A template that writes to a plain `let` is the error [VIBE2512](/errors/VIBE2512). Hold the value in a `ref()`.
+- A number as a `:style` length, such as `{ width: 100 }`, is a type error. Write the unit: `{ width: '100px' }`.
+
 ## New rules in vibejs check
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:
@@ -187,3 +215,29 @@ A warning of the runtime used to be printed while the test passed. Now it fails 
 | [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.
+
+## Changes that the check does not report
+
+Search your code for these. Nothing fails before the code runs.
+
+UI:
+
+- `inject(key)` without a default [throws](#inject-throws-without-a-provider) when nothing provides the key.
+- A binding whose name is a DOM property sets the property, no longer an attribute: `:hidden="false"` shows the element, and `:innerHTML` sets the content. Write `.attr`, as in `:name.attr="value"`, when you need the attribute.
+- `useHead({ title })` replaces the `<title>` of `index.html`. It used to add a second one.
+- A rejection in an async event handler or lifecycle hook reaches `onErrorCaptured` and `app.config.errorHandler`. It used to be an unhandled rejection of the page.
+- An API call with `''`, `.` or `..` as a path param throws [VIBE9091](/errors/VIBE9091) and sends nothing.
+
+Server rendering:
+
+- `onBeforeMount`, `onMounted`, `onBeforeUnmount` and `onUnmounted` run only in the browser. Stop what setup starts with `onScopeDispose()`, which also runs on the server.
+- An error of a component that no `onErrorCaptured` hook handles rejects the render, and the app falls back to the single-page app.
+- A rendered page is sent with `Cache-Control: private, no-store`. To cache a page, return your own `cache-control` header from `render()`.
+
+Server:
+
+- `TRACE` requests, and `CONNECT` and `TRACK`, no longer reach middleware, because their body cannot be limited. They still get the answer of the router. A middleware that logs or counts every request does not see them.
+- `next()` in middleware no longer rejects when a later middleware throws. It resolves to the problem response. Check the status of the response instead of a `catch`.
+- `bodyLimit` applies to every request body, also to one that middleware or a handler reads itself.
+- `filename` of an upload is only the last part of the path, and `''` when the client sent no name.
+- `app.close()` closes connections that are still busy after `shutdownTimeout`.

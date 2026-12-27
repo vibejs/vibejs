@@ -1,6 +1,6 @@
 # vibe.js
 
-A full-stack TypeScript framework where the UI, the server and the contract between them are type-checked end to end, and every tool speaks to coding agents as well as to people.
+A full-stack TypeScript framework where the UI, the server and the contract between them are type-checked end to end. `vibejs check` runs the types, the framework rules, the linter and the tests of an app in one command.
 
 Status: pre-alpha. v0.1.0 is published on npm; APIs may still change before v1. Docs and the tutorial live at [vibejs.org](https://vibejs.org).
 
@@ -21,7 +21,7 @@ See [Getting started](docs/guides/getting-started.md) for the project layout, ch
 - **UI.** Components are `.vibe` single-file components: a `<script setup lang="ts">` block, a `<template>` and an optional `<style scoped>`. The compiler turns templates into direct DOM operations driven by a fine-grained reactive runtime: no virtual DOM, and only the nodes that depend on a changed value are updated.
 - **Server.** Applications are built from modules, providers and controllers, wired by dependency injection (`inject()` in field initializers) and declared with a small set of decorators. Each request handler receives one typed context.
 - **Typed contracts.** Routes are declared once with `defineContract` and Standard Schema validators. The server implements them, the UI calls them through a typed client with no code generation, and OpenAPI is derived from the same source.
-- **Tooling.** Templates are type-checked by `tsc` through a TypeScript content mapper, in the editor and in CI. The `vibejs` CLI prints JSON for agents, an MCP server exposes the running app, and every error has a stable `VIBE####` code with a documented fix.
+- **Tooling.** Templates are type-checked by `tsc` through a TypeScript content mapper, in the editor and in CI. The `vibejs` CLI prints text or, with `--json`, one JSON object, an MCP server exposes the running app, and every error has a stable `VIBE####` code with a documented fix.
 
 ## Repository layout
 

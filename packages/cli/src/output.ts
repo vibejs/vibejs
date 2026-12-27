@@ -124,6 +124,7 @@ export function errorText(r: JsonEnvelope): string {
   return [
     `[${code}] ${message}`,
     ...fixes.map((fix) => `  Fix: ${fix}`),
+    `  Explain: vibejs explain ${code}`,
     `  Docs: ${docs}`,
     ...(r.next ?? []).map((next) => `  Next: ${next}`),
   ].join('\n');

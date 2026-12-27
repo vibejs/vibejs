@@ -43,6 +43,7 @@ describe('defineErrors', () => {
         '[VIBE9101] No provider for DB in module AppModule.',
         '  Fix: Add DB to providers.',
         '  Fix: Import a module that exports DB.',
+        '  Explain: vibejs explain VIBE9101',
         '  Docs: https://vibejs.org/v0/errors/VIBE9101',
       ].join('\n'),
     );
@@ -60,7 +61,7 @@ describe('defineErrors', () => {
   it('sets empty args for a placeholder-free code', () => {
     const error = defineErrors(() => MESSAGES)('VIBE9102');
     expect(error.message).toBe(
-      '[VIBE9102] The app is closed.\n  Fix: Create a new app.\n  Docs: https://vibejs.org/v0/errors/VIBE9102',
+      '[VIBE9102] The app is closed.\n  Fix: Create a new app.\n  Explain: vibejs explain VIBE9102\n  Docs: https://vibejs.org/v0/errors/VIBE9102',
     );
     expect(error.args).toEqual({});
   });
