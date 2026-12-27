@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import Field from './Field.vibe';
+
+defineOptions({ inheritAttrs: false });
+const emit = defineEmits<{ log: [text: string] }>();
+const text = ref('a');
+const title = ref('a');
+</script>
+
+<template>
+  <div>
+    <Field class="static" :class="'bound'" style="color: red" :style="{ top: '1px' }" />
+    <Field v-model="text" class="model" @update:model-value="emit('log', `model ${$event}`)" />
+    <Field v-model:my-title="title" class="named" @update:my-title="emit('log', `named ${$event}`)" />
+    <Field class="spread" v-bind="$attrs" @click="emit('log', 'own')" />
+    <p class="element" v-bind="$attrs">text</p>
+    <output>{{ text }} {{ title }}</output>
+  </div>
+</template>

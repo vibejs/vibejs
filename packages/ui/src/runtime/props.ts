@@ -10,16 +10,16 @@ import {
   capitalize,
   hasChanged,
   hyphenate,
-  isFunction,
+  isMergedKey,
   isObject,
   looseToNumber,
 } from '../shared.ts';
 import { warn } from '../warn.ts';
-import { callWithAsyncErrorHandling } from './errorHandling.ts';
+import { callHandlers } from './errorHandling.ts';
 import { setupInstance, type ComponentInstance } from './instance.ts';
 import { watchSyncEffect } from './watch.ts';
 
-/** The props a parent passes: a getter per key, and `$` for `v-bind` objects (the last one wins, `class` and `style` merge). */
+/** The props a parent passes: a getter per key, and `$` for `v-bind` objects (the last one wins; `class`, `style` and listeners merge). */
 export type RawProps = Record<string, () => unknown> & { $?: (() => Record<string, unknown>)[] };
 
 /** The `$` sources of `raw`. */
@@ -29,21 +29,25 @@ const sources = (raw: RawProps | null): (() => unknown)[] =>
 
 /**
  * The getter of the first of `names` that `raw` holds: in the last `$` object that has one, else
- * static. `class` and `style` merge instead: the static value, then each `$` object's in order,
- * so inherited attributes (the last source) add classes and win per style key.
+ * static. `class`, `style` and listeners merge instead: the static value, then each `$` object's
+ * in order, so inherited attributes (the last source) add classes and win per style key. More
+ * than one value is an array.
  */
 function findRaw(raw: RawProps | null, names: readonly string[]): (() => unknown) | undefined {
   if (!raw) return undefined;
   const dynamic = sources(raw);
-  const [first] = names;
-  if (first === 'class' || first === 'style') {
-    const values: unknown[] = Object.hasOwn(raw, first) ? [raw[first]()] : [];
-    for (const get of dynamic) {
-      const source = get();
-      if (isObject(source) && first in source) values.push(source[first]);
+  if (isMergedKey(names[0])) {
+    // `v-bind="$attrs"` on a root component is also what it inherits: the same object, or the same
+    // value of a copy, counts once.
+    const objects = [...new Set(dynamic.map((get) => get()))].filter(isObject);
+    for (const name of names) {
+      const values: unknown[] = Object.hasOwn(raw, name) ? [raw[name]()] : [];
+      for (const source of objects) {
+        if (name in source && !values.includes(source[name])) values.push(source[name]);
+      }
+      if (values.length) return () => (values.length === 1 ? values[0] : values);
     }
-    if (!values.length) return undefined;
-    return () => (values.length === 1 ? values[0] : values);
+    return undefined;
   }
   for (let i = dynamic.length - 1; i >= 0; i--) {
     const source = dynamic[i]();
@@ -188,10 +192,7 @@ export function createEmit(instance: ComponentInstance): EmitFn<Record<string, u
       if (number) values = values.map((a) => (typeof a === 'string' ? looseToNumber(a) : a));
     }
     const handler = findRaw(instance.rawProps, names)?.();
-    if (isFunction(handler)) {
-      const call = (): unknown => Reflect.apply(handler, undefined, values);
-      callWithAsyncErrorHandling(call, instance, 'component event handler');
-    }
+    callHandlers(handler, instance, 'component event handler', values);
   };
 }
 

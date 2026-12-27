@@ -2,20 +2,21 @@
 
 This folder records the decisions that shape vibe.js: what was decided, why, and what it costs. Each record has Status, Date, Context, Decision, Consequences and Alternatives considered (a lightweight ADR format). `CONTRACTS.md` holds the exact cross-package interfaces that follow from these decisions.
 
-| No.                                           | Decision                                                           | Status   |
-| --------------------------------------------- | ------------------------------------------------------------------ | -------- |
-| [0001](0001-own-ui-runtime-and-tooling.md)    | Own UI runtime, compiler and language tooling                      | Accepted |
-| [0002](0002-legacy-decorators-and-di.md)      | Legacy TypeScript decorators without metadata, field `inject()` DI | Accepted |
-| [0003](0003-contract-first-typed-bridge.md)   | Contract-first typed client/server bridge with Standard Schema     | Accepted |
-| [0004](0004-typescript-7-toolchain.md)        | TypeScript 7 toolchain and content-mapper type checking            | Accepted |
-| [0005](0005-packages-naming-versioning.md)    | Package layout, naming and versioning                              | Accepted |
-| [0006](0006-quality-gates.md)                 | Quality gates: coverage and stable error codes                     | Accepted |
-| [0007](0007-ai-agent-developer-experience.md) | AI-agent developer experience                                      | Accepted |
-| [0008](0008-npm-scope-usevibejs.md)           | npm scope `@usevibejs`                                             | Accepted |
-| [0009](0009-server-rendering.md)              | Server rendering: one compiler output, hydration, full HTML first  | Accepted |
-| [0010](0010-server-rendering-integration.md)  | Server rendering integration: template document and server entry   | Accepted |
-| [0011](0011-nested-hydration.md)              | Nested hydration: range markers and `enter`                        | Proposed |
-| [0012](0012-stable-typescript.md)             | One stable TypeScript for the whole repository                     | Accepted |
+| No.                                             | Decision                                                           | Status   |
+| ----------------------------------------------- | ------------------------------------------------------------------ | -------- |
+| [0001](0001-own-ui-runtime-and-tooling.md)      | Own UI runtime, compiler and language tooling                      | Accepted |
+| [0002](0002-legacy-decorators-and-di.md)        | Legacy TypeScript decorators without metadata, field `inject()` DI | Accepted |
+| [0003](0003-contract-first-typed-bridge.md)     | Contract-first typed client/server bridge with Standard Schema     | Accepted |
+| [0004](0004-typescript-7-toolchain.md)          | TypeScript 7 toolchain and content-mapper type checking            | Accepted |
+| [0005](0005-packages-naming-versioning.md)      | Package layout, naming and versioning                              | Accepted |
+| [0006](0006-quality-gates.md)                   | Quality gates: coverage and stable error codes                     | Accepted |
+| [0007](0007-ai-agent-developer-experience.md)   | AI-agent developer experience                                      | Accepted |
+| [0008](0008-npm-scope-usevibejs.md)             | npm scope `@usevibejs`                                             | Accepted |
+| [0009](0009-server-rendering.md)                | Server rendering: one compiler output, hydration, full HTML first  | Accepted |
+| [0010](0010-server-rendering-integration.md)    | Server rendering integration: template document and server entry   | Accepted |
+| [0011](0011-nested-hydration.md)                | Nested hydration: range markers and `enter`                        | Proposed |
+| [0012](0012-stable-typescript.md)               | One stable TypeScript for the whole repository                     | Accepted |
+| [0014](0014-template-names-and-merged-props.md) | Imported refs and props from two sources work as in Vue            | Accepted |
 
 ## Proposing a decision
 

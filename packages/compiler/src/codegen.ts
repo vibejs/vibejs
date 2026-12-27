@@ -41,7 +41,7 @@ const list = (items: Code[], sep = ', '): Code => items.flatMap((c, i) => (i ? [
 
 /** The template scopes a prop value reads; a handler reads its own in its prelude. */
 const scopesOf = (p: PropIR): LocalScope[] =>
-  typeof p.value === 'object' && !('mods' in p.value) ? [...p.value.scopes] : [];
+  [p.value].flat().flatMap((v) => (typeof v === 'object' && !('mods' in v) ? [...v.scopes] : []));
 
 /** A mapping to the node at file offset `loc`. */
 const node = (loc: number | undefined): Code =>
@@ -174,8 +174,8 @@ export function generate(
     return out;
   }
 
-  const value = (p: PropIR): Code => {
-    const v = p.value;
+  const value = (v: PropIR['value']): Code => {
+    if (Array.isArray(v)) return ['[', ...list(v.map(value)), ']'];
     if (v === true) return ['true'];
     if (typeof v === 'string') return [JSON.stringify(v)];
     return 'mods' in v ? handler(v) : paren(v.parts);
@@ -186,7 +186,7 @@ export function generate(
     if (spread) {
       const groups = spread.map((g): Code => {
         if (!Array.isArray(g)) return closure('()', g.scopes, g.parts);
-        const entries = g.map((p) => [`${key(p.key)}: `, ...value(p)]);
+        const entries = g.map((p) => [`${key(p.key)}: `, ...value(p.value)]);
         return closure('()', new Set(g.flatMap(scopesOf)), ['{ ', ...list(entries), ' }']);
       });
       return ['{ $: [', ...list(groups), '] }'];
@@ -194,7 +194,12 @@ export function generate(
     if (own.length === 0) return null;
     const entries = own.map((p): Code => {
       const v = p.value;
-      const body = typeof v === 'object' && !('mods' in v) ? getter(v) : ['() => ', ...value(p)];
+      const body =
+        typeof v !== 'object' || 'mods' in v
+          ? ['() => ', ...value(v)]
+          : Array.isArray(v)
+            ? closure('()', new Set(scopesOf(p)), value(v))
+            : getter(v);
       return [`\n${ind}  ${key(p.key)}: `, ...body, ','];
     });
     return ['{', ...entries.flat(), `\n${ind}}`];

@@ -4,6 +4,9 @@ export const hasChanged = (value: unknown, oldValue: unknown): boolean =>
 
 export const isFunction = (value: unknown): value is () => unknown => typeof value === 'function';
 
+/** Whether the values of `key` from several sources add up: `class`, `style` and listeners. */
+export const isMergedKey = (key: string): boolean => /^(?:class$|style$|on[^a-z])/.test(key);
+
 export const isObject = (value: unknown): value is Record<PropertyKey, unknown> =>
   typeof value === 'object' && value !== null;
 
