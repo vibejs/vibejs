@@ -1435,7 +1435,8 @@ export type EventHandlers<E> = {
   [K in keyof E]?: E[K] extends (...args: any) => any ? E[K] : (payload: E[K]) => void;
 };
 
-export interface ReservedProps {
+/** `T` is what a function ref gets: an element or null, or the exposed values of a component. */
+export interface ReservedProps<T = unknown> {
   key?: PropertyKey | undefined;
-  ref?: string | ((value: unknown, refs: Record<string, unknown>) => void) | undefined;
+  ref?: string | ((value: T, refs: Record<string, unknown>) => void) | undefined;
 }

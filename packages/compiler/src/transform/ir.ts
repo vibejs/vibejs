@@ -75,7 +75,7 @@ export type SpreadIR = (PropIR[] | ExprIR)[];
 export interface SlotIR {
   name: string;
   scope: LocalScope | null;
-  params: ExprPart | null;
+  params: ExprPart[] | null;
   block: BlockIR;
   test: ExprIR | null;
 }
@@ -87,7 +87,7 @@ export type MakeIR =
       k: 'for';
       source: ExprIR;
       scope: LocalScope;
-      params: (ExprPart | null)[];
+      params: (ExprPart[] | null)[];
       key: ExprIR | null;
       block: BlockIR;
     }

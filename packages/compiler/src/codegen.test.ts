@@ -223,6 +223,19 @@ describe('generate', () => {
     expect(slot).toContain('{ const { item } = _slot0; _setText(');
   });
 
+  it('declares the outer locals that the defaults of a pattern read', () => {
+    const code = render(
+      '<Item v-for="{ id = text } in items" :key="id" v-slot="{ cell = id }"><p v-for="{ n = id } in cell" :key="n">{{ n }}</p></Item>',
+    );
+    expect(code).toContain('({ id = $setup.text }) => id');
+    expect(code).toContain(
+      '{ const { id = $setup.text } = _for0.value; { const { cell = id } = _slot0; return cell } }',
+    );
+    expect(code).toContain(
+      '{ const { id = $setup.text } = _for0.value; { const { n = id } = _for1.value; _setText(',
+    );
+  });
+
   it('ends a statement handler with a line break after a trailing line comment', () => {
     expect(render('<p @click="count++ // inc">x</p>')).toContain(
       '($event) => { $setup.count++ // inc\n })',

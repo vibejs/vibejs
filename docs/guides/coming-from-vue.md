@@ -61,6 +61,7 @@ The template compiles to code that creates DOM nodes directly and updates only t
 - Each read of a prop calls into the parent and evaluates the bound expression again; put expensive derivations in `computed`. See [Reading props](../ui/components.md#reading-props).
 - Slot fallback content renders only when the parent passes no content for the slot, not when the passed content renders nothing. See [Fallback content](../ui/components.md#fallback-content).
 - A template ref on a component holds only what the component passes to `defineExpose()`, never its instance. See [Exposing values](../ui/components.md#exposing-values).
+- A `v-for` row updates when its item is another value, when reactive state it reads changes, or after `triggerRef()`. A plain object that was changed in place does not update its row when a copy of the list is assigned. See [shallowRef](../ui/reactivity.md#shallowref).
 - Event listeners are attached to the elements themselves, without delegation. See [Events](../ui/template-syntax.md#events).
 - In development, a template edit keeps the component's state but creates its child components again. See [Hot updates](../ui/index.md#hot-updates).
 - Calling a slot function in the script renders the slot and creates its DOM; test `$slots.name` instead. See [Slots in script](../ui/components.md#slots-in-script).

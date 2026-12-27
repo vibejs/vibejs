@@ -25,6 +25,8 @@ expectType<TemplateRef<ComponentExposed<typeof Row>>>()(local)
 expectType<TemplateRef<ComponentExposed<typeof Row>>>()(item)
 expectType<TemplateRef<HTMLParagraphElement>>()(quoted)
 expectType<TemplateRef<HTMLInputElement | HTMLTextAreaElement>>()(either)
+// The function that VIBE2702 suggests.
+let stored: Element | null = null
 function setEl(el: unknown): void {
   void el
 }
@@ -38,6 +40,7 @@ function setEl(el: unknown): void {
   <svg><circle ref="circle" /></svg>
   <slot><p ref="slotted" /></slot>
   <p :ref="setEl" />
+  <p :ref="(el) => (stored = el)">{{ stored?.tagName }}</p>
   <Local ref="local" />
   <Item ref="item" />
   <button @click="local?.focus(); item?.focus()">{{ local && item ? 'both' : 'none' }}</button>

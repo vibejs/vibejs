@@ -84,7 +84,7 @@ const MESSAGES = {
   VIBE2607: ["The name of a `<slot>` must be static.","Write a static `name`, and use `v-if` to choose between outlets."],
   VIBE2608: ["`{name}` cannot be used on `<slot>`.","Move `{name}` to an element inside the slot content.","Remove `{name}`."],
   VIBE2701: ["`ref=\"{name}\"` has no matching `useTemplateRef('{name}')`.","Declare it in `<script setup lang=\"ts\">`, as in `const {name} = useTemplateRef('{name}')`.","Fix the spelling of the ref name."],
-  VIBE2702: ["A bound `:ref` must be a function or a member path that holds one.","Pass a function, as in `:ref=\"(el) => (input = el)\"`.","Use a string ref with `useTemplateRef`."],
+  VIBE2702: ["A bound `:ref` must be a function or a member path that holds one.","Pass a function, as in `:ref=\"(el) => (input = el)\"` with `let input: Element | null = null`.","Use a string ref with `useTemplateRef`."],
   VIBE2703: ["`{directive}` needs a value.","Write the value, as in `{directive}=\"content\"`."],
   VIBE2704: ["`{directive}` replaces the content of the element, which must be empty.","Remove the children of the element.","Remove `{directive}` and render the value as a child."],
   VIBE2705: ["`v-show` needs a condition.","Write the condition, as in `v-show=\"open\"`."],

@@ -66,7 +66,7 @@ el(tags.input)({ type: 'checkbox', checked: true, key: 1, ref: 'input' });
 el(tags.a)({
   href: '/',
   ref: (value, refs) => {
-    expectTypeOf(value).toEqualTypeOf<unknown>();
+    expectTypeOf(value).toEqualTypeOf<Element | null>();
     expectTypeOf(refs).toEqualTypeOf<Record<string, unknown>>();
   },
 });

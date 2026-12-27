@@ -45,8 +45,9 @@ export function ir(template: string, style = ''): RootIR {
 }
 
 /** The generated text of an expression. */
-const code = (e: ExprIR): string =>
-  e.parts.map((p: ExprPart) => (typeof p === 'string' ? p : p.code)).join('');
+const partsText = (parts: ExprPart[]): string =>
+  parts.map((p) => (typeof p === 'string' ? p : p.code)).join('');
+const code = (e: ExprIR): string => partsText(e.parts);
 
 const expr = (e: ExprIR): string => {
   const scopes = [...e.scopes].map((s) => [...s.names].join(','));
@@ -106,7 +107,7 @@ function blockText(b: BlockIR, indent: string, lines: string[]): void {
           blockText(br.block, inner, lines);
         }
       } else if (m.k === 'for') {
-        const params = m.params.map((p) => (p === null ? '-' : typeof p === 'string' ? p : p.code));
+        const params = m.params.map((p) => (p === null ? '-' : partsText(p)));
         const key = m.key ? expr(m.key) : '-';
         line(`n${op.id} = for ${expr(m.source)} as ${params.join(',')} key ${key}${at}`);
         blockText(m.block, `${indent}  `, lines);
@@ -118,12 +119,7 @@ function blockText(b: BlockIR, indent: string, lines: string[]): void {
         const single = m.singleRoot ? ' single' : '';
         line(`n${op.id} = component ${is}${single}${at} ${propsText(m.props, m.spread)}`.trimEnd());
         for (const slot of m.slots) {
-          const params =
-            slot.params === null
-              ? ''
-              : typeof slot.params === 'string'
-                ? slot.params
-                : slot.params.code;
+          const params = slot.params === null ? '' : partsText(slot.params);
           const test = slot.test ? ` if ${expr(slot.test)}` : '';
           lines.push(`${indent}  #${slot.name}(${params})${test}`);
           blockText(slot.block, inner, lines);

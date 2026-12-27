@@ -70,7 +70,7 @@ type Tags = {
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the module throws before any read
 export const tags: Tags = undefined as never;
 /** Checks the attributes of an intrinsic element: `el(tags.div)({ id: e })`. */
-export declare function el<A>(attrs: A): (props: A & ReservedProps) => void;
+export declare function el<A>(attrs: A): (props: A & ReservedProps<Element | null>) => void;
 /** Accepts any attribute of a custom element; `on*` handlers receive an `Event`. */
 export declare function customElement(props: {
   [k: string]: unknown;

@@ -4,8 +4,8 @@ import { vibeError } from '../errors.gen.ts';
 import { camelize, capitalize, hyphenate } from '../expr/index.ts';
 import { parseExpression, report, type ExprContext } from '../expr/parse.ts';
 import {
-  parseParams,
   rewriteExpr,
+  rewriteParams,
   type ExprIR,
   type ExprPart,
   type LocalScope,
@@ -112,11 +112,6 @@ const bindArg = (el: ElementNode, name: string) =>
       isDirective(p) && p.name === 'bind' && p.arg?.isStatic === true && p.arg.content === name,
   );
 const isBlank = (n: TemplateChildNode) => n.type === NodeTypes.TEXT && !n.content.trim();
-/** User text, mapped to its offset when the source holds it verbatim. */
-const part = (exp: SimpleExpressionNode): ExprPart =>
-  exp.content === exp.loc.source
-    ? { code: exp.content, offset: exp.loc.start.offset }
-    : exp.content;
 const literal = (value: string | true): ExprIR => join(JSON.stringify(value === true ? '' : value));
 
 /** Concatenates generated text and expressions. */
@@ -150,8 +145,24 @@ function expr(
 ): ExprIR {
   const scope = { ...s.a.scope, plainLets, locals: env.locals };
   const out = rewriteExpr(exp, mode, scope, s.ctx) ?? empty();
-  if (out.parts.some((p) => p === '_unref(' || p === '(_unref(')) s.abi.add('unref');
+  useUnref(s, out.parts);
   return out;
+}
+
+function useUnref(s: State, parts: ExprPart[]): void {
+  if (parts.some((p) => p === '_unref(' || p === '(_unref(')) s.abi.add('unref');
+}
+
+/** The scope that the pattern of a `v-for` alias or of slot props declares, and its code. */
+function pattern(
+  s: State,
+  exp: SimpleExpressionNode,
+  env: Env,
+): { scope: LocalScope; code: ExprPart[] } {
+  const out = rewriteParams(exp, { ...s.a.scope, locals: env.locals }, s.ctx);
+  if (!out) return { scope: { names: new Set() }, code: [exp.content] };
+  useUnref(s, out.parts);
+  return { scope: { names: out.names, uses: out.scopes }, code: out.parts };
 }
 
 /** The value of a static-argument `v-bind`, with the same-name shorthand `:id` for `:id="id"`. */
@@ -329,19 +340,22 @@ function checkNonElement(s: State, el: ElementNode): void {
 function forItem(s: State, el: ElementNode, d: DirectiveNode, env: Env): Item {
   const r = d.forParseResult;
   let source = empty();
-  let params: (ExprPart | null)[] = [];
+  let params: (ExprPart[] | null)[] = [];
   const names = new Set<string>();
+  const uses = new Set<LocalScope>();
   if (!d.exp) err(s, vibeError('VIBE2201'), span(d.loc));
   else if (!r) err(s, vibeError('VIBE2202'), span(d.exp.loc));
   else {
     source = expr(s, r.source, env);
-    const aliases = [r.value, r.key, r.index];
-    for (const alias of aliases) {
-      for (const name of (alias && parseParams(alias, s.ctx)?.names) ?? []) names.add(name);
-    }
-    params = aliases.map((alias) => (alias ? part(alias) : null));
+    params = [r.value, r.key, r.index].map((alias) => {
+      if (!alias) return null;
+      const { scope: own, code } = pattern(s, alias, env);
+      for (const name of own.names) names.add(name);
+      for (const used of own.uses ?? []) uses.add(used);
+      return code;
+    });
   }
-  const scope: LocalScope = { names };
+  const scope: LocalScope = { names, uses };
   const inner: Env = { locals: [...env.locals, scope], inFor: true };
   const key = bindArg(el, 'key');
   if (el.tagType === ElementTypes.TEMPLATE) {
@@ -966,10 +980,11 @@ function slotsOf(s: State, el: ElementNode, env: Env): SlotIR[] {
     let name = 'default';
     if (d?.arg && !d.arg.isStatic) err(s, vibeError('VIBE2605'), span(d.arg.loc));
     else if (d?.arg) name = d.arg.content;
-    const scope = d?.exp ? parseParams(d.exp, s.ctx) : null;
+    const props = d?.exp ? pattern(s, d.exp, env) : null;
+    const scope = props?.scope ?? null;
     const inner = scope ? { ...env, locals: [...env.locals, scope] } : env;
     const block = toBlock(s, items(s, nodes, inner, null, false));
-    return { name, scope, params: d?.exp ? part(d.exp) : null, block, test };
+    return { name, scope, params: props?.code ?? null, block, test };
   };
   if (onComponent) {
     if (named.length > 0) err(s, vibeError('VIBE2602'), span(onComponent.loc));
