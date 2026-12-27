@@ -53,7 +53,7 @@ it('writes nothing in a dry run and returns every op with its content', async ()
   const r = await run(['resource', 'users'], { access: 'public', 'dry-run': true });
   expect(snapshot()).toEqual(before);
   expect(r).toMatchObject({ ok: true, kind: 'resource', name: 'users', dryRun: true });
-  expect(r.ops).toHaveLength(7);
+  expect(r.ops).toHaveLength(10);
   for (const op of r.ops) expect(op).toHaveProperty('content');
   expect(r.next).toEqual(['vibejs contract accept', 'vibejs check --json']);
 });
@@ -69,7 +69,7 @@ it('writes the files without contents in the result, then only skips', async () 
 
   const again = await run(['resource', 'users'], { access: 'public' });
   expect(again.ok).toBe(true);
-  expect(again.ops.map((o) => o.op)).toEqual(Array(7).fill('skip'));
+  expect(again.ops.map((o) => o.op)).toEqual(Array(10).fill('skip'));
 });
 
 it('reports a changed file as VIBE8401 with exit 1 and writes nothing', async () => {

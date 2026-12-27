@@ -78,7 +78,7 @@ describe('names', () => {
 });
 
 describe('plan on the template', () => {
-  it('creates a resource and registers it in app.module.ts and api.ts', () => {
+  it('creates a resource with its page and registers it in app.module.ts, api.ts and routes.ts', () => {
     const ops = plan('resource', names('resource', 'users'), template);
     expect(shape(ops)).toEqual([
       { op: 'create', path: 'contracts/src/users.contract.ts' },
@@ -86,14 +86,20 @@ describe('plan on the template', () => {
       { op: 'create', path: 'server/src/users/users.controller.ts' },
       { op: 'create', path: 'server/src/users/users.module.ts' },
       { op: 'create', path: 'server/src/users/users.controller.test.ts' },
+      { op: 'create', path: 'ui/src/pages/UsersPage.vibe' },
+      { op: 'create', path: 'ui/src/pages/UsersPage.test.ts' },
       { op: 'update', path: 'server/src/app.module.ts', reason: 'register' },
       { op: 'update', path: 'ui/src/api.ts', reason: 'register' },
+      { op: 'update', path: 'ui/src/routes.ts', reason: 'register' },
     ]);
     expect(ops.find((o) => o.path === 'server/src/app.module.ts')).toMatchObject({
       content: expect.stringContaining('@Module({ imports: [HealthModule, UsersModule] })'),
     });
     expect(ops.find((o) => o.path === 'ui/src/api.ts')).toMatchObject({
       content: expect.stringContaining('const contracts = { health, users };'),
+    });
+    expect(ops.at(-1)).toMatchObject({
+      content: expect.stringContaining("component: () => import('./pages/UsersPage.vibe')"),
     });
   });
 
@@ -144,6 +150,7 @@ describe('plan on a generated project', () => {
       })),
       { op: 'skip', path: 'server/src/app.module.ts', reason: 'registered' },
       { op: 'skip', path: 'ui/src/api.ts', reason: 'registered' },
+      { op: 'skip', path: 'ui/src/routes.ts', reason: 'registered' },
     ]);
   });
 
@@ -155,7 +162,28 @@ describe('plan on a generated project', () => {
     ]);
   });
 
+  it('keeps a page that the app already has for a resource, and writes no test for it', () => {
+    const page = 'ui/src/pages/UsersPage.vibe';
+    const read = (path: string) => (path === page ? '<template />\n' : template(path));
+    const ops = shape(plan('resource', names('resource', 'users'), read));
+    expect(ops.filter((o) => o.path.startsWith('ui/src/pages/'))).toEqual([
+      { op: 'skip', path: page, reason: 'exists' },
+    ]);
+    expect(ops).toContainEqual({ op: 'create', path: 'contracts/src/users.contract.ts' });
+    expect(plan('page', names('page', 'Users'), read)).toContainEqual({
+      op: 'conflict',
+      path: page,
+    });
+  });
+
   it('gives VIBE8402 manual ops for a missing or unknown registration target', () => {
+    const route = {
+      op: 'manual',
+      path: 'ui/src/routes.ts',
+      code: 'VIBE8402',
+      instruction:
+        "Register `{ path: '/users', component: () => import('./pages/UsersPage.vibe') }` in `ui/src/routes.ts` by hand: add `{ path: '/users', component: () => import('./pages/UsersPage.vibe') }` to the `defineRoutes([...])` array.",
+    };
     expect(plan('resource', n, otherShape).filter((o) => o.op === 'manual')).toEqual([
       {
         op: 'manual',
@@ -171,14 +199,9 @@ describe('plan on a generated project', () => {
         instruction:
           "Register `users` in `ui/src/api.ts` by hand: add `import { users } from '../../contracts/src/users.contract.ts';` and `users` to the `const contracts = {...}` object.",
       },
+      route,
     ]);
-    expect(plan('page', names('page', 'Users'), () => undefined).at(-1)).toEqual({
-      op: 'manual',
-      path: 'ui/src/routes.ts',
-      code: 'VIBE8402',
-      instruction:
-        "Register `{ path: '/users', component: () => import('./pages/UsersPage.vibe') }` in `ui/src/routes.ts` by hand: add `{ path: '/users', component: () => import('./pages/UsersPage.vibe') }` to the `defineRoutes([...])` array.",
-    });
+    expect(plan('page', names('page', 'Users'), () => undefined).at(-1)).toEqual(route);
   });
 });
 

@@ -20,7 +20,8 @@ Run `vibejs g resource users --access user --dry-run --json`. `--access` is requ
 
 - `contracts/src/users.contract.ts`: the schemas and `defineContract('/users', { ... })` with list, get, create, update and remove routes;
 - `server/src/users/`: the service, the controller, the module and a controller test;
-- the registrations in `server/src/app.module.ts` and `ui/src/api.ts`.
+- `ui/src/pages/UsersPage.vibe` with a test: the page at `/users` that lists the resource, with a loading, an error and an empty state;
+- the registrations in `server/src/app.module.ts`, `ui/src/api.ts` and `ui/src/routes.ts`.
 
 For an irregular plural, pass `--singular`, as in `vibejs g resource people --access user --singular person --dry-run --json`.
 
@@ -47,15 +48,15 @@ Check it with `vibejs request GET /api/users --json` while `vibejs dev` runs.
 
 ## 6. Add the UI
 
-- `vibejs g page Users --json` adds `ui/src/pages/UsersPage.vibe` with a test and registers its route; `vibejs g component UserCard --json` adds a component with a test. Preview both with `--dry-run --json` first.
-- In the page, get the API client that `ui/src/api.ts` creates with `createClient`, and load data with `useAsync`:
+- Extend the generated `ui/src/pages/UsersPage.vibe`: show the fields that you added, and keep its loading, error and empty states. `vibejs g page About --json` adds a page with only a heading and registers its route; `vibejs g component UserCard --json` adds a component with a test. Preview both with `--dry-run --json` first.
+- A page gets the API client that `ui/src/api.ts` creates with `createClient`, and loads data with `useAsync`:
 
 ```ts
 const api = inject(API);
-const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
+const { data, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 ```
 
-`users` holds the response data and `error` the failed request. After a successful change `useAsync` loads the routes in its `invalidates` again, so do not call `refresh()` for that; it works only for calls that get the `signal`. Show both: `<p v-if="error">{{ error.code }}</p>` and `<ul v-else-if="users">`. A call in an event handler is a value, never thrown: narrow `r.ok` before reading `r.data`, and show `r.error.code` otherwise.
+`data` holds the response data and `error` the failed request. After a successful change `useAsync` loads the routes in its `invalidates` again, so do not call `refresh()` for that; it works only for calls that get the `signal`. Show both: `<p v-if="error">{{ error.code }}</p>` and `<ul v-else-if="data">`. A call in an event handler is a value, never thrown: narrow `r.ok` before reading `r.data`, and show `r.error.code` otherwise.
 
 ## 7. Test and finish
 

@@ -27,11 +27,10 @@ pnpm vibejs check
 
 `vibejs check` runs the type checker on the TypeScript and the `.vibe` templates, the framework rules, a check of the server modules and of the [API contract](./ai-agents.md#contract-changes), the linter, the format check and the tests with coverage. A new app passes with every file fully covered.
 
-## 3. Generate a resource, a page and a component
+## 3. Generate a resource and a component
 
 ```sh
 pnpm vibejs g resource users --access public
-pnpm vibejs g page Users
 pnpm vibejs g component UserCard
 pnpm vibejs contract accept
 pnpm vibejs check
@@ -40,7 +39,7 @@ pnpm vibejs check
 Each generator writes its files with tests, and registers them where they belong:
 
 - `g resource users --access public` writes the contract `contracts/src/users.contract.ts` with routes to list, get, create, update and remove users, and a server module with a controller, an in-memory service and a test. It adds the module to `server/src/app.module.ts` and the contract to the UI's API client in `ui/src/api.ts`. `--access` says who may call the routes: `public` for this tutorial, or a name such as `user` that a [guard](../server/pipeline.md#guards) grants.
-- `g page Users` writes `ui/src/pages/UsersPage.vibe` with a test, and adds the route `/users` to `ui/src/routes.ts`.
+- The same command writes `ui/src/pages/UsersPage.vibe` with a test, and adds the route `/users` to `ui/src/routes.ts`. The page lists the users, and shows when the list loads, is empty or fails. For a page without a resource, `vibejs g page About` writes a heading, a test and the route.
 - `g component UserCard` writes `ui/src/components/UserCard.vibe`, a component with a `title` prop, and its test.
 
 `vibejs contract accept` writes the new routes to `contracts.lock.json`. Without it, `vibejs check` reports them, because it fails for each change of the contract that nobody accepted.
@@ -51,9 +50,9 @@ A contract declares each route once, with its params, body, response and errors,
 
 The server handles each route of the contract with a typed handler ([Controllers and handlers](../server/handlers.md)), and the UI calls it through a typed client without code generation ([Contracts](../server/contracts.md)). Generators never overwrite your changes: run one again and it skips the files that exist.
 
-## 4. List the users
+## 4. Show the users as cards
 
-Make the page load the users from the API and show one `UserCard` per user, numbered. First, the test of the page: it mounts the app at `/users` with an API client whose `fetch` answers with one user, and then with a failure.
+The generated page shows the name of each user. Make it show one `UserCard` per user, numbered. First, the test of the page: it mounts the app at `/users` with an API client whose `fetch` gives the answer of each test. Only the first test changes.
 
 ```ts [ui/src/pages/UsersPage.test.ts]
 import { createMemoryHistory, createRouter } from '@usevibejs/ui/router';
@@ -63,27 +62,35 @@ import App from '../App.vibe';
 import { API, createApi } from '../api.ts';
 import { routes } from '../routes.ts';
 
-it('lists the users from the API at /users', async () => {
+/** The app at `/users` with an API whose fetch answers `response`. */
+async function render(response: Response) {
   const router = createRouter({ history: createMemoryHistory(), routes });
-  const api = createApi(async () => Response.json([{ id: '1', name: 'Ada' }]));
-  const wrapper = mount(App, { plugins: [router], provide: { [API]: api } });
   await router.push('/users');
+  const api = createApi(async () => response);
+  const wrapper = mount(App, { plugins: [router], provide: { [API]: api } });
+  expect(wrapper.text()).toContain('Loading...');
   await flushPromises();
+  return wrapper;
+}
+
+it('lists the users at /users', async () => {
+  const wrapper = await render(Response.json([{ id: '1', name: 'Ada' }]));
   expect(wrapper.get('h1').text()).toBe('Users');
   expect(wrapper.findAll('.user-card').map((card) => card.text())).toEqual(['1. Ada']);
 });
 
+it('says that there are no users', async () => {
+  const wrapper = await render(Response.json([]));
+  expect(wrapper.text()).toContain('No users yet.');
+});
+
 it('shows the code of a failed request', async () => {
-  const router = createRouter({ history: createMemoryHistory(), routes });
-  const api = createApi(async () => new Response('down', { status: 503 }));
-  const wrapper = mount(App, { plugins: [router], provide: { [API]: api } });
-  await router.push('/users');
-  await flushPromises();
-  expect(wrapper.get('p').text()).toBe('UNEXPECTED_RESPONSE');
+  const wrapper = await render(new Response('down', { status: 503 }));
+  expect(wrapper.get('[role="alert"]').text()).toBe('UNEXPECTED_RESPONSE');
 });
 ```
 
-Then the page. `useAsync` loads the list when the page mounts, and gives the users in `data` or the failed request in `error` ([Data loading](../ui/data.md)). This first version has a mistake:
+Then the page. `useAsync` loads the list when the page mounts, and gives the users in `data` or the failed request in `error` ([Data loading](../ui/data.md)). The new list has a mistake:
 
 ```vibe [ui/src/pages/UsersPage.vibe]
 <script setup lang="ts">
@@ -92,14 +99,18 @@ import { API } from '../api.ts';
 import UserCard from '../components/UserCard.vibe';
 
 const api = inject(API);
-// Loads the users on mount; `error` holds a failed request.
-const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
+// Loads on mount, and again after a call whose route names this list in `invalidates`.
+const { data, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 </script>
 
 <template>
   <h1>Users</h1>
-  <p v-if="error">{{ error.code }}</p>
-  <UserCard v-for="(user, index) in users" :key="user.id" :title="index + 1" />
+  <p v-if="error" role="alert">{{ error.code }}</p>
+  <p v-else-if="!data">Loading...</p>
+  <p v-else-if="data.length === 0">No users yet.</p>
+  <section v-else>
+    <UserCard v-for="(user, index) in data" :key="user.id" :title="index + 1" />
+  </section>
 </template>
 ```
 
@@ -112,8 +123,8 @@ pnpm vibejs check
 The check fails. Templates are type-checked like TypeScript, so the type error is reported at its line and column in the `.vibe` file. The page's test fails as well, because the card shows `1`:
 
 ```txt
-ui/src/pages/UsersPage.vibe:14:60  error  TS2322  Type 'number' is not assignable to type 'string'.
-ui/src/pages/UsersPage.test.ts:8:1  error  test-failed  AssertionError: expected [ '1' ] to deeply equal [ '1. Ada' ]
+ui/src/pages/UsersPage.vibe:17:61  error  TS2322  Type 'number' is not assignable to type 'string'.
+ui/src/pages/UsersPage.test.ts:19:1  error  test-failed  AssertionError: expected [ '1' ] to deeply equal [ '1. Ada' ]
 ```
 
 `title` is a `string` prop and `index + 1` is a number. Your editor shows the same error while you type. Pass a string:
@@ -125,14 +136,18 @@ import { API } from '../api.ts';
 import UserCard from '../components/UserCard.vibe';
 
 const api = inject(API);
-// Loads the users on mount; `error` holds a failed request.
-const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
+// Loads on mount, and again after a call whose route names this list in `invalidates`.
+const { data, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 </script>
 
 <template>
   <h1>Users</h1>
-  <p v-if="error">{{ error.code }}</p>
-  <UserCard v-for="(user, index) in users" :key="user.id" :title="`${index + 1}. ${user.name}`" />
+  <p v-if="error" role="alert">{{ error.code }}</p>
+  <p v-else-if="!data">Loading...</p>
+  <p v-else-if="data.length === 0">No users yet.</p>
+  <section v-else>
+    <UserCard v-for="(user, index) in data" :key="user.id" :title="`${index + 1}. ${user.name}`" />
+  </section>
 </template>
 ```
 

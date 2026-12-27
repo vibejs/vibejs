@@ -193,6 +193,69 @@ it('answers an unknown id with ${code}', async () => {
   await app.close();
 });
 `,
+    ...listPage(name),
+  };
+}
+
+/** The page that lists a resource, with its loading, empty and error state. */
+function listPage(resourceName: string): Record<string, string> {
+  const file = `${pascal(resourceName)}Page`;
+  const { title, path } = pageRoute(file);
+  const words = hyphenate(resourceName).replaceAll('-', ' ');
+  return {
+    [`ui/src/pages/${file}.vibe`]: `<script setup lang="ts">
+import { inject, useAsync } from '@usevibejs/ui';
+import { API } from '../api.ts';
+
+const api = inject(API);
+// Loads on mount, and again after a call whose route names this list in \`invalidates\`.
+const { data, error } = useAsync((signal) => api.${resourceName}.list(undefined, { signal }));
+</script>
+
+<template>
+  <h1>${title}</h1>
+  <p v-if="error" role="alert">{{ error.code }}</p>
+  <p v-else-if="!data">Loading...</p>
+  <p v-else-if="data.length === 0">No ${words} yet.</p>
+  <ul v-else>
+    <li v-for="item in data" :key="item.id">{{ item.name }}</li>
+  </ul>
+</template>
+`,
+    [`ui/src/pages/${file}.test.ts`]: `import { createMemoryHistory, createRouter } from '@usevibejs/ui/router';
+import { flushPromises, mount } from '@usevibejs/ui/testing';
+import { expect, it } from 'vitest';
+import App from '../App.vibe';
+import { API, createApi } from '../api.ts';
+import { routes } from '../routes.ts';
+
+/** The app at \`${path}\` with an API whose fetch answers \`response\`. */
+async function render(response: Response) {
+  const router = createRouter({ history: createMemoryHistory(), routes });
+  await router.push('${path}');
+  const api = createApi(async () => response);
+  const wrapper = mount(App, { plugins: [router], provide: { [API]: api } });
+  expect(wrapper.text()).toContain('Loading...');
+  await flushPromises();
+  return wrapper;
+}
+
+it('lists the ${words} at ${path}', async () => {
+  const wrapper = await render(Response.json([{ id: '1', name: 'First' }]));
+  expect(wrapper.get('h1').text()).toBe('${title}');
+  expect(wrapper.findAll('li').map((item) => item.text())).toEqual(['First']);
+});
+
+it('says that there are no ${words}', async () => {
+  const wrapper = await render(Response.json([]));
+  expect(wrapper.text()).toContain('No ${words} yet.');
+});
+
+it('shows the code of a failed request', async () => {
+  const wrapper = await render(new Response('down', { status: 503 }));
+  expect(wrapper.get('[role="alert"]').text()).toBe('UNEXPECTED_RESPONSE');
+});
+`,
   };
 }
 
