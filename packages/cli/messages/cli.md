@@ -245,6 +245,41 @@ An import or an export alone is not a use. A class that is used in any other way
 - Delete the class when the app does not need it.
 - When it is left out on purpose, say why on the line before the decorator: `// vibe-allow VIBE8505: reason`.
 
+## VIBE8506: API contract changed
+
+> The API contract is not the one in `contracts.lock.json`.
+
+`contracts.lock.json` records what each route of the app gives its callers: who may call it, the reads that it makes stale, its parameters, body, response, status and error codes. The step `app` of `vibejs check` compares the file with the code and says in words what differs: `looser` when a request that was refused is now accepted, `stricter` when a request that was accepted is now refused, `changed` for the rest, such as a field of a response. A removed validation or a route that became public is easy to miss in a large change, and callers notice it only later.
+
+Accepting the change writes the file, so the change of the contract is a part of the commit and visible in the pull request.
+
+### Fix
+
+- When the change is intended, run `vibejs contract accept` and commit `contracts.lock.json` with it.
+- When it is not, change the contract back.
+
+## VIBE8507: No accepted API contract
+
+> `contracts.lock.json` {problem}, so a change of the API contract stays unseen.
+
+Every app with a server has the file `contracts.lock.json` next to its `package.json`, and `vibejs check` compares it with the code. The check fails without the file, because deleting it would otherwise turn the comparison off without a word. The same happens when the file cannot be read, for example after a merge conflict.
+
+### Fix
+
+- Run `vibejs contract accept` and commit `contracts.lock.json`.
+- When `@usevibejs/server` is older than `@usevibejs/cli`, install the same version of both first.
+
+## VIBE8508: Schema without a JSON Schema
+
+> The {part} is not compared with `contracts.lock.json`: {reason}.
+
+`contracts.lock.json` holds a JSON Schema for each part of a route. Valibot, zod 4.2 and arktype schemas have one. For any other schema the file only records that it is unknown, so `vibejs check` sees no change inside it.
+
+### Fix
+
+- Write the schema with valibot, zod or arktype, or give it a [Standard JSON Schema](https://standardschema.dev/json-schema) converter.
+- Otherwise, read each change of this schema in the pull request yourself.
+
 ## VIBE8601: Malformed agent rules markers
 
 > {file} has {problem}; vibejs agents sync only edits text between one BEGIN and one END marker.

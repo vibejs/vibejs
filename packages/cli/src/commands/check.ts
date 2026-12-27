@@ -12,6 +12,7 @@ import {
   parseVitest,
 } from '../check/parse.ts';
 import type { CommandDef } from '../command.ts';
+import { LOCK } from '../contract/lock.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
 import { vibeError } from '../errors.gen.ts';
 import {
@@ -56,11 +57,13 @@ const VIBE_TOOLS: [pkg: string, bin: string][] = [
 ];
 
 const OUT = '.vibejs/check';
+/** `vibejs contract accept` writes it, and the formatter would change its bytes. */
+const NOT_FORMATTED = `!${LOCK}`;
 /** The arguments of each step. Report paths are absolute: Vitest resolves them against its own `root`. */
 const args = (root: string): Record<Exclude<StepName, 'rules' | 'app'>, string[]> => ({
   types: ['-b', '--pretty', 'false', '--runExternalCode'],
   lint: ['--format', 'json'],
-  format: ['--list-different'],
+  format: ['--list-different', NOT_FORMATTED],
   test: [
     'run',
     '--coverage',
@@ -202,7 +205,7 @@ const usage = (ctx: Ctx, name: string) =>
 export const check: CommandDef<CheckResult> = {
   name: 'check',
   summary:
-    'Type-check, apply the framework rules, check the module graph of the server, lint, format-check and test the project with coverage, concurrently.',
+    'Type-check, apply the framework rules, check the module graph and the contract of the server, lint, format-check and test the project with coverage, concurrently.',
   usage: 'vibejs check [--only types,rules,app,lint,format,test] [--fix] [--max N]',
   examples: ['vibejs check', 'vibejs check --only types,lint', 'vibejs check --fix --max 50'],
   options: {
@@ -254,7 +257,7 @@ export const check: CommandDef<CheckResult> = {
 
     if (values.fix) {
       if (bins.lint) await exec(bins.lint, ['--fix']);
-      if (bins.format) await exec(bins.format, ['--write']);
+      if (bins.format) await exec(bins.format, ['--write', NOT_FORMATTED]);
     }
     // A report left by an earlier run is never read.
     rmSync(join(root, OUT), { recursive: true, force: true });

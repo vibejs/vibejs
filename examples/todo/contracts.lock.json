@@ -1,0 +1,164 @@
+{
+  "DELETE /api/todos/:id": {
+    "access": "public",
+    "errors": {
+      "TODO_NOT_FOUND": 404
+    },
+    "invalidates": [
+      "GET /api/todos",
+      "GET /api/todos/:id"
+    ],
+    "status": 204
+  },
+  "GET /api/flags": {
+    "access": "public",
+    "response": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "status": 200
+  },
+  "GET /api/health": {
+    "access": "public",
+    "response": {
+      "properties": {
+        "status": {
+          "const": "ok"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "status": 200
+  },
+  "GET /api/todos": {
+    "access": "public",
+    "response": {
+      "items": {
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "status": 200
+  },
+  "GET /api/todos/:id": {
+    "access": "public",
+    "errors": {
+      "TODO_NOT_FOUND": 404
+    },
+    "response": {
+      "properties": {
+        "done": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "done",
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "status": 200
+  },
+  "PATCH /api/todos/:id": {
+    "access": "public",
+    "errors": {
+      "TODO_NOT_FOUND": 404
+    },
+    "invalidates": [
+      "GET /api/todos",
+      "GET /api/todos/:id"
+    ],
+    "response": {
+      "properties": {
+        "done": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "done",
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "status": 200
+  },
+  "POST /api/todos": {
+    "access": "public",
+    "body": {
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "type": "string",
+          "x-rules": [
+            "trim"
+          ]
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "type": "object"
+    },
+    "invalidates": [
+      "GET /api/todos"
+    ],
+    "response": {
+      "properties": {
+        "done": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "done",
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "status": 200
+  }
+}

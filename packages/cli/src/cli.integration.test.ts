@@ -211,6 +211,7 @@ describe('agent files', () => {
       'agents',
       'check',
       'components',
+      'contract',
       'dev',
       'di',
       'errors',

@@ -149,6 +149,10 @@ A route declares the errors a client should handle as `errors: { CODE: status }`
 
 Besides the declared codes, every route can answer the built-in codes `BAD_REQUEST`, `VALIDATION_FAILED`, `INVALID_JSON`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `BODY_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `INTERNAL_ERROR` and `SERVICE_UNAVAILABLE`. A `VALIDATION_FAILED` problem lists each issue in `errors` as `{ in, pointer, message }`.
 
+## Accepted contract
+
+`contracts.lock.json` holds the contract that the app last agreed on. `vibejs check` fails when a route no longer matches it, for example because a validation is gone or a route became public, and says what is looser or stricter for callers. When the change is intended, run `vibejs contract accept` and commit the file with it ([Contract changes](../guides/ai-agents.md#contract-changes)).
+
 ## Schema libraries
 
 Any [Standard Schema](https://standardschema.dev) library works, and one contract may mix them.

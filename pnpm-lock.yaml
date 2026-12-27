@@ -570,6 +570,9 @@ importers:
       '@usevibejs/errors':
         specifier: workspace:*
         version: link:../errors
+      '@valibot/to-json-schema':
+        specifier: 'catalog:'
+        version: 1.8.1(valibot@1.6.0(typescript@7.1.2))
       oxc-parser:
         specifier: 'catalog:'
         version: 0.164.0
@@ -604,6 +607,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      arktype:
+        specifier: 'catalog:'
+        version: 3.0.11
       oxfmt:
         specifier: 'catalog:'
         version: 0.84.0
@@ -616,6 +622,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.1.2)
       vite:
         specifier: 'catalog:'
         version: 8.4.5(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)

@@ -38,4 +38,6 @@ For each `VIBE####` code, run `vibejs explain VIBE####` (MCP tool `explain`) and
 
 Run `vibejs check --json` (MCP tool `check`): types, rules, app, lint, format, tests and coverage per file. The change is done when it exits 0. Otherwise read its `diagnostics`, go back to step 2, and repeat.
 
+`VIBE8506` means that the API contract is not the one in `contracts.lock.json`. Read each line of the message. When a line is not a part of the task, such as a validation that is gone, change the contract back. When all are intended, run `vibejs contract accept --json` and tell the user what became looser or stricter.
+
 To raise coverage, use the `vibejs-cover-100` skill. To add an API resource, use the `vibejs-add-resource` skill.

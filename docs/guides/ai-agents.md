@@ -83,6 +83,29 @@ The `app` step loads `server/src/app.module.ts` and checks the modules, controll
 
 The step constructs no provider, but it runs the top-level code of the server files. Code that reads an environment variable there, such as a `forRoot()` that rejects an empty key, fails the check on a machine without that variable ([VIBE8501](/errors/VIBE8501)). Pass such settings [as a function](./extending.md#configurable-modules). Without `server/src/app.module.ts` the step is `skipped`.
 
+### Contract changes
+
+The `app` step also compares the API contract with `contracts.lock.json`, a file next to `package.json` that you commit. It records what each route gives its callers: its access, the reads that it makes stale, its status and error codes, and a JSON Schema for its parameters, body and response. When the code gives something else, the check fails ([VIBE8506](/errors/VIBE8506)) and says in words what is different:
+
+```txt
+contracts.lock.json:1:1  error  VIBE8506  The API contract is not the one in `contracts.lock.json`.
+    looser: POST /api/todos: body.title: minLength 1 is gone
+    looser: DELETE /api/todos/:id: everyone may call it now, was access "user"
+    changed: GET /api/todos: response[].done is gone
+```
+
+- `looser`: the server accepts a request that it refused before.
+- `stricter`: the server refuses a request that it accepted before.
+- `changed`: something else that a caller can notice, such as a field of a response.
+
+```sh
+vibejs contract accept
+```
+
+`vibejs contract accept` writes the file, so the change of the contract shows in the pull request. Run it only when every line is intended. Without the file the check fails too ([VIBE8507](/errors/VIBE8507)). The same contract gives the same bytes on every platform.
+
+Some rules have no JSON Schema, such as `v.trim()`, `v.check()` and a `refine()` of zod. The file has their names under `x-rules`, so the check reports a rule that comes or goes, but not a change in its function. A schema of a library without JSON Schema is a warning on each check ([VIBE8508](/errors/VIBE8508)). The file describes only the routes that the app serves, those of installed libraries included, so an update of a library can change it.
+
 ## AGENTS.md
 
 A new app has an `AGENTS.md` with a block of vibe.js rules between two marker lines, and a `CLAUDE.md` that imports it with `@AGENTS.md`. The block holds:

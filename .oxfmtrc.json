@@ -4,6 +4,7 @@
   "ignorePatterns": [
     "CONTRACTS.md",
     "**/.mcp.json",
+    "**/contracts.lock.json",
     "**/*.gen.ts",
     "**/test/fixtures/**",
     "packages/server/test/openapi/*.json",

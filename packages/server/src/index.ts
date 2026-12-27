@@ -4,7 +4,7 @@ export { inject, runInInjectionContext } from './di/injector.ts';
 export type { InjectedTokens, InjectOptions, Injector, Provider } from './di/injector.ts';
 export { token } from './di/token.ts';
 export type { Class, InjectionToken, Token } from './di/token.ts';
-export { inspect, VibeFactory } from './http/app.ts';
+export { inspect, servedRoutes, VibeFactory } from './http/app.ts';
 export type { App, AppInspection, AppOptions, Middleware } from './http/app.ts';
 export type { RenderOptions, StaticOptions } from './http/static.ts';
 export type {

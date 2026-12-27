@@ -1,7 +1,9 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { copyApp } from '../../test/app.ts';
+import { copyApp, testCtx } from '../../test/app.ts';
+import { contract } from '../commands/contract.ts';
+import { LOCK } from '../contract/lock.ts';
 import { checkApp } from './app.ts';
 
 vi.mock('vite', async (original) => (await import('../../test/app.ts')).sourceVite(original));
@@ -23,11 +25,12 @@ function write(files: Record<string, string>): void {
   }
 }
 
-/** The code, place and message of each finding. */
+/** The code, place and message of each finding in the code. */
 async function findings(files: Record<string, string>): Promise<string[]> {
   write(files);
   const { diagnostics } = (await checkApp(root))!;
-  return diagnostics.map((d) => `${d.code} ${d.loc} ${d.message}`);
+  // These apps are not the one of the lock file; its tests are at the end.
+  return diagnostics.filter((d) => d.file !== LOCK).map((d) => `${d.code} ${d.loc} ${d.message}`);
 }
 
 const SERVER = `import * as v from '@usevibejs/contract';
@@ -290,7 +293,7 @@ export class UsersModule {
     expect(await findings(empty())).toEqual([]);
   });
 
-  it('is unknown with a server that does not tell what it reached', async () => {
+  it('is unknown with an older server, which is an error', async () => {
     write({ 'admin.module.ts': module('AdminModule') });
     const server = join(root, 'node_modules/@usevibejs/server');
     rmSync(server);
@@ -303,7 +306,9 @@ export class UsersModule {
 export class AppModule {}
 export const appOptions = { basePath: '/api' };
 `;
-    expect(await findings({ 'app.module.ts': code })).toEqual([]);
+    expect(await findings({ 'app.module.ts': code })).toEqual([
+      'VIBE8507 server/src/app.module.ts:1:1 `contracts.lock.json` cannot be compared, because `@usevibejs/server` is older than `@usevibejs/cli`, so a change of the API contract stays unseen.',
+    ]);
   });
 
   it('takes an exception with a reason', async () => {
@@ -314,5 +319,123 @@ export const appOptions = { basePath: '/api' };
     expect((await checkApp(root))!.exceptions).toBe(1);
     write({ 'admin.module.ts': text.replace('@Module', '// vibe-allow VIBE8505:\n@Module') });
     expect((await findings(empty())).map((f) => f.slice(0, 8))).toEqual(['VIBE8505', 'VIBE8790']);
+  });
+});
+
+const lock = () => readFileSync(join(root, LOCK), 'utf8');
+const accept = () => contract.run({ values: {}, positionals: ['accept'] }, testCtx(root).ctx);
+const checked = async () =>
+  (await checkApp(root))!.diagnostics.map((d) => [d.severity, d.code, d.loc, d.message]);
+const api = (create: string) => ({
+  'app.module.ts': `import { defineContract, get, post } from '@usevibejs/contract';
+import { Controller, Handle, Module, type AppOptions } from '@usevibejs/server';
+const own = { '~standard': { version: 1, vendor: 'own', validate: (value) => ({ value }) } };
+const users = defineContract('/users', { list: get('/', { access: 'public' }), create: post('/', { access: 'public', invalidates: ['list'], ${create} }) });
+@Controller(users)
+class UsersController { @Handle(users.list) list() {} @Handle(users.create) create() {} }
+@Module({ controllers: [UsersController] })
+export class AppModule {}
+export const appOptions: AppOptions = { basePath: '/api' };
+`,
+});
+
+describe('the accepted contract', () => {
+  it('is an error without the file, or when it cannot be read', async () => {
+    write(api(''));
+    rmSync(join(root, LOCK));
+    expect(await checked()).toEqual([
+      [
+        'error',
+        'VIBE8507',
+        'contracts.lock.json:1:1',
+        '`contracts.lock.json` does not exist, so a change of the API contract stays unseen.',
+      ],
+    ]);
+    for (const text of ['<<<<<<< HEAD', '[]', '{ "GET /api/users": 1 }']) {
+      writeFileSync(join(root, LOCK), text);
+      expect(await checked()).toEqual([
+        [
+          'error',
+          'VIBE8507',
+          'contracts.lock.json:1:1',
+          expect.stringContaining('is not a valid lock file'),
+        ],
+      ]);
+    }
+    expect(await accept()).toMatchObject({ ok: true, op: 'update', changes: [] });
+    expect(await checked()).toEqual([]);
+  });
+
+  it('says what changed until it is accepted', async () => {
+    write(api(''));
+    rmSync(join(root, LOCK));
+    expect(await accept()).toEqual({
+      ok: true,
+      command: 'contract',
+      version: '1.2.3',
+      file: LOCK,
+      op: 'create',
+      changes: [],
+      unknown: [],
+    });
+    const before = lock();
+    expect(before.endsWith('}\n')).toBe(true);
+    // Git can write the file with other line ends.
+    writeFileSync(join(root, LOCK), before.replaceAll('\n', '\r\n'));
+    expect(await checked()).toEqual([]);
+    expect(await accept()).toMatchObject({ op: 'skip', changes: [] });
+    write(api('errors: { TAKEN: 409 }'));
+    const line = 'changed: POST /api/users: the error TAKEN (409) is new';
+    expect(await checked()).toEqual([
+      [
+        'error',
+        'VIBE8506',
+        'contracts.lock.json:1:1',
+        `The API contract is not the one in \`contracts.lock.json\`.\n${line}`,
+      ],
+    ]);
+    const accepted = await accept();
+    expect(accepted).toMatchObject({ op: 'update', changes: [line] });
+    expect(contract.human(accepted)).toBe(`contracts.lock.json: update\n${line}`);
+    expect(await checked()).toEqual([]);
+    write(api(''));
+    await accept();
+    expect(lock()).toBe(before);
+  });
+
+  it('cuts a long list of changes', async () => {
+    write(api(''));
+    writeFileSync(
+      join(root, LOCK),
+      JSON.stringify(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`GET /${i}`, {}]))),
+    );
+    const { changes } = await accept();
+    expect(changes).toHaveLength(31);
+    expect(changes.at(-1)).toBe('and 12 more changes');
+  });
+
+  it('warns about a schema that it cannot compare', async () => {
+    write(api('body: own'));
+    const accepted = await accept();
+    expect(accepted.unknown).toEqual(['the body of POST /api/users: own gives no JSON Schema']);
+    expect(contract.human(accepted)).toContain('Not compared: the body of POST /api/users');
+    expect(await checked()).toEqual([
+      [
+        'warning',
+        'VIBE8508',
+        'contracts.lock.json:1:1',
+        'The body of POST /api/users is not compared with `contracts.lock.json`: own gives no JSON Schema.',
+      ],
+    ]);
+  });
+
+  it('rejects a wrong action, a folder without an app and an app that does not load', async () => {
+    const run = (action: string, cwd = root) =>
+      contract.run({ values: {}, positionals: [action] }, testCtx(cwd).ctx);
+    expect(await run('check')).toMatchObject({ ok: false, error: { code: 'VIBE8004' } });
+    write({ 'app.module.ts': 'throw new Error("no");' });
+    expect(await run('accept')).toMatchObject({ ok: false, error: { code: 'VIBE8501' } });
+    rmSync(join(root, 'server'), { recursive: true });
+    expect(await run('accept')).toMatchObject({ ok: false, error: { code: 'VIBE8201' } });
   });
 });

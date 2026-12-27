@@ -97,6 +97,14 @@ The calls of the client have two new properties, `route` and `onStale`, so an ob
 
 See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 
+## The contract has a lock file
+
+`vibejs check` compares the API contract with `contracts.lock.json` and fails when they differ ([Contract changes](./ai-agents.md#contract-changes)). An app from 0.1 has no such file, so the check fails with [VIBE8507](/errors/VIBE8507) until you write it.
+
+1. Do this last, when every route has its `access` and `invalidates`. The first file is the start of the comparison, so it says nothing about changes before it.
+2. Run `vibejs contract accept` and read the file once. Each route with `"access": "public"` is open to everyone.
+3. Commit `contracts.lock.json`. Add it to `ignorePatterns` in `.oxfmtrc.json` when you run oxfmt yourself; `vibejs check` leaves it alone.
+
 ## New rules in vibejs check
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:

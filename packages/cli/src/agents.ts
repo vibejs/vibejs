@@ -64,7 +64,7 @@ export function renderBlock(exec: string, index: string): string {
     '- A handler takes one `ctx: Ctx<typeof contract.route>` and returns the route response type.',
     "- Contracts come first: routes live in `contracts/src/*.contract.ts` and declare `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE')`. Every route except GET names the GET routes that it makes stale: `invalidates: ['list', 'get']`; `useAsync` then loads them again.",
     '- The UI calls the API through `createClient(contracts)`. No codegen.',
-    '- A `VIBE####` error means: read its page with `explain`; do not work around it.',
+    `- A \`VIBE####\` error means: read its page with \`explain\`; do not work around it. After \`VIBE8506\` (the API contract changed), run \`${exec} contract accept\` only when you intended every change that it lists, and tell the user what became looser or stricter.`,
     '- Never add coverage-ignore comments; add tests.',
     '- TS1241 on `@Handle`: the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`.',
     '',

@@ -4,6 +4,8 @@ import type { VibeError } from '@usevibejs/errors';
 import type { Token } from '@usevibejs/server';
 import type { Plugin } from 'vite';
 import type { ModuleRunner } from 'vite/module-runner';
+import type { Contract } from '../contract/describe.ts';
+import { checkLock, contractOf } from '../contract/lock.ts';
 import { APP_MODULE, loadAppModule, loadError, withServerRunner } from '../dev/app-module.ts';
 import { vibeError } from '../errors.gen.ts';
 import type { CheckDiagnostic } from '../output.ts';
@@ -42,7 +44,8 @@ function subjects({ args }: VibeError): { classes: string[]; method: string } {
 
 /**
  * Checks the module graph of the app as `VibeFactory.create` does, without constructing anything,
- * and looks for controllers and modules that are not part of it. `undefined` without a server.
+ * looks for controllers and modules that are not part of it, and compares its contract with the
+ * accepted one. `undefined` without a server.
  */
 export async function checkApp(
   project: string,
@@ -132,9 +135,11 @@ export async function checkApp(
       return value;
     },
   );
+  let contract: Contract = {};
   const load = async (runner: ModuleRunner): Promise<CheckDiagnostic | undefined> => {
-    const { server, AppModule, appOptions } = await loadAppModule(runner, root);
-    server.inspect(AppModule, appOptions, injected);
+    const app = await loadAppModule(runner, root);
+    app.server.inspect(app.AppModule, app.appOptions, injected);
+    contract = contractOf(app);
     return undefined;
   };
   const report = (error: unknown) => locate(loadError(error));
@@ -144,6 +149,7 @@ export async function checkApp(
   Reflect.deleteProperty(globalThis, REGISTER);
   if (failure) return { diagnostics: [failure], exceptions: 0 };
 
+  const changes = checkLock(root, contract);
   const files = globSync('server/**/*.{ts,mts,js,mjs}', {
     cwd: root,
     exclude: ['**/node_modules/**', '**/dist/**', '**/.*/**'],
@@ -151,9 +157,8 @@ export async function checkApp(
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => !TEST_CODE.test(file))
     .map((file) => [file, read(own + file, readFileSync(own + file, 'utf8'))] as const);
-  // An older server does not tell what it reached.
-  if (!reached.size || files.some(([, { opaque }]) => opaque)) {
-    return { diagnostics: [], exceptions: 0 };
+  if (files.some(([, { opaque }]) => opaque)) {
+    return { diagnostics: changes, exceptions: 0 };
   }
   const results = files.map(([file, { text, built }]) => {
     const findings = built.flatMap(({ name, decorator }): Finding[] => {
@@ -169,7 +174,7 @@ export async function checkApp(
     };
   });
   return {
-    diagnostics: results.flatMap((r) => r.diagnostics),
+    diagnostics: [...results.flatMap((r) => r.diagnostics), ...changes],
     exceptions: results.reduce((sum, r) => sum + r.exceptions, 0),
   };
 }
