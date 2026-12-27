@@ -8,6 +8,7 @@ import { rel } from '../check/parse.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
 import { apiResult } from './api-result.ts';
+import { formSubmit } from './form-submit.ts';
 import { refCondition } from './ref-condition.ts';
 
 interface RuleContext {
@@ -21,7 +22,7 @@ interface RuleContext {
 /** Called once per tsconfig project; the visitor it returns gets each node of each file once. */
 export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
-const RULES: Rule[] = [apiResult, refCondition];
+const RULES: Rule[] = [apiResult, formSubmit, refCondition];
 
 /** Rules check the app: a test that ignores something fails by itself. */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
