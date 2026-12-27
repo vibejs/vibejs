@@ -11,7 +11,7 @@ import { apiResult } from './api-result.ts';
 import { formSubmit } from './form-submit.ts';
 import { refCondition } from './ref-condition.ts';
 
-interface RuleContext {
+export interface RuleContext {
   ts: typeof import('typescript/ast');
   checker: Checker;
   /** Whether `node` is in a source file of the project, not in a package or a library file. */

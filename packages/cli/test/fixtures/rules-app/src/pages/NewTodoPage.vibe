@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import { api } from '../api.ts';
+import { message, toast } from '../notify.ts';
+import { createTodos } from '../todos.ts';
+
+const todos = createTodos();
+const title = ref('');
+const problem = ref<string>();
+const saving = ref(false);
+
+async function submit() {
+  saving.value = true;
+  try {
+    const r = await api.todos.create({ body: { title: title.value } });
+    if (!r.ok) {
+      problem.value = r.error.code;
+      return;
+    }
+    title.value = '';
+    problem.value = undefined;
+  } finally {
+    saving.value = false;
+  }
+}
+
+const check = async () => {
+  const r = await api.todos.list();
+  switch (r.ok) {
+    case true:
+      return;
+    case false:
+      problem.value = 'offline';
+  }
+};
+</script>
+
+<template>
+  <form @submit.prevent="submit">
+    <input v-model="title" />
+    <button :disabled="saving">Save</button>
+  </form>
+  <p v-if="problem">{{ problem }}</p>
+  <p v-if="message">{{ message }}</p>
+  <button type="button" @click="check">Check</button>
+  <button type="button" @click="toast(api.todos.remove({ params: { id: '1' } }))">Remove</button>
+  <button
+    type="button"
+    @click="
+      async () => {
+        const r = await api.todos.list();
+        problem = r.ok ? undefined : r.error.code;
+      }
+    "
+  >
+    Test
+  </button>
+  <button type="button" @click="todos.load">Load</button>
+  <p v-if="todos.last.value && !todos.last.value.ok">{{ todos.last.value.error.code }}</p>
+</template>

@@ -6,7 +6,7 @@
 
 A call of the typed client never throws for an HTTP or network failure. It resolves to `{ ok: true, data }` or `{ ok: false, error }`, so a `try`/`catch` around it catches nothing, and code that does not read the result continues as if the request had succeeded. `vibejs check` reports a call whose result nothing reads: a bare `await`, `void`, an event handler in a template, an unused variable, a `then()` callback without a parameter, a test for truthiness (`if (await call())` is always true), and calls inside `Promise.all()`.
 
-A result counts as read when a property of it is used, or when it is returned, stored or passed to other code. A function of the project that returns the result unread is checked where it is called.
+A result counts as read when a property of it is used, or when it is returned, stored or passed to other code. A result of which only the success is used is reported as VIBE8709. A function of the project that returns the result unread is checked where it is called.
 
 ### Fix
 
@@ -84,6 +84,40 @@ const { data, loading } = useAsync(async () => 'done');
   <p v-if="loading">Loading…</p>
   <p v-else>{{ data }}</p>
 </template>
+```
+
+## VIBE8709: Failure of an API call that nobody sees
+
+> When `{call}` fails, nothing tells the user.
+
+The code uses the result only when the request succeeded. `if (r.ok) list.push(r.data)` without an `else` does nothing after a failure: the page stays as it is, and the user cannot tell a request that failed from one that is still running or that saved the input.
+
+`vibejs check` reports a call when every use of its result handles only the success. These do nothing for the user, so they do not count as handling the failure:
+
+- no `else`, or an empty branch,
+- `if (!r.ok) return;` alone, when the function returns no value: it ends without a sign,
+- a `console` call alone, because only a developer with open tools reads the console of the browser. In a project without DOM types, such as a server, the console is where failures go, and a log counts,
+- a `throw` that the `catch` around it drops or only logs.
+
+The failure counts as handled when a branch for it does anything else, when `r.error` is read for more than a log, when the result or a value made from `r.ok` is returned, stored or passed on, and when the success is noted in a local variable, as in `if (r.ok) saved++`. What the code then does with that value is not checked.
+
+### Fix
+
+- Show the failure: `if (!r.ok) error.value = r.error.code;`.
+- Return the result of `{call}`, so that the caller can show the failure.
+- When the user does not need to know, say why on the line before: `// vibe-allow VIBE8709: reason`.
+
+### Example
+
+```ts
+async function add() {
+  const r = await api.todos.create({ body: { title: title.value } });
+  if (!r.ok) {
+    error.value = r.error.code;
+    return;
+  }
+  todos.value.push(r.data);
+}
 ```
 
 ## VIBE8790: Exception without a rule or a reason
