@@ -16,8 +16,8 @@ export interface Names {
   usedCtx: Set<string>;
   /** Whether the template reads a name that is none of these nor an allowed global. */
   unknown: boolean;
-  /** Whether the template writes to a setup binding. */
-  writes: boolean;
+  /** The setup bindings that the template writes. */
+  writes: Set<string>;
   /** The setup bindings that a `:ref` function writes. */
   refWrites: Set<string>;
 }
@@ -179,7 +179,7 @@ export function expression(
     if (writeRoot) {
       // An Atom on the empty range before the name, so an assignment error lands on the name.
       b.atom(setup ? '__vibe_w.' : '__vibe_ctx.', from, from, Preset.NONE);
-      names.writes ||= setup;
+      if (setup) names.writes.add(name);
       if (ref) names.refWrites.add(name);
     }
     b.verbatim(from, to, features ?? Preset.BOUND);

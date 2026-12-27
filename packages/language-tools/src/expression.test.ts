@@ -16,7 +16,7 @@ const names = (): Names => ({
   usedSetup: new Set(),
   usedCtx: new Set(),
   unknown: false,
-  writes: false,
+  writes: new Set(),
   refWrites: new Set(),
 });
 
@@ -37,7 +37,7 @@ it('keeps reads verbatim with BOUND spans on setup and ctx names', () => {
     [13, 10, Preset.EXPR],
   ]);
   expect([...n.usedSetup, ...n.usedCtx]).toEqual(['count', 'limit']);
-  expect(n.writes).toBe(false);
+  expect(n.writes.size).toBe(0);
   expect(n.unknown).toBe(false);
 });
 
@@ -69,7 +69,7 @@ it('writes setup bindings through __vibe_w and props through __vibe_ctx', () => 
     [0, 9, 0, 0, SpanKind.Atom, Preset.NONE],
     [18, 11, 9, 0, SpanKind.Atom, Preset.NONE],
   ]);
-  expect(n.writes).toBe(true);
+  expect([...n.writes]).toEqual(['count']);
 });
 
 it('leaves template locals, arrow parameters and unparseable text alone', () => {

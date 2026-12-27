@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { computed, shallowRef, triggerRef } from '@usevibejs/ui';
+
+interface Row {
+  id: number;
+  label: string;
+  cells: { id: number; text: string }[];
+}
+const rows = shallowRef<Row[]>([
+  { id: 1, label: 'a', cells: [{ id: 1, text: 'x' }] },
+  { id: 2, label: 'b', cells: [] },
+]);
+const long = computed(() => rows.value.filter((row) => row.label));
+
+const change = () => {
+  rows.value[0].label = 'changed';
+  rows.value[0].cells[0].text = 'y';
+  triggerRef(rows);
+};
+</script>
+
+<template>
+  <div>
+    <p v-for="row in rows" :key="row.id" :title="row.label">
+      {{ row.label }}<i v-for="cell in row.cells" :key="cell.id">{{ cell.text }}</i>
+    </p>
+    <b v-for="row in long" :key="row.id">{{ row.label }}</b>
+    <button type="button" @click="change">change</button>
+  </div>
+</template>

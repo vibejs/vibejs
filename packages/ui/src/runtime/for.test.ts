@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi, type MockInstance } from 'vitest';
 import { isRef } from '../reactivity/dep.ts';
 import { reactive } from '../reactivity/reactive.ts';
-import { ref, shallowRef, type ShallowRef } from '../reactivity/ref.ts';
+import { ref, shallowRef, triggerRef, type ShallowRef } from '../reactivity/ref.ts';
 import { insert, type Block } from './block.ts';
 import { setText } from './dom.ts';
 import { createFor } from './for.ts';
@@ -348,6 +348,18 @@ describe('items', () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mountRows(() => rows([1, 1]));
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  test('triggerRef updates the rows of plain items that changed in place', async () => {
+    const list = shallowRef(rows([1, 2]));
+    const ul = mountRows(() => list.value);
+    list.value[0].label = 'changed';
+    list.value = [...list.value];
+    await nextTick();
+    expect(texts(ul)).toEqual(['row 1', 'row 2']);
+    triggerRef(list);
+    await nextTick();
+    expect(texts(ul)).toEqual(['changed', 'row 2']);
   });
 
   test('clears and refills the list', async () => {

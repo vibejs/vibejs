@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { LineIndex, type Diagnostic } from '../src/diagnostics.ts';
 import {
-  parseParams,
+  rewriteParams,
   rewriteExpr,
   type BindingKind,
   type ExprIR,
@@ -101,7 +101,7 @@ export function rewrite(
 
 /**
  * Runs every expression of a file the way the template transform calls it: v-for aliases and
- * v-slot values through `parseParams`, v-on values as handlers, everything else as expressions.
+ * v-slot values through `rewriteParams`, v-on values as handlers, everything else as expressions.
  */
 export function compileExpressions(source: string, scope: ExprScope): Diagnostic[] {
   const ctx = contextOf(source);
@@ -109,11 +109,11 @@ export function compileExpressions(source: string, scope: ExprScope): Diagnostic
     const forParts = directive?.name === 'for' ? directive.forParseResult : undefined;
     if (forParts) {
       for (const alias of [forParts.value, forParts.key, forParts.index]) {
-        if (alias) parseParams(alias, ctx);
+        if (alias) rewriteParams(alias, scope, ctx);
       }
       expectMapped(source, rewriteExpr(forParts.source, 'expression', scope, ctx));
     } else if (directive?.name === 'slot' && exp === directive.exp) {
-      parseParams(exp, ctx);
+      rewriteParams(exp, scope, ctx);
     } else {
       const mode = directive?.name === 'on' && exp === directive.exp ? 'handler' : 'expression';
       expectMapped(source, rewriteExpr(exp, mode, scope, ctx));

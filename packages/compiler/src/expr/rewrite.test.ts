@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contextOf, rewrite, scopeOf, templateExpressions } from '../../test/expr.ts';
 import { GLOBALS, isSimpleHandler } from './index.ts';
-import { parseParams, type BindingKind } from './rewrite.ts';
+import { rewriteParams, type BindingKind } from './rewrite.ts';
 
 const codes = (template: string, scope = scopeOf()) =>
   rewrite(template, scope).diagnostics.map((d) => d.code);
@@ -256,14 +256,27 @@ const params = (template: string) => {
   const ctx = contextOf(source);
   const { directive } = templateExpressions(source)[0];
   const exp = directive!.name === 'for' ? directive!.forParseResult!.value! : directive!.exp!;
-  return { local: parseParams(exp, ctx), codes: ctx.diagnostics.map((d) => d.code) };
+  const local = rewriteParams(exp, scopeOf({ x: 'const', y: 'import' }, [], {}, ['y']), ctx);
+  return { local, codes: ctx.diagnostics.map((d) => d.code) };
 };
 
-describe('parseParams', () => {
-  it('declares the bound names of a pattern, not its defaults or keys', () => {
-    const result = params(`<C #default="{ item: [a, , b] = x, ...rest }"/>`);
+describe('rewriteParams', () => {
+  it('declares the bound names of a pattern and rewrites its defaults and keys', () => {
+    const result = params(`<C #default="{ item: [a, , b] = x, [y]: c = a, ...rest }"/>`);
     expect(result.codes).toStrictEqual([]);
-    expect([...result.local!.names]).toStrictEqual(['a', 'b', 'rest']);
+    expect([...result.local!.names]).toStrictEqual(['a', 'b', 'c', 'rest']);
+    const code = result.local!.parts.map((p) => (typeof p === 'string' ? p : p.code)).join('');
+    expect(code).toBe('{ item: [a, , b] = $setup.x, [_unref(y)]: c = a, ...rest }');
+  });
+
+  it('does not declare the parameters of a function inside a default', () => {
+    const result = params(`<C #default="{ a = (_b) => _b }"/>`);
+    expect(result.codes).toStrictEqual([]);
+    expect([...result.local!.names]).toStrictEqual(['a']);
+  });
+
+  it('reports an unknown name in a default as VIBE2007', () => {
+    expect(params(`<C #default="{ a = missing }"/>`).codes).toStrictEqual(['VIBE2007']);
   });
 
   it.each(['_item', '$setup'])('reports %s as VIBE2010 and keeps it', (name) => {

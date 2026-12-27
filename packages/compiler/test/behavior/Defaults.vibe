@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+import Rows from './Rows.vibe';
+import { limit } from './state.ts';
+
+const { size = 'M' } = defineProps<{ size?: string }>();
+const fallback = ref('none');
+const rows: { id: number; label?: string }[] = [{ id: 1, label: 'one' }, { id: 2 }];
+</script>
+
+<template>
+  <div>
+    <Rows v-slot="{ id, label = fallback, both = `${id}${label}${size}${limit}` }" :rows="rows">{{ both }}</Rows>
+    <template v-for="group in ['x']" :key="group">
+      <Rows :rows="rows">
+        <template #default="{ label = group + fallback }">
+          <b v-if="label">{{ label }}</b>
+        </template>
+      </Rows>
+    </template>
+    <ol>
+      <li v-for="{ id, label = fallback } in rows" :key="label" @click="fallback = label + id">{{ label }}</li>
+    </ol>
+    <button type="button" @click="fallback = 'empty'">change</button>
+  </div>
+</template>

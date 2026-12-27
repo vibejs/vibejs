@@ -19,7 +19,7 @@ function emit(
     usedSetup: new Set<string>(),
     usedCtx: new Set<string>(),
     unknown: false,
-    writes: false,
+    writes: new Set<string>(),
     refWrites: new Set<string>(),
   };
   const w = {

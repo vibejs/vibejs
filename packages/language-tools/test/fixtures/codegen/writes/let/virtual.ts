@@ -1,15 +1,18 @@
 
 let input: Element | null = null
 let label = 'a'
+let other = 'b'
 
 type __VibeProps = {};
 type __VibeEmits = {};
-const __vibe_setup = { input, label };
+function __vibe_lets() { return { input, label }; }
+const __vibe_setup = { other, ...__vibe_lets() };
 {
-  const { input, label } = __vibe.unrefs(__vibe_setup);
+  const { input, label, other } = __vibe.unrefs(__vibe_setup);
   const __vibe_w = __vibe.writable<typeof __vibe_setup, 'input'>(__vibe_setup);
   __vibe.el(__vibe.tags.button)({ ref: (el) => { __vibe_w.input = el }, onClick: () => { __vibe_w.label = 'b' } });
     (label);
+    (other);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

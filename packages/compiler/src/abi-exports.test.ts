@@ -2,6 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import * as internal from '@usevibejs/ui/internal';
 import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vitest';
+import { codesOf } from '../test/script.ts';
 
 /** Every C3 helper the compiler can emit: all of C3 except `hmr`, which the Vite plugin adds. */
 const C3 = [
@@ -73,6 +74,13 @@ function importsOf(code: string): { names: string[]; others: string[] } {
 
 const imported = outputs.map((o) => ({ ...o, ...importsOf(o.code) }));
 const used = new Set(imported.flatMap((o) => o.names));
+
+it('reserves the imported name of every C3 helper in the script', () => {
+  const free = [...C3, 'hmr'].filter(
+    (name) => !codesOf(`import { x as _${name} } from './x.ts'`).includes('VIBE3007'),
+  );
+  expect(free).toEqual([]);
+});
 
 describe('the ABI imports of the output.ts fixtures', () => {
   it('reads every output.ts and output.dev.ts', () => {

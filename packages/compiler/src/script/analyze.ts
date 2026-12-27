@@ -70,7 +70,7 @@ const MACROS = new Set([
 ]);
 /** The runtime ABI exports (C3), which compiled code imports with a `_` prefix. */
 const ABI =
-  'template child next nthChild txt renderEffect setText setAttr setProp setClass setStyle setHtml setDynamicProps toDisplayString on withModifiers withKeys insert createIf createKeyed createFor createComponent createDynamicComponent createSlot applyVShow applyTextModel applyCheckboxModel applyRadioModel applySelectModel useModel setRef unref hmr';
+  'template child next nthChild txt renderEffect setText setAttr setProp setClass setStyle setHtml setDynamicProps toDisplayString on withModifiers withKeys enter insert createIf createKeyed createFor createComponent createDynamicComponent createSlot applyVShow applyTextModel applyCheckboxModel applyRadioModel applySelectModel useModel setRef unref hmr';
 const GENERATED = new Set([
   ...'__props __ctx _setup _defaults _sfc $setup $props $ctx'.split(' '),
   ...ABI.split(' ').map((name) => `_${name}`),

@@ -524,7 +524,7 @@ A function ref is called with the element or component instance when it mounts a
 
 ### Fix
 
-- Pass a function, as in `:ref="(el) => (input = el)"`.
+- Pass a function, as in `:ref="(el) => (input = el)"` with `let input: Element | null = null`.
 - Use a string ref with `useTemplateRef`.
 
 ## VIBE2703: Directive without value

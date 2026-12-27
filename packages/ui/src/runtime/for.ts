@@ -4,9 +4,10 @@
 // The keyed reconciliation of `patchKeyedChildren` and `getSequence`, on items instead of vnodes.
 import { vibeError } from '../errors.gen.ts';
 import { reactiveReadArray } from '../reactivity/arrayInstrumentations.ts';
+import { isReactive } from '../reactivity/dep.ts';
 import { activeEffectScope, type EffectScopeImpl } from '../reactivity/effectScope.ts';
 import { wrapperFor } from '../reactivity/reactive.ts';
-import { shallowRef, type ShallowRef } from '../reactivity/ref.ts';
+import { notifyRef, refTriggers, shallowRef, type ShallowRef } from '../reactivity/ref.ts';
 import { isObject } from '../shared.ts';
 import { warn } from '../warn.ts';
 import {
@@ -71,9 +72,13 @@ export function createFor<T>(
   const withIndex = render.length > 2;
   let items: Item[] = [];
   let first = true;
+  let seenTriggers = refTriggers;
 
   renderEffect(() => {
     const [values, objectKeys] = entries(src());
+    // `triggerRef(list)` also stands for changes inside plain items, which are the same values.
+    const triggered = seenTriggers !== refTriggers;
+    seenTriggers = refTriggers;
     const keyOf = (i: number): unknown => objectKeys?.[i] ?? i;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- T is the item type codegen infers
     const keys = values.map((value, i) => getKey(value as T, keyOf(i), i));
@@ -88,7 +93,9 @@ export function createFor<T>(
     const next: Item[] = Array.from({ length: values.length });
 
     const update = (item: Item, i: number) => {
-      item.item.value = values[i];
+      if (triggered && Object.is(item.item.value, values[i]) && !isReactive(values[i])) {
+        notifyRef(item.item);
+      } else item.item.value = values[i];
       if (item.k) item.k.value = keyOf(i);
       if (item.i) item.i.value = i;
       next[i] = item;

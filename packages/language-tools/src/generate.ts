@@ -75,7 +75,7 @@ export function generate(fileName: string, text: string): GeneratedFile {
     usedSetup: new Set(),
     usedCtx: new Set(),
     unknown: false,
-    writes: false,
+    writes: new Set(),
     refWrites: new Set(),
   };
   const nodes = descriptor.template?.ast.children ?? [];
@@ -105,7 +105,17 @@ export function generate(fileName: string, text: string): GeneratedFile {
   children(nodes, w, new Set());
 
   const used = [...names.usedSetup];
-  b.add(`const __vibe_setup = { ${used.join(', ')} };\n{`);
+  // TypeScript narrows `let el: Element | null = null` to `null` here. A function that returns it
+  // gives the declared type, which is what the template writes and then reads.
+  const written = used.filter(
+    (name) => names.writes.has(name) && analysis.bindings.get(name)!.kind === 'let',
+  );
+  const fields = used.filter((name) => !written.includes(name));
+  if (written.length > 0) {
+    b.add(`function __vibe_lets() { return { ${written.join(', ')} }; }\n`);
+    fields.push('...__vibe_lets()');
+  }
+  b.add(`const __vibe_setup = { ${fields.join(', ')} };\n{`);
   /** `const { a, b } = from;` with LINK spans to the declarations. */
   const destructure = (list: [string, [number, number] | null][], from: string) => {
     if (list.length === 0) return;
@@ -127,7 +137,7 @@ export function generate(fileName: string, text: string): GeneratedFile {
     '__vibe_ctx',
   );
   if (names.unknown) b.add(`\n  const ${UNKNOWN} = {};`);
-  if (names.writes) {
+  if (names.writes.size > 0) {
     const lets = [...names.refWrites].filter((name) => analysis.bindings.get(name)?.kind === 'let');
     const letNames = lets.map((name) => `'${name}'`).join(' | ') || 'never';
     b.add(`\n  const __vibe_w = __vibe.writable<typeof __vibe_setup, ${letNames}>(__vibe_setup);`);
