@@ -50,7 +50,7 @@ const RULES: Rule[] = [
 ];
 
 /** Rules check the app: a test that ignores something fails by itself. */
-const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
+const TEST_FILE = /\.(?:test|spec)(?:-d)?\.[cm]?tsx?$/;
 
 /** A line `// vibe-allow VIBE####: reason`, or the same in an HTML comment. */
 const ALLOW =

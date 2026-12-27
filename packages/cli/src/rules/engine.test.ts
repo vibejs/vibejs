@@ -44,6 +44,9 @@ import { api } from './api.ts';
   'src/skipped.test.ts': `import { api } from './api.ts';
 void api.todos.list();
 `,
+  'src/skipped.test-d.ts': `import { api } from './api.ts';
+void api.todos.list();
+`,
 };
 
 const project = (config: object) =>
@@ -84,6 +87,7 @@ it('leaves the exceptions of the app step to it', () => {
 
 it('does not check test files', () => {
   expect(at('src/skipped.test.ts')).toEqual([]);
+  expect(at('src/skipped.test-d.ts')).toEqual([]);
 });
 
 it('gives the range, the message, the docs and the fixes of an error', () => {
