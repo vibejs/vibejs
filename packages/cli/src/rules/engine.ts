@@ -14,6 +14,7 @@ import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
 import { frozenValue } from './frozen-value.ts';
 import { refCondition } from './ref-condition.ts';
+import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
 
 export interface RuleContext {
@@ -40,6 +41,7 @@ const RULES: Rule[] = [
   formSubmit,
   frozenValue,
   refCondition,
+  sharedState,
   unattached,
 ];
 

@@ -283,6 +283,41 @@ async function add() {
 }
 ```
 
+## VIBE8710: State that all visitors share
+
+> The server creates `{name}` once for all visitors, and {change} changes it, so one visitor can see the data of another.
+
+A server that renders pages loads each module once and uses it for every request. A `ref()` at the top level of a module is therefore one value for all visitors: when the page of one visitor writes a name or a cart into it, the next page can show it to somebody else. In the browser and in a test there is only one visitor, so everything looks right.
+
+`vibejs check` reports this in a project with `entry-server.ts`, in the files that it imports, directly or through other files. It reports a value at the top level of a module
+
+- made by `ref()`, `shallowRef()`, `reactive()` or `shallowReactive()`, when a function changes it,
+- in a `let`, a `Map`, a `Set`, an array or an object, when a function writes data into it,
+- made by a function or a class of the project, when that one keeps such state, as in `export const cart = createCart()`,
+- that belongs to one page: `createApp()`, `createRouter()`, `createMemoryHistory()`, `createHead()` and `new QueryClient()`.
+
+A value that nobody changes is free, such as a dictionary. So is a change that runs while the modules load, or only in the browser: in `onMounted()` and the other hooks that a server render skips, in a listener of a template, and in a function that only these call. A counter in a `let` and a function that keeps its own results are not reported either.
+
+### Fix
+
+- Create `{name}` for each request: put it into a function such as `createCart()`, and call `app.provide()` with its result where `entry-server.ts` and `main.ts` create the app.
+- Create it in the component when only this component and its children need it.
+- When it holds nothing of a visitor, say why on the line before: `// vibe-allow VIBE8710: reason`.
+
+### Example
+
+```ts
+import { ref, type InjectionKey, type Ref } from '@usevibejs/ui';
+
+export interface Session {
+  user: Ref<string | undefined>;
+}
+export const SessionKey: InjectionKey<Session> = Symbol('session');
+
+// entry-server.ts and main.ts: createApp(App).provide(SessionKey, createSession())
+export const createSession = (): Session => ({ user: ref() });
+```
+
 ## VIBE8790: Exception without a rule or a reason
 
 > A `vibe-allow` exception needs a rule code and a reason.
