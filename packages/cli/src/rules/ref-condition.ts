@@ -2,6 +2,7 @@ import type { Expression, Node, SyntaxKind } from 'typescript/ast';
 import type { Type } from 'typescript/sync';
 import { vibeError } from '../errors.gen.ts';
 import type { Rule } from './engine.ts';
+import { isRefType } from './types.ts';
 
 /** Array methods whose callback decides by the truthiness of its return value. */
 const PREDICATES = /^(?:filter|find|findIndex|findLast|findLastIndex|some|every)$/;
@@ -24,11 +25,7 @@ export const refCondition: Rule = ({ ts, checker, report }) => {
   function isRef(type: Type): boolean {
     let known = refs.get(type.id);
     if (known === undefined) {
-      known = type.isUnionType()
-        ? type.getTypes().every(isRef)
-        : // `value` is the cheap test. The brand tells a ref from other objects, also in `Readonly<Ref>`.
-          type.getProperty('value') !== undefined &&
-          type.getProperties().some((p) => p.name.includes('@RefSymbol'));
+      known = type.isUnionType() ? type.getTypes().every(isRef) : isRefType(type);
       refs.set(type.id, known);
     }
     return known;

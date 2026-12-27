@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, useTemplateRef, watch } from '@usevibejs/ui';
+import { useDraft } from './useDraft.ts';
+
+const props = defineProps<{ todo: { id: string; title: string; tags: string[] }; max?: number }>();
+const emit = defineEmits<{ save: [title: string] }>();
+
+const { text, isChanged, reset } = useDraft(() => props.todo.title);
+const form = reactive({ tags: [...props.todo.tags], note: '' });
+const loadedAt = props.todo.title;
+const isRenamed = computed(() => props.todo.title !== loadedAt);
+const left = computed(() => (props.max ?? 80) - text.value.length);
+const steps = ref(['title', 'tags']);
+const total = steps.value.length;
+const input = useTemplateRef<HTMLInputElement>('input');
+
+const { id } = props.todo;
+onMounted(() => {
+  input.value?.focus();
+  document.title = id;
+});
+watch(() => props.todo.id, reset);
+
+function save() {
+  const title = text.value.trim();
+  if (title) emit('save', title);
+}
+</script>
+
+<template>
+  <form @submit.prevent="save">
+    <input ref="input" v-model="text" :aria-label="`Title of ${props.todo.id}`" />
+    <input v-model="form.note" aria-label="Note" />
+    <span v-for="tag in form.tags" :key="tag">{{ tag }}</span>
+    <p v-if="isRenamed">Renamed by someone else</p>
+    <p>{{ left }} characters left, {{ total }} steps</p>
+    <button :disabled="!isChanged">Save</button>
+  </form>
+</template>
