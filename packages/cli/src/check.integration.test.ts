@@ -91,6 +91,29 @@ it('passes clean/, with its .vibe file, with full coverage', { timeout: 60_000 }
   expect(r.steps.coverage).toMatchObject({ status: 'passed', filesBelow100: 0, branches: 100 });
 });
 
+it('applies the rules inside a .vibe file, with an exception', { timeout: 60_000 }, () => {
+  const dir = copy('clean');
+  writeFileSync(
+    join(dir, 'src/Save.vibe'),
+    `<script setup lang="ts">
+import { createClient, defineContract, post } from '@usevibejs/contract';
+
+const api = createClient(defineContract('/drafts', { save: post('/') }), { baseUrl: '/api' });
+</script>
+
+<template>
+  <button @click="api.save()">Save</button>
+  <!-- vibe-allow VIBE8701: only warms the cache -->
+  <button @click="api.save()">Warm</button>
+</template>
+`,
+  );
+  const { status, r } = check(dir, '--only', 'types,rules');
+  expect(r.diagnostics.map((d) => [d.code, d.loc])).toEqual([['VIBE8701', 'src/Save.vibe:8:19']]);
+  expect(r.steps.rules).toMatchObject({ status: 'failed', errors: 1, exceptions: 1 });
+  expect(status).toBe(1);
+});
+
 it(
   'keeps coverage below 100% a warning with the thresholds opt-in on',
   {

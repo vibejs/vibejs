@@ -45,7 +45,7 @@ pnpm dev
 pnpm vibejs check
 ```
 
-`vibejs check` type-checks the TypeScript and the `.vibe` templates, lints, checks the formatting and runs the tests with coverage, all at once. It exits 0 when everything passes, and prints each problem with its file, line and column, and a link to its docs.
+`vibejs check` type-checks the TypeScript and the `.vibe` templates, applies the framework rules, lints, checks the formatting and runs the tests with coverage, all at once. It exits 0 when everything passes, and prints each problem with its file, line and column, and a link to its docs.
 
 ## Editor setup
 

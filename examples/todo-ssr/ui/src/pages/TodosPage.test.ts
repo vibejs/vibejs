@@ -39,6 +39,17 @@ it('shows the error code of a failed create and keeps the title', async () => {
   expect(wrapper.get<HTMLInputElement>('input').element.value).toBe(' ');
 });
 
+it('shows the error code of a failed toggle', async () => {
+  const wrapper = await render((method) =>
+    method === 'PATCH'
+      ? problem(404, 'TODO_NOT_FOUND')
+      : Response.json([{ id: 'a', title: 'Write', done: false }]),
+  );
+  await wrapper.get('li input').trigger('change');
+  await flushPromises();
+  expect(wrapper.get('.error').text()).toBe('TODO_NOT_FOUND');
+});
+
 it('shows no list when loading it failed', async () => {
   const wrapper = await render(() => problem(500, 'INTERNAL'));
   expect(wrapper.find('ul').exists()).toBe(false);

@@ -4,22 +4,22 @@ exports[`cliPages > writes cli/index and one page per command of the recorded he
 {
   "cli/check": "---
 title: "vibejs check"
-description: "Type-check, lint, format-check and test the project with coverage, concurrently."
+description: "Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently."
 ---
 
 # vibejs check
 
-Type-check, lint, format-check and test the project with coverage, concurrently.
+Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently.
 
 \`\`\`sh
-vibejs check [--only types,lint,format,test] [--fix] [--max N]
+vibejs check [--only types,rules,lint,format,test] [--fix] [--max N]
 \`\`\`
 
 ## Options
 
 | Option | Type | Description |
 | --- | --- | --- |
-| \`--only\` | string | Run only these steps: types, lint, format, test. |
+| \`--only\` | string | Run only these steps: types, rules, lint, format, test. |
 | \`--fix\` | boolean | Apply lint fixes and format the files first. |
 | \`--max\` | string | Show at most N diagnostics (default 20). |
 
@@ -96,7 +96,7 @@ Run \`vibejs <command> --help --json\` for the same reference as JSON.
 | --- | --- |
 | [\`vibejs explain\`](./explain.md) | Explain a VIBE error code from the bundled catalog, offline. |
 | [\`vibejs docs\`](./docs.md) | Look up a VIBE code, open a docs page by path, or search the bundled docs, offline. |
-| [\`vibejs check\`](./check.md) | Type-check, lint, format-check and test the project with coverage, concurrently. |
+| [\`vibejs check\`](./check.md) | Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently. |
 
 ## Global options
 

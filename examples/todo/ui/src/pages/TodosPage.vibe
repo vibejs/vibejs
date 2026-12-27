@@ -8,7 +8,7 @@ const api = inject(API)!;
 const canRemoveDone = useFlag('removeDone');
 const { data: list, refresh } = useAsync((signal) => api.todos.list(undefined, { signal }));
 const title = ref('');
-// The code of the last failed create.
+// The code of the last failed request.
 const error = ref<string>();
 
 async function add() {
@@ -19,13 +19,17 @@ async function add() {
 }
 
 async function toggle(id: string) {
-  await api.todos.toggle({ params: { id } });
+  const r = await api.todos.toggle({ params: { id } });
+  error.value = r.ok ? undefined : r.error.code;
   await refresh();
 }
 
 async function removeDone(todos: readonly { id: string; done: boolean }[]) {
   const done = todos.filter((todo) => todo.done);
-  await Promise.all(done.map((todo) => api.todos.remove({ params: { id: todo.id } })));
+  const results = await Promise.all(
+    done.map((todo) => api.todos.remove({ params: { id: todo.id } })),
+  );
+  error.value = results.find((r) => !r.ok)?.error.code;
   await refresh();
 }
 </script>

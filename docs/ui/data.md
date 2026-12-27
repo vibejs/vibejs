@@ -69,6 +69,8 @@ Each run gets its own `AbortSignal`. When a new run starts, the previous signal 
 
 The API client never rejects for an HTTP or network failure: each call resolves to a result that is either `{ ok: true, data }` or `{ ok: false, error }`. So with the client, failures arrive in `data`, and `error` holds only real bugs, such as an exception in `fn`.
 
+The same holds for a call in an event handler: read its result and show the failure. `vibejs check` reports a result that nothing reads as [VIBE8701](/errors/VIBE8701).
+
 Narrow on `ok` before reading the payload: in the template with `v-if="data?.ok"`, and in the script with `data.value?.ok`.
 
 ```ts

@@ -9,7 +9,7 @@ const rendered = inject(TODOS, undefined);
 const { data, refresh } = useAsync((signal) => api.todos.list(undefined, { signal }));
 const todos = computed(() => (data.value?.ok ? data.value.data : rendered));
 const title = ref('');
-// The code of the last failed create.
+// The code of the last failed request.
 const error = ref<string>();
 
 async function add() {
@@ -20,7 +20,8 @@ async function add() {
 }
 
 async function toggle(id: string) {
-  await api.todos.toggle({ params: { id } });
+  const r = await api.todos.toggle({ params: { id } });
+  error.value = r.ok ? undefined : r.error.code;
   await refresh();
 }
 </script>
