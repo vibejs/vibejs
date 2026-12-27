@@ -79,7 +79,7 @@ A handler may be async. It returns the route's response type: the schema's input
 
 ## Errors
 
-- **Declared errors.** `ctx.fail('CODE', detail?)` throws an `HttpError` with the status the contract declares. The codes are typed: only the route's declared codes are accepted.
+- **Declared errors.** `ctx.fail('CODE', detail?)` throws an `HttpError` with the status the contract declares. The codes are typed: only the route's declared codes are accepted. `vibejs check` reports a declared code that the handler never answers with ([VIBE8705](/errors/VIBE8705)).
 - **Other client errors.** `throw new HttpError(status, code, detail?)` from a handler, guard, interceptor or service. Prefer a declared code or a built-in one such as `NOT_FOUND`; an undeclared code is still sent, with the warning [VIBE9502](/errors/VIBE9502).
 - **Bugs.** Any other error is logged with its cause ([VIBE9503](/errors/VIBE9503)) and answered with 500 `INTERNAL_ERROR`, without details.
 
