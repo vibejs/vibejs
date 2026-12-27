@@ -5,7 +5,8 @@
 // in `<!--[-->` and `<!--]-->`. Hydration claims the server nodes in creation order: the root
 // block from the container, and each inserted block from its range, which `enterHydrationRange`
 // finds from the block's parent and anchor before the block is created. The walkers step over a
-// range, so a claimed template is walked as it was written.
+// range, so a claimed template is walked as it was written. A component that failed on the server,
+// where an ancestor handled the error, is the comment `<!--!-->`, and hydration renders it anew.
 
 /** Where claiming continues: `next` in `parent`, up to `end` (a range's `]`, or none). */
 interface Cursor {
@@ -16,10 +17,22 @@ interface Cursor {
 
 const OPEN = '[';
 const CLOSE = ']';
+/** The data of the comment that a server render writes for a component whose error an ancestor handled. */
+export const FAILED = '!';
 
 let cursors: Cursor[] = [];
 let failed = false;
-let marking = false;
+
+/** A running server render. The browser bundle has no code that creates one. */
+export interface ServerRender {
+  /** `setProp()` for a document that is written as HTML, which holds attributes only. */
+  setProp(el: Element, key: string, v: unknown): void;
+  /** The first error that no component handled, in an array. */
+  error?: [unknown];
+}
+
+/** The server render that is running, if one is. */
+export let serverRender: ServerRender | undefined;
 
 const isMarker = (n: Node | null, data: string): n is Comment =>
   n?.nodeType === 8 && n.nodeValue === data;
@@ -43,12 +56,26 @@ export function noteHydrationMismatch(): void {
 
 /** Whether a server render is writing range markers (see the module comment). */
 export function isMarkingRanges(): boolean {
-  return marking;
+  return !!serverRender;
 }
 
 /** Starts or stops writing range markers, around a server render. */
-export function markRanges(on: boolean): void {
-  marking = on;
+export function markRanges(render: ServerRender | undefined): void {
+  serverRender = render;
+}
+
+/**
+ * When the next server node is the comment of a failed component, stops claiming, so that the
+ * browser creates that component anew. Returns the comment and what continues the claiming after it.
+ */
+export function claimFailed(): [mark: Comment, resume: () => void] | undefined {
+  const cursor = cursors.at(-1);
+  const mark = cursor?.next ?? null;
+  if (!isMarker(mark, FAILED)) return undefined;
+  cursor!.next = mark.nextSibling;
+  const claiming = cursors;
+  cursors = [];
+  return [mark, () => (cursors = claiming)];
 }
 
 /** The range markers that wrap inserted content on the server. */

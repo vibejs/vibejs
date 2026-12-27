@@ -16,7 +16,7 @@ import {
 } from './block.ts';
 import { setDynamicProps } from './dom.ts';
 import { handleError } from './errorHandling.ts';
-import { claimHydrationNode, isHydrating } from './hydrateState.ts';
+import { claimFailed } from './hydrateState.ts';
 import {
   callHooks,
   ComponentInstance,
@@ -80,6 +80,7 @@ function setupComponent(instance: ComponentInstance): ComponentInstance {
     },
   };
   if (__DEV__ && def.__hmrId) hmrRecords.get(def.__hmrId)?.instances.add(instance);
+  const failed = claimFailed();
   untracked(() =>
     withInstance(instance, () =>
       instance.scope.run(() => {
@@ -98,6 +99,12 @@ function setupComponent(instance: ComponentInstance): ComponentInstance {
       }),
     ),
   );
+  if (failed) {
+    const [mark, resume] = failed;
+    insertBlock(instance.block, mark.parentNode!, mark);
+    removeNodes(mark);
+    resume();
+  }
   return instance;
 }
 
@@ -119,9 +126,7 @@ function renderComponent(instance: ComponentInstance): void {
     try {
       instance.block = instance.def.render(instance.setupState, instance.props, instance.ctx);
     } catch (err) {
-      // The server wrote the same empty comment for a render that failed there too.
-      instance.block =
-        (isHydrating() && claimHydrationNode('#comment')) || document.createComment('');
+      instance.block = document.createComment('');
       handleError(err, instance, 'render effect');
       return;
     }

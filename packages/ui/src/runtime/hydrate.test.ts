@@ -23,6 +23,7 @@ import {
   stopHydration,
 } from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
+import { onErrorCaptured } from './lifecycle.ts';
 import { nextTick } from './scheduler.ts';
 
 /** A root whose text is `read()`. The compiler emits this shape: one template, then `setText`. */
@@ -292,23 +293,33 @@ describe('hydrate nested blocks', () => {
     expect(host.querySelector('p')!.firstChild).toBeInstanceOf(Text);
   });
 
-  test('claims the comment of a component that failed on the server too', () => {
-    const failing: ComponentDef = {
+  test('renders a component anew whose error an ancestor handled on the server', () => {
+    let fail = true;
+    const main = template('<main><!----></main>');
+    const child$ = paragraph(() => 'child');
+    const parent: ComponentDef = {
+      setup: () => onErrorCaptured(() => false),
       render: () => {
-        throw new Error('boom');
+        const el = main();
+        const anchor = child(el);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the template is an element
+        const node = el as Element;
+        enter(node, anchor);
+        insert(createComponent(fail ? failing : child$), node, anchor);
+        return el;
       },
     };
-    const make = () => {
-      const app = createApp(failing);
-      app.config.errorHandler = () => {};
-      return app;
+    const failing: ComponentDef = {
+      setup: () => {
+        throw new Error('boom');
+      },
+      render: () => [],
     };
-    const host = serverHost(make);
-    const comment = host.firstChild;
-    hydrate(make(), host);
-    expect(host.firstChild).toBe(comment);
-    host.innerHTML = '<p>other</p>';
-    expect(thrownCode(() => hydrate(make(), host))).toBe('VIBE5307');
+    const host = serverHost(() => createApp(parent));
+    expect(host.innerHTML).toBe('<main><!--[--><!--!--><!--]--><!----></main>');
+    fail = false;
+    hydrate(createApp(parent), host);
+    expect(host.innerHTML).toBe('<main><!--[--><p>child</p><!--]--><!----></main>');
   });
 
   test('throws VIBE5307 when the server range of a block is missing or has more nodes', () => {

@@ -29,7 +29,10 @@ export interface ComponentHandle {
 }
 
 export interface AppConfig {
-  /** Receives the errors that no `onErrorCaptured` hook stopped, instead of the console. */
+  /**
+   * Receives the errors that no `onErrorCaptured` hook stopped, instead of the console. A server
+   * render rejects with such an error after this call.
+   */
   errorHandler?: (err: unknown, instance: ComponentHandle | null, info: string) => void;
   /** Receives the dev warnings instead of the console, with the trace of component names. */
   warnHandler?: (msg: string, instance: ComponentHandle | null, trace: string) => void;

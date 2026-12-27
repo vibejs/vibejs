@@ -2,6 +2,7 @@
 import { vibeError } from '../errors.gen.ts';
 import { isFunction } from '../shared.ts';
 import { formatTrace, logError } from '../warn.ts';
+import { serverRender } from './hydrateState.ts';
 import type { ComponentInstance, LifecycleHook } from './instance.ts';
 
 /** Where an error was thrown; the same strings in dev and prod builds. */
@@ -25,6 +26,9 @@ export type ErrorInfo =
  * the component trace. It never rethrows: an error of a hook
  * goes on from the hook's component as `'errorCaptured hook'`, and an error of the app handler is
  * logged as VIBE5102.
+ *
+ * In a server render only a hook that returns `false` handles an error: the browser then renders
+ * the component. Any other error rejects the render, after the app's handler saw it.
  */
 export function handleError(
   err: unknown,
@@ -35,11 +39,15 @@ export function handleError(
   for (let cur = instance?.parent; cur; cur = cur.parent) {
     for (const hook of cur.errorCaptured) {
       const args: [unknown, ComponentInstance | null, string] = [err, instance, info];
-      if (callWithErrorHandling(hook, cur, 'errorCaptured hook', args) === false) return;
+      if (callWithErrorHandling(hook, cur, 'errorCaptured hook', args) !== false) continue;
+      if (serverRender) instance!.failed = true;
+      return;
     }
   }
   const handler = instance?.appContext.config.errorHandler;
+  if (serverRender) serverRender.error ??= [err];
   if (!handler) {
+    if (serverRender) return;
     const details = __DEV__ ? [loc && `at ${loc}`, formatTrace(instance)] : [];
     logError(vibeError('VIBE5102', { info }, { cause: err }), details.filter(Boolean).join('\n'));
     return;

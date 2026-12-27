@@ -10,6 +10,7 @@ import { reactive } from '../reactivity/reactive.ts';
 import { ref, shallowRef, type Ref } from '../reactivity/ref.ts';
 import { setProp, setStyle } from './dom.ts';
 import { markRanges } from './hydrateState.ts';
+import { setServerProp } from './serverDom.ts';
 import { renderEffect } from './renderEffect.ts';
 import { flushPostFlushCbs, nextTick } from './scheduler.ts';
 import {
@@ -713,12 +714,12 @@ describe('a value or options bound after the model', () => {
 
 /** The HTML of `el` after `apply` ran in a server render. */
 const rendered = (el: Element, apply: () => void): string => {
-  markRanges(true);
+  markRanges({ setProp: setServerProp });
   try {
     apply();
     flushPostFlushCbs();
   } finally {
-    markRanges(false);
+    markRanges(undefined);
   }
   return el.outerHTML;
 };

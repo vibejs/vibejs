@@ -2,10 +2,13 @@
 import { createApp, createHead } from '@usevibejs/ui';
 import { renderToString, renderToStringAsync } from '@usevibejs/ui/server';
 import { describe, expect, test, vi } from 'vitest';
+import Boundary from '../test/server/Boundary.vibe';
 import Escape from '../test/server/Escape.vibe';
 import Form from '../test/server/Form.vibe';
 import Head from '../test/server/Head.vibe';
 import Hooks from '../test/server/Hooks.vibe';
+import Props from '../test/server/Props.vibe';
+import Watchers from '../test/server/Watchers.vibe';
 
 const template =
   '<!doctype html><html><head><title>App</title></head><body><div id="app"></div></body></html>';
@@ -118,4 +121,60 @@ test('the fields of v-model are filled, without an error', () => {
     '<option>',
     '<option selected="">',
   ]);
+});
+
+describe('an error of the server render', () => {
+  test.each(['setup', 'binding'])('in a %s rejects the render', async (fail) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderToString(createApp(Boundary, { fail }))).toThrow('no window');
+    const page = renderToStringAsync(createApp(Boundary, { fail }), { template });
+    await expect(page).rejects.toThrow('no window');
+    expect(log).not.toHaveBeenCalled();
+    expect(renderToString(createApp(Boundary))).toContain('chart 0');
+  });
+
+  test('rejects the render after app.config.errorHandler saw it', () => {
+    const app = createApp(Boundary, { fail: 'setup' });
+    const seen: string[] = [];
+    app.config.errorHandler = (error, instance, info) => {
+      seen.push(`${String(error)} in ${instance?.name} ${info}`);
+    };
+    expect(() => renderToString(app)).toThrow('no window');
+    expect(seen).toEqual(['Error: no window in Chart setup function']);
+  });
+
+  test.each(['setup', 'binding'])(
+    'in a %s that onErrorCaptured() handles leaves the component to the browser',
+    (fail) => {
+      const html = renderToString(createApp(Boundary, { fail, handled: true }));
+      expect(html).toContain('<main><!--[--><!--!--><!----><!--]--><!----><b>end</b></main>');
+    },
+  );
+});
+
+test('on the server a watcher runs only what setup runs itself', async () => {
+  const log: string[] = [];
+  const app = createApp(Watchers, { log: (name: string) => log.push(name) });
+  expect(renderToString(app)).toContain('<p>b</p>');
+  await new Promise((done) => setTimeout(done));
+  expect(log).toEqual(['post immediate a', 'effect a']);
+});
+
+test('DOM properties are written as attributes, and styles keep !important', () => {
+  const html = renderToString(createApp(Props));
+  expect(html.match(/<(?!!|\/)[^>]+>/g)?.slice(3)).toEqual([
+    '<input indeterminate="true" checked="" type="checkbox">',
+    '<input type="checkbox">',
+    '<video muted="">',
+    '<select multiple="">',
+    '<select multiple="">',
+    '<input tabindex="2" class="c" multiple="">',
+    '<button value="1">',
+    '<li value="2">',
+    '<progress value="3">',
+    '<option selected="">',
+    '<textarea>',
+    '<p style="color:red !important;width:1px !important">',
+  ]);
+  expect(html).toContain('<textarea>&lt;b></textarea>');
 });

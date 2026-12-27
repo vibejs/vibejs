@@ -11,6 +11,7 @@ import type { Ref } from '../reactivity/ref.ts';
 import { hasChanged, isFunction, isObject } from '../shared.ts';
 import { warn } from '../warn.ts';
 import { callWithAsyncErrorHandling, callWithErrorHandling } from './errorHandling.ts';
+import { isMarkingRanges } from './hydrateState.ts';
 import { currentInstance } from './instance.ts';
 import {
   ALLOW_RECURSE,
@@ -131,6 +132,11 @@ function doWatch(
   cb: WatchCallback | undefined,
   { immediate, deep, once, flush }: WatchOptions = {},
 ): WatchHandle {
+  const post = flush === 'post';
+  // A server render runs only what setup runs itself: nothing changes or is shown after it.
+  if (isMarkingRanges() && flush !== 'sync' && !(cb ? immediate : !post)) {
+    return Object.assign(() => {}, { stop() {}, pause() {}, resume() {} });
+  }
   // The owner: its error handlers see the errors, and its updates run after its watchers.
   const instance = currentInstance;
   // A reactive source is deep, unless `deep` says otherwise or the source is shallow.
@@ -235,8 +241,10 @@ function doWatch(
   if (__DEV__) job.instance = instance;
   if (flush === 'sync') {
     effect.scheduler = job;
-  } else if (flush === 'post') {
-    effect.scheduler = () => queuePostFlushCb(job);
+  } else if (post) {
+    effect.scheduler = () => {
+      if (!isMarkingRanges()) queuePostFlushCb(job);
+    };
   } else {
     job.id = instance ? instance.uid * 2 : -1;
     effect.scheduler = () => queueJob(job);
@@ -258,7 +266,7 @@ function doWatch(
   if (cb) {
     if (immediate) job(true);
     else oldValue = effect.run();
-  } else if (flush === 'post') {
+  } else if (post) {
     queuePostFlushCb(() => job(true));
   } else {
     effect.run();

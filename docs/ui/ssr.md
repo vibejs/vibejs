@@ -37,6 +37,16 @@ declare const state: { queries: unknown[] };
 const html = await renderToStringAsync(createApp(App).use(router), { state });
 ```
 
+## Errors
+
+An error in setup, a template binding or a watcher rejects the render with that error, so no page is served with a part missing. The server then answers with the single-page app, as [Server rendering](../guides/server-rendering.md) describes.
+
+Only an `onErrorCaptured` hook that returns `false` handles an error on the server. The component that failed is then left out of the HTML, the rest of the page is rendered, and hydration renders that component in the browser. What the hook changes, such as a `failed` ref, is not in the server HTML. `app.config.errorHandler` is for reporting: it receives the error, and the render still rejects.
+
+## Watchers
+
+`watchEffect()` and `watch()` with `immediate` run once on the server, inside setup. `watchPostEffect()` and other watchers do not run: they wait for a change or for the DOM.
+
 ## Render into the app's document
 
 Pass the app's own `index.html` as `template`. The app mounts into the one `container` element (default `#app`), the `useHead()` records and the state go into its head, and the whole document is returned, so its charset, `lang`, styles and module script stay. The state script is written before the first script of the head. A template without the element throws [VIBE5311](/errors/VIBE5311); a selector that matches more than one element throws [VIBE5312](/errors/VIBE5312).

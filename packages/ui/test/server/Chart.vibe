@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+const props = defineProps<{ fail?: 'setup' | 'binding' }>();
+const count = ref(0);
+if (props.fail === 'setup') throw new Error('no window');
+const label = (): string => {
+  if (props.fail) throw new Error('no window');
+  return 'chart';
+};
+</script>
+
+<template>
+  <button @click="count++">{{ label() }} {{ count }}</button>
+  <i v-if="count">clicked</i>
+</template>

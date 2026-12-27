@@ -2,6 +2,7 @@ import { setActiveSub } from '../reactivity/core.ts';
 import { activeEffectScope, EffectScopeImpl } from '../reactivity/effectScope.ts';
 import type { EffectScope } from '../reactivity/effectScope.ts';
 import {
+  FAILED,
   claimHydrationNode,
   enterHydrationRange,
   exitHydrationRange,
@@ -86,7 +87,7 @@ export function insertBlock(b: Block, parent: ParentNode, anchor: Node | null = 
   } else if (b.isMounted) insertBlock(b.block, parent, anchor);
   else {
     callHooks(b, 'beforeMount');
-    insertBlock(b.block, parent, anchor);
+    insertBlock(b.failed ? document.createComment(FAILED) : b.block, parent, anchor);
     b.isMounted = true;
     queuePostFlushCb(() => {
       if (!b.isUnmounted) callHooks(b, 'mounted');

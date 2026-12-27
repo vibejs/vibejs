@@ -1,4 +1,4 @@
-import { ReactiveEffect } from '../reactivity/core.ts';
+import { PENDING, ReactiveEffect } from '../reactivity/core.ts';
 import { handleError } from './errorHandling.ts';
 import { callHooks, currentInstance, currentParent, withInstance } from './instance.ts';
 import {
@@ -49,7 +49,13 @@ export function renderEffect(fn: () => void, loc?: string): void {
         if (!instance.isUnmounted) callHooks(instance, 'updated');
       });
     }
+    run();
+  };
+  // What `fn` builds may change what `fn` read before, as an `onErrorCaptured` hook does for the
+  // `v-if` around the component that failed. The running effect is not notified of that.
+  const run = (): void => {
     effect.run();
+    if (effect.flags & PENDING) queueJob(job);
   };
   if (instance) job.id = instance.uid * 2 + 1;
   if (__DEV__) {
@@ -62,5 +68,5 @@ export function renderEffect(fn: () => void, loc?: string): void {
   effect.onStop = () => {
     job.flags! |= DISPOSED;
   };
-  effect.run();
+  run();
 }
