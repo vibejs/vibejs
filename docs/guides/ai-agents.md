@@ -118,6 +118,7 @@ A new app has an `AGENTS.md` with a block of vibe.js rules between two marker li
 
 - the exact commands to run, through the app's own CLI;
 - the framework rules of a vibe.js app;
+- the installed `@usevibejs/*` libraries, such as `@usevibejs/query`, with the path of their docs;
 - a one-line index of the docs in `node_modules/@usevibejs/cli/dist/docs`, so the agent reads the docs of the installed version instead of what it remembers.
 
 ```sh
@@ -129,7 +130,7 @@ vibejs agents sync --check
 
 ## Docs and errors offline
 
-Every `VIBE####` error carries its code, its fixes and a link to its page. The CLI answers from the docs that it bundles, without a network:
+Every `VIBE####` error carries its code, its fixes, the command that explains it and a link to its page. In a production build, an error in the browser has only the code and the link. The CLI answers from the docs that it bundles, without a network:
 
 ```sh
 vibejs explain VIBE8601
@@ -137,7 +138,7 @@ vibejs docs guides/tutorial
 vibejs docs template type error
 ```
 
-`vibejs explain` prints the message, the fixes and the link of a code. `vibejs docs` takes a code, a page path or search words.
+`vibejs explain` prints the message, the fixes and the link of a code, also of a code that an installed library [registers](./extending.md#error-codes-of-a-library). `vibejs docs` takes a code, a page path or search words.
 
 ## The dev server
 

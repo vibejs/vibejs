@@ -3,7 +3,9 @@ import { join, sep } from 'node:path';
 import { CATALOG, type CatalogEntry } from '../catalog.gen.ts';
 import type { CommandDef } from '../command.ts';
 import { vibeError } from '../errors.gen.ts';
+import { projectCatalog } from '../library-errors.ts';
 import { envelopeError, type DocsHit, type DocsResult } from '../output.ts';
+import { findRoot } from '../project.ts';
 import { entryMarkdown, lookup } from './explain.ts';
 
 export interface Page {
@@ -81,13 +83,14 @@ export const docs: CommandDef<DocsResult> = {
   async run({ positionals }, ctx) {
     const query = positionals.join(' ');
     const base = { ok: true, command: 'docs', version: ctx.version, query };
+    const catalog = projectCatalog(findRoot(ctx.cwd));
+    const entry = lookup(query, catalog);
+    if (entry) return { ...base, mode: 'code', entry };
     if (/^VIBE\d{4}$/i.test(query)) {
-      const entry = lookup(query);
-      if (entry) return { ...base, mode: 'code', entry };
       const error = envelopeError(vibeError('VIBE8008', { code: query.toUpperCase() }));
       return { ...base, ok: false, mode: 'code', error };
     }
-    const pages = loadPages(ctx.docsDir);
+    const pages = loadPages(ctx.docsDir, catalog);
     // Only loaded pages match, so a path such as `../x` never reads outside docsDir.
     const page = pages.find((candidate) => candidate.path === query);
     if (page) return { ...base, mode: 'page', page };

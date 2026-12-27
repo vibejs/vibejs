@@ -25,7 +25,7 @@ Edit the code. Read the docs page for the task first: the docs index in AGENTS.m
 
 ## 4. Explain every error code
 
-For each `VIBE####` code, run `vibejs explain VIBE####` (MCP tool `explain`) and apply its fix. Do not work around the error, cast to `any` or silence it.
+For each `VIBE####` code, run `vibejs explain VIBE####` (MCP tool `explain`) and apply its fix. It also explains the codes that an installed library registers. Do not work around the error, cast to `any` or silence it.
 
 ## 5. Verify the behavior
 
@@ -36,7 +36,13 @@ For each `VIBE####` code, run `vibejs explain VIBE####` (MCP tool `explain`) and
 
 ## 6. Done
 
-Run `vibejs check --json` (MCP tool `check`): types, rules, app, lint, format, tests and coverage per file. The change is done when it exits 0. Otherwise read its `diagnostics`, go back to step 2, and repeat.
+Run `vibejs check --json` (MCP tool `check`): types, rules, app, lint, format, tests and coverage per file. The change is done when it exits 0. Otherwise read its `diagnostics`, go back to step 2, and repeat. `--only rules` runs one step while you work.
+
+- `rules` finds code that is valid TypeScript but fails without a message, such as an API result that nothing reads or a `useAsync` whose `error` nobody sees. Fix the code. Only when the code is right, put `// vibe-allow VIBE8701: reason` on the line before it (`<!-- vibe-allow VIBE8701: reason -->` in a template), and tell the user. Never use it to get past an error.
+- `app` loads the server modules and checks what the server checks at its start: each route has a handler, each provider is registered, and a guard grants the `access` of each route. It also compares the API contract with `contracts.lock.json`.
+- `tests` fails for a test that did not run: `skip` and `todo` are `VIBE8305`. Fix or delete the test.
+
+Every route in a contract has `access`: `'public'`, or a name such as `'user'` that a guard grants. Every route except GET has `invalidates`: the GET routes whose data it changes, or `[]` when no read shows the change. `useAsync` then loads these reads again.
 
 `VIBE8506` means that the API contract is not the one in `contracts.lock.json`. Read each line of the message. When a line is not a part of the task, such as a validation that is gone, change the contract back. When all are intended, run `vibejs contract accept --json` and tell the user what became looser or stricter.
 

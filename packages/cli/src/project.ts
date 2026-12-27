@@ -38,6 +38,19 @@ export function findRoot(cwd: string): string | undefined {
   return undefined;
 }
 
+/** The direct dependencies of the project at `root` that are installed, with their folders. */
+export function installed(root: string): { name: string; dir: string }[] {
+  const pkg = readManifest(root);
+  return Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies })
+    .toSorted()
+    .flatMap((name) => {
+      const dir = [...upwards(root)]
+        .map((at) => join(at, 'node_modules', name))
+        .find((path) => existsSync(path));
+      return dir === undefined ? [] : [{ name, dir }];
+    });
+}
+
 const LAYOUT = ['ui/index.html', 'server/src/app.module.ts', 'server/src/main.ts'];
 
 /**

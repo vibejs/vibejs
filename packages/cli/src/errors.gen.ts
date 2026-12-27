@@ -6,7 +6,7 @@ const MESSAGES = {
   VIBE8003: ["Missing required input `{name}` for `vibejs {command}`.","Pass `{name}` as shown in `vibejs {command} --help`.","Run the command from `next` in the JSON output."],
   VIBE8004: ["Unknown command or option `{name}`.","Run `vibejs --help` to list the commands and their options.","Run the command from `next` in the JSON output."],
   VIBE8005: ["`{tool}` is missing or older than {minimum}; install it with `{install}`.","Run `{install}` in the project root."],
-  VIBE8008: ["No error code `{code}` in the catalog of this vibejs version.","Check the spelling: a code is `VIBE` followed by four digits.","Update the vibe.js packages in this project if the code comes from a newer version."],
+  VIBE8008: ["No error code `{code}` in the catalog of this vibejs version.","Check the spelling: a code of vibe.js is `VIBE` followed by four digits.","Update the vibe.js packages in this project if the code comes from a newer version."],
   VIBE8010: ["Overwriting {count} file(s) needs the user's consent: set `VIBEJS_USER_CONSENT` to their words.","Ask the user, then re-run with `VIBEJS_USER_CONSENT='<their words>'`."],
   VIBE8201: ["`{path}` is missing; `vibejs {command}` expects `ui/index.html`, `server/src/app.module.ts` and `server/src/main.ts`.","Run `vibejs {command}` from a project created with `create-vibejs`.","Create `{path}` as in the project template."],
   VIBE8202: ["`server/src/app.module.ts` must export `AppModule` (a module class) and `appOptions` (an object); found {found}.","Export `AppModule` and `appOptions` as in the template."],

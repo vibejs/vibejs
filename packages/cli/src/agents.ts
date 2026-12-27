@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { vibeError } from './errors.gen.ts';
-import { packageManager, type PackageManager } from './project.ts';
+import { installed, packageManager, type PackageManager } from './project.ts';
 
 export const BEGIN = '<!-- BEGIN:vibejs-agent-rules -->';
 export const END = '<!-- END:vibejs-agent-rules -->';
@@ -35,8 +35,21 @@ export function execPrefix(pm: PackageManager): string {
   return EXEC[pm];
 }
 
+/** The packages of the framework itself; the docs index covers them. */
+const CORE = /^@usevibejs\/(?:cli|compiler|contract|errors|language-tools|server|ui)$/;
+
+/** Each installed library of the ecosystem with the path of its docs: `dist/docs` or its README. */
+function libraryDocs(root: string): string[] {
+  return installed(root)
+    .filter(({ name }) => name.startsWith('@usevibejs/') && !CORE.test(name))
+    .map(({ name, dir }) => {
+      const docs = existsSync(join(dir, 'dist/docs')) ? 'dist/docs' : 'README.md';
+      return `\`${name}\` (\`${relative(root, dir).replaceAll(sep, '/')}/${docs}\`)`;
+    });
+}
+
 /** The managed AGENTS.md block: at most 30 rule lines, then the docs index line. */
-export function renderBlock(exec: string, index: string): string {
+export function renderBlock(exec: string, index: string, libraries: string[] = []): string {
   return [
     BEGIN,
     '',
@@ -47,10 +60,10 @@ export function renderBlock(exec: string, index: string): string {
     '',
     'Commands (always the local CLI, never a global one):',
     '',
-    `- \`${exec} explain VIBE####\` explains an error code offline.`,
+    `- \`${exec} explain VIBE####\` explains an error code offline, also the code of a library.`,
     `- \`${exec} dev\` serves the UI and the API on one port; it reuses a running dev server.`,
     `- \`${exec} errors --json\` lists the errors of the running dev server.`,
-    `- Done = \`${exec} check --json\` exits 0 (types, rules, app, lint, format, tests, coverage per file).`,
+    `- Done = \`${exec} check --json\` exits 0 (types, rules, app, lint, format, tests, coverage per file). \`rules\` finds code that fails without a message; \`app\` checks the server modules and the contract lock.`,
     `- \`${exec} g resource|component|page <name>\` adds code with its tests; \`--dry-run --json\` previews it.`,
     `- \`${exec} routes --json\`, \`${exec} components --json\` and \`${exec} di --json\` show the app's routes, components and providers; \`${exec} request <METHOD> <path> --json\` calls the API.`,
     `- \`${exec} mcp\` serves these commands to MCP clients; \`${exec} agents sync\` refreshes this block, the skills and \`.mcp.json\`.`,
@@ -58,16 +71,22 @@ export function renderBlock(exec: string, index: string): string {
     'Rules:',
     '',
     '- `.vibe` files use `<script setup lang="ts">` only; template refs use `useTemplateRef` only.',
-    '- UI: import `RouterLink`/`RouterView` explicitly; guards return `false` or a location, never call `next()`; load data with `useAsync`, pass its `signal` to the call and show its `error`.',
+    '- UI: import `RouterLink`/`RouterView` explicitly; guards return `false` or a location, never call `next()`; call the API through `createClient(contracts)`, no codegen; load data with `useAsync`, pass its `signal` to the call and show its `error`.',
     '- UI tests: `mount()` from `@usevibejs/ui/testing` with `plugins: [router]` and `createMemoryHistory()`.',
     '- Services are injected into fields: `private readonly users = inject(UsersService)`. No constructor injection, no parameter decorators.',
     '- A handler takes one `ctx: Ctx<typeof contract.route>` and returns the route response type.',
-    "- Contracts come first: routes live in `contracts/src/*.contract.ts` and declare `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE')`. Every route except GET names the GET routes that it makes stale: `invalidates: ['list', 'get']`; `useAsync` then loads them again.",
-    '- The UI calls the API through `createClient(contracts)`. No codegen.',
+    "- Contracts come first: routes live in `contracts/src/*.contract.ts` and declare `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE')`. Every route names its callers: `access: 'public'`, or a name such as `'user'` that a guard grants. Every route except GET names the GET routes that it makes stale: `invalidates: ['list', 'get']`; `useAsync` then loads them again.",
     `- A \`VIBE####\` error means: read its page with \`explain\`; do not work around it. After \`VIBE8506\` (the API contract changed), run \`${exec} contract accept\` only when you intended every change that it lists, and tell the user what became looser or stricter.`,
-    '- Never add coverage-ignore comments; add tests.',
+    '- Fix what a rule reports. Only when the code is right, say why on the line before it, `// vibe-allow VIBE8701: reason`, and tell the user.',
+    '- Never add coverage-ignore comments; add tests. A test with `skip` or `todo` is the error `VIBE8305`.',
     '- TS1241 on `@Handle`: the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`.',
     '',
+    ...(libraries.length
+      ? [
+          `Libraries of this project, read the docs before you use one: ${libraries.join(', ')}.`,
+          '',
+        ]
+      : []),
     index,
     '',
     END,
@@ -92,7 +111,7 @@ export function projectAgentFiles(root: string, cliDist: string): AgentFiles {
       .toSorted()
       .map((name) => [name, readFileSync(join(dir, name, 'SKILL.md'), 'utf8')]),
   );
-  return { block: renderBlock(exec, index), exec, skills };
+  return { block: renderBlock(exec, index, libraryDocs(root)), exec, skills };
 }
 
 const count = (text: string, marker: string) => text.split(marker).length - 1;

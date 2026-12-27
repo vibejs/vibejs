@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { STATUS_CODES } from 'node:http';
 import { resolve } from 'node:path';
-import type { ErrorCode, VibeError } from '@usevibejs/errors';
+import type { VibeError } from '@usevibejs/errors';
 import type { CommandDef } from '../command.ts';
 import { loadAppModule, loadError, withServerRunner, withoutStatic } from '../dev/app-module.ts';
 import { readLiveLock } from '../dev/lock.ts';
@@ -22,7 +22,7 @@ export interface RequestResult extends JsonEnvelope {
     truncated?: { shown: number; total: number };
   };
   /** For a problem+json response whose `code` is in the catalog. */
-  problem?: { code: ErrorCode; docs: string; fixes: string[] };
+  problem?: { code: string; docs: string; fixes: string[] };
   /** In process only: the server's warn and error entries, at most 50. */
   logs?: LogEntry[];
 }

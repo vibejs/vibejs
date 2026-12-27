@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOCS_BASE, type VibeError } from '@usevibejs/errors';
-import { CATALOG, type CatalogEntry } from '../catalog.gen.ts';
+import type { CatalogEntry } from '../catalog.gen.ts';
 import { checkApp } from '../check/app.ts';
 import {
   parseCompiler,
@@ -24,6 +24,7 @@ import type { CommandDef } from '../command.ts';
 import { LOCK } from '../contract/lock.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
 import { vibeError } from '../errors.gen.ts';
+import { projectCatalog } from '../library-errors.ts';
 import {
   envelopeError,
   type CheckDiagnostic,
@@ -112,8 +113,14 @@ const TRUSTED_HTML_FIX =
 const SUPPRESSED_FIX =
   'this error stops type checking of its tsconfig project; fix it, then run `vibejs check --only types` again';
 
+/** The entry of the code of `d`, or of the error that failed a test: `VibeError: [VIBE9102] …`. */
+const entryOf = (d: CheckDiagnostic, catalog: readonly CatalogEntry[]) => {
+  const thrown = /^(?:\w+: )?\[(\w+)\] /.exec(d.message)?.[1];
+  return catalog.find((e) => e.code === d.code) ?? catalog.find((e) => e.code === thrown);
+};
+
 /**
- * Adds docs and fixes: from the catalog for a VIBE code, from a static map for TS1241 on
+ * Adds docs and fixes: from the catalog for a code of vibe.js or of a library, from a static map for TS1241 on
  * `@Handle(` and for a string where `TrustedHtml` is needed. A diagnostic with fixes (the compiler's, interpolated) keeps them.
  */
 export function enrich(
@@ -121,7 +128,7 @@ export function enrich(
   catalog: readonly CatalogEntry[],
   sourceLine?: string,
 ): CheckDiagnostic {
-  const entry = !d.fixes && /^VIBE\d{4}$/.test(d.code) && catalog.find((e) => e.code === d.code);
+  const entry = !d.fixes && entryOf(d, catalog);
   // A fix with a `{placeholder}` left in it is a template, not advice.
   if (entry)
     return { ...d, docs: entry.docs, fixes: entry.fixes.filter((f) => !/\{\w+\}/.test(f)) };
@@ -395,9 +402,10 @@ export const check: CommandDef<CheckResult> = {
     // Without a test report there is no coverage to read.
     const coverage = tests && report && or8301('vitest', tests.r, totals?.diagnostics);
 
+    const catalog = projectCatalog(root);
     const all = [tsc, ruled, app?.diagnostics, oxlint, oxfmt, vitest, coverage]
       .flatMap((ds) => ds ?? [])
-      .map((d) => enrich(d, CATALOG, d.code === 'TS1241' ? sourceLine(root, d) : undefined))
+      .map((d) => enrich(d, catalog, d.code === 'TS1241' ? sourceLine(root, d) : undefined))
       // A tsc diagnostic with a VIBE code comes from the mapper.
       .map((d) =>
         d.source === 'tsc' && /^VIBE\d{4}$/.test(d.code)
@@ -406,7 +414,7 @@ export const check: CommandDef<CheckResult> = {
       )
       .toSorted(order);
     const shown = all.slice(0, Number(max));
-    const explain = shown.find((d) => /^VIBE\d{4}$/.test(d.code));
+    const explain = shown.flatMap((d) => entryOf(d, catalog) ?? []).at(0);
     const next = [
       ...(explain ? [`vibejs explain ${explain.code}`] : []),
       ...(all.some((d) => d.source === 'oxfmt') ? ['vibejs check --fix'] : []),

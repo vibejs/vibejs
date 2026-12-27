@@ -118,6 +118,7 @@ describe('injection context', () => {
         Fix: Move \`inject(A)\` into a field initializer, such as \`private readonly dep = inject(A)\`.
         Fix: Call \`inject()\` before the first \`await\` of a factory or of a \`runInInjectionContext()\` callback.
         Fix: List A in the \`inject\` array of the factory and take it as a factory parameter.
+        Explain: vibejs explain VIBE9101
         Docs: https://vibejs.org/v0/errors/VIBE9101]
     `);
   });
@@ -276,6 +277,7 @@ describe('missing provider', () => {
         Fix: Add Db to \`providers\` of AppModule > UsersModule.
         Fix: Import a module that exports Db into AppModule > UsersModule.
         Fix: Pass the option \`optional: true\` to \`inject(Db)\` when the dependency may be absent.
+        Explain: vibejs explain VIBE9102
         Docs: https://vibejs.org/v0/errors/VIBE9102]
     `);
   });
@@ -315,6 +317,7 @@ describe('cycles', () => {
     await expect(boot('AppModule', [A, B])).rejects.toThrowErrorMatchingInlineSnapshot(`
       [VibeError: [VIBE9103] Circular dependency in AppModule: A -> B -> A.
         Fix: Move the part that both providers need into a third provider and inject it in both.
+        Explain: vibejs explain VIBE9103
         Docs: https://vibejs.org/v0/errors/VIBE9103]
     `);
   });
@@ -326,6 +329,7 @@ describe('cycles', () => {
     await expect(boot('AppModule', [A])).rejects.toThrowErrorMatchingInlineSnapshot(`
       [VibeError: [VIBE9103] Circular dependency in AppModule: A -> A.
         Fix: Move the part that both providers need into a third provider and inject it in both.
+        Explain: vibejs explain VIBE9103
         Docs: https://vibejs.org/v0/errors/VIBE9103]
     `);
   });
@@ -340,6 +344,7 @@ describe('cycles', () => {
     await expect(boot('AppModule', providers)).rejects.toThrowErrorMatchingInlineSnapshot(`
       [VibeError: [VIBE9103] Circular dependency in AppModule: first -> second -> first.
         Fix: Move the part that both providers need into a third provider and inject it in both.
+        Explain: vibejs explain VIBE9103
         Docs: https://vibejs.org/v0/errors/VIBE9103]
     `);
   });
@@ -352,6 +357,7 @@ describe('cycles', () => {
     await expect(boot('AppModule', [A, factory])).rejects.toThrowErrorMatchingInlineSnapshot(`
       [VibeError: [VIBE9103] Circular dependency in AppModule: name -> A -> name.
         Fix: Move the part that both providers need into a third provider and inject it in both.
+        Explain: vibejs explain VIBE9103
         Docs: https://vibejs.org/v0/errors/VIBE9103]
     `);
   });
@@ -522,6 +528,7 @@ describe('phases', () => {
     expect(error).toMatchInlineSnapshot(`
       [VibeError: [VIBE9106] Dep needs slow before the factory of slow has settled.
         Fix: Add slow to the \`inject\` list of the factory that is being built, so that slow settles first.
+        Explain: vibejs explain VIBE9106
         Docs: https://vibejs.org/v0/errors/VIBE9106]
     `);
     const fixed = await boot('AppModule', [early([Slow, Dep]), slow, Dep, Other]);

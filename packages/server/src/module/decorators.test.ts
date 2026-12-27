@@ -234,6 +234,7 @@ describe('call shape', () => {
     expect(() => tc39(Module({}))(class {}, context)).toThrowErrorMatchingInlineSnapshot(`
       [VibeError: [VIBE9301] @Module was called with a standard decorator context, but the server decorators need \`experimentalDecorators\`.
         Fix: Set \`"experimentalDecorators": true\` in \`compilerOptions\` of the server \`tsconfig.json\`.
+        Explain: vibejs explain VIBE9301
         Docs: https://vibejs.org/v0/errors/VIBE9301]
     `);
   });

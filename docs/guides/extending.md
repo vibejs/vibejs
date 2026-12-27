@@ -180,3 +180,24 @@ Object.assign(controller.signal, {
 - There are no global components, custom directives, mixins or global properties: `app.component()`, `app.directive()` and `app.mixin()` throw [VIBE5301](/errors/VIBE5301). Export components for import, element behavior as composables that take a template ref, and shared values through `app.provide()`.
 - A dependency may ship `.vibe` components when its `package.json` contains `"vibejs": { "sfc": true }`. The bundler compiles those files and the language tools type-check imports of them. A `.vibe` file from any other package in `node_modules` is not compiled ([VIBE4903](/errors/VIBE4903), [VIBE6003](/errors/VIBE6003)).
 - Blocks that an application copies in and owns, such as the vibecn registry, stay ordinary application files. They do not use this flag.
+
+## Error codes of a library
+
+A library can register the codes of its errors. `vibejs explain` and `vibejs docs` then explain them offline, and `vibejs check` shows their fixes when such an error fails a test.
+
+1. Start the message of each error with its code in brackets: `[QUERY001] No QueryClient was provided.` Choose a prefix of your own. `VIBE` is for the framework.
+2. Ship a JSON file with one entry per code. `title`, `message`, `fixes` and `docs` are required, `body` is optional Markdown. An entry without one of them is left out.
+3. Name the file in `package.json`: `"vibejs": { "errors": "./dist/errors.json" }`.
+
+```json
+{
+  "QUERY001": {
+    "title": "No query client",
+    "message": "No QueryClient was provided.",
+    "fixes": ["Install `createVibeQueryPlugin()` with `app.use()`."],
+    "docs": "https://example.com/errors/QUERY001"
+  }
+}
+```
+
+The CLI reads the libraries in the `dependencies` and `devDependencies` of the app. A library cannot add rules to `vibejs check`.

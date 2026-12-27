@@ -47,32 +47,41 @@ const { data, error, loading, refresh } = useAsync(async (signal) => {
 
 `fn` runs again when a reactive value that it read **before its first `await`** changes. Above, `route.params.id` is read synchronously, so moving from `/todos/1` to `/todos/2` loads the new todo while the page stays on screen. A value read after an `await` is not tracked: read every input first, then await.
 
-```ts
+```vibe
+<script setup lang="ts">
 import { ref, useAsync } from '@usevibejs/ui';
-declare function search(q: string, page: number, signal: AbortSignal): Promise<string[]>;
-// ---cut---
+
 const query = ref('');
 const page = ref(1);
 
-const results = useAsync(async (signal) => {
-  const q = query.value; // tracked
-  const p = page.value; // tracked
-  return search(q, p, signal);
+const { data: names, error } = useAsync(async (signal) => {
+  const input = new URLSearchParams({ q: query.value, page: String(page.value) }); // tracked
+  const res = await fetch(`/api/search?${input}`, { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as string[];
 });
-```
+</script>
 
-Show `results.error` as well as `results.data` ([Failures](#failures)).
+<template>
+  <input v-model="query" />
+  <button type="button" @click="page++">Next</button>
+  <p v-if="error">The search failed.</p>
+  <ul v-else>
+    <li v-for="name in names" :key="name">{{ name }}</li>
+  </ul>
+</template>
+```
 
 ## After a change
 
-A route that changes data names the reads that it makes stale in its contract, with [`invalidates`](../server/contracts.md#stale-reads). After a successful call of such a route, `fn` runs again when it called one of the named routes. An event handler only makes the change:
+A route that changes data names the reads that it makes stale in its contract, with [`invalidates`](../server/contracts.md#stale-reads). After a successful call of such a route, `fn` runs again when it called one of the named routes. Here `create` makes `list` stale:
 
-```ts
-import { createClient, defineContract, get, post } from '@usevibejs/contract';
-import { ref, useAsync } from '@usevibejs/ui';
+```ts [api.ts]
+import { createClient, defineContract, get, post, type Client } from '@usevibejs/contract';
+import type { InjectionKey } from '@usevibejs/ui';
 import * as v from 'valibot';
+
 const Todo = v.object({ id: v.string(), title: v.string() });
-// ---cut---
 const todos = defineContract('/todos', {
   list: get('/', { access: 'public', response: v.array(Todo) }),
   create: post('/', {
@@ -81,15 +90,41 @@ const todos = defineContract('/todos', {
     body: v.object({ title: v.string() }),
   }),
 });
-const api = createClient({ todos }, { baseUrl: '/api' });
+const contracts = { todos };
 
+export const API: InjectionKey<Client<typeof contracts>> = Symbol('api');
+export const api = createClient(contracts, { baseUrl: '/api' });
+```
+
+An event handler only makes the change:
+
+```vibe
+<script setup lang="ts">
+import { inject, ref, useAsync } from '@usevibejs/ui';
+import { API } from './api.ts';
+
+const api = inject(API);
 const { data: list, error } = useAsync((signal) => api.todos.list(undefined, { signal }));
+const title = ref('');
 const failed = ref<string>();
 
-async function add(title: string) {
-  const r = await api.todos.create({ body: { title } }); // the list loads again
+async function add() {
+  const r = await api.todos.create({ body: { title: title.value } }); // the list loads again
   failed.value = r.ok ? undefined : r.error.code;
 }
+</script>
+
+<template>
+  <form @submit.prevent="add">
+    <input v-model="title" />
+    <button>Add</button>
+  </form>
+  <p v-if="failed">Not added: {{ failed }}</p>
+  <p v-if="error">Not loaded: {{ error.code }}</p>
+  <ul v-else>
+    <li v-for="todo in list" :key="todo.id">{{ todo.title }}</li>
+  </ul>
+</template>
 ```
 
 - `useAsync()` learns through the `signal` which routes `fn` calls, so pass it to every call. In a development build, the result of a call without it warns [VIBE7302](/errors/VIBE7302). A signal that is made from it, such as `AbortSignal.any([signal, other])`, does not count.
@@ -136,6 +171,10 @@ An exception in `fn` is in `error` too. A function that does not return an API r
 `vibejs check` reports a component that never reads the `error` of its `useAsync()` as [VIBE8702](/errors/VIBE8702).
 
 A call in an event handler has no `useAsync()` around it: read its result and show the failure. `vibejs check` reports a result that nothing reads as [VIBE8701](/errors/VIBE8701), and a result whose failure nobody sees as [VIBE8709](/errors/VIBE8709).
+
+## A cache for many components
+
+`useAsync()` keeps data in the component that loads it. For a cache that several components share, see [useAsync or VibeQuery?](./useasync-or-vibequery.md).
 
 ## Shared state
 

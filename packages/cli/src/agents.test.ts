@@ -106,6 +106,17 @@ it('builds the agent files from the shipped docs index and skills and the packag
   } satisfies AgentFiles);
 });
 
+it('lists the installed libraries of the ecosystem with the path of their docs', () => {
+  const names = ['@usevibejs/ui', '@usevibejs/query', '@usevibejs/form', 'valibot'];
+  const dependencies = Object.fromEntries(names.map((name) => [name, '1']));
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies }));
+  for (const name of names) mkdirSync(join(root, 'node_modules', name), { recursive: true });
+  mkdirSync(join(root, 'node_modules/@usevibejs/form/dist/docs'), { recursive: true });
+  expect(projectAgentFiles(root, FIXTURES).block.split('\n')).toContain(
+    'Libraries of this project, read the docs before you use one: `@usevibejs/form` (`node_modules/@usevibejs/form/dist/docs`), `@usevibejs/query` (`node_modules/@usevibejs/query/README.md`).',
+  );
+});
+
 describe('syncAgentFiles', () => {
   const block = renderBlock('npx --no vibejs', INDEX);
   const newer = renderBlock('npx --no vibejs', `${INDEX}|cli:{new.md}`);

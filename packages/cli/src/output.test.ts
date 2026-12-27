@@ -35,6 +35,7 @@ describe('errorText', () => {
         '[VIBE8004] Unknown command or option `g`.',
         '  Fix: Run `vibejs --help` to list the commands and their options.',
         '  Fix: Run the command from `next` in the JSON output.',
+        '  Explain: vibejs explain VIBE8004',
         '  Docs: https://vibejs.org/v0/errors/VIBE8004',
         '  Next: vibejs --help',
       ].join('\n'),
@@ -44,7 +45,7 @@ describe('errorText', () => {
   it('renders an error without fixes or next commands', () => {
     const error = { code: 'VIBE8008', message: 'Gone.', docs: 'https://example.com' } as const;
     expect(errorText({ ...base, ok: false, error })).toBe(
-      '[VIBE8008] Gone.\n  Docs: https://example.com',
+      '[VIBE8008] Gone.\n  Explain: vibejs explain VIBE8008\n  Docs: https://example.com',
     );
   });
 });

@@ -251,6 +251,7 @@ describe('graph errors', () => {
       [VibeError: [VIBE9201] Plain is imported at AppModule > Plain, but the class has no \`@Module()\` decorator.
         Fix: Add the \`@Module()\` decorator to the class Plain; an empty options object is enough.
         Fix: Import the module class itself instead of a class derived from it.
+        Explain: vibejs explain VIBE9201
         Docs: https://vibejs.org/v0/errors/VIBE9201]
     `);
   });
@@ -288,6 +289,7 @@ describe('graph errors', () => {
     expect(error).toMatchInlineSnapshot(`
       [VibeError: [VIBE9202] The modules import each other in a cycle: AModule > BModule > AModule.
         Fix: Move the providers that both modules need into a third module and import it in both.
+        Explain: vibejs explain VIBE9202
         Docs: https://vibejs.org/v0/errors/VIBE9202]
     `);
 
@@ -321,6 +323,7 @@ describe('graph errors', () => {
       [VibeError: [VIBE9203] TokenModule exports T, which is neither one of its providers nor one of its imports.
         Fix: If T is a provider token, add its provider to \`providers\` of TokenModule.
         Fix: If T is a module, add it to \`imports\` of TokenModule.
+        Explain: vibejs explain VIBE9203
         Docs: https://vibejs.org/v0/errors/VIBE9203]
     `);
     expect(thrown(() => scan(ModuleModule))).toMatchObject({
