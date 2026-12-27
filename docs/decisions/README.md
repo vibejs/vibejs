@@ -25,6 +25,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0027](0027-route-access.md)                    | Every route says who may call it                                   | Accepted |
 | [0034](0034-warnings-fail-tests.md)             | Warnings fail tests                                                | Accepted |
 | [0035](0035-trusted-html.md)                    | `v-html` takes only trusted HTML                                   | Accepted |
+| [0036](0036-stricter-checks.md)                 | `vibejs check` and the template refuse checks that check nothing   | Accepted |
 | [0038](0038-stale-reads.md)                     | A change names the reads that it makes stale                       | Accepted |
 | [0039](0039-contract-lock.md)                   | A lock file for the API contract                                   | Accepted |
 

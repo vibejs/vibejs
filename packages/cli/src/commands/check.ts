@@ -11,6 +11,15 @@ import {
   parseTsc,
   parseVitest,
 } from '../check/parse.ts';
+import { reportNotRun } from '../check/not-run.ts';
+import {
+  copies,
+  copyName,
+  inVibe,
+  readScripts,
+  restoreScripts,
+  writeScripts,
+} from '../check/scripts.ts';
 import type { CommandDef } from '../command.ts';
 import { LOCK } from '../contract/lock.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
@@ -68,6 +77,8 @@ const args = (root: string): Record<Exclude<StepName, 'rules' | 'app'>, string[]
     'run',
     '--coverage',
     '--includeTaskLocation',
+    // One `.only` turns the other tests of its file off.
+    '--allowOnly=false',
     '--reporter=json',
     // The JSON report omits unhandled errors; this reporter prints them on stderr.
     '--reporter=dot',
@@ -236,7 +247,7 @@ export const check: CommandDef<CheckResult> = {
 
     const bins: Partial<Record<StepName, string>> = {};
     const missing = new Set<string>();
-    const vibe = only.includes('types') || only.includes('rules') ? vibeFiles(root) : [];
+    const vibe = only.some((s) => s !== 'app' && s !== 'test') ? vibeFiles(root) : [];
     for (const s of STEPS.filter((name) => only.includes(name))) {
       const typed = s === 'types' || s === 'rules';
       const tools = typed && vibe.length ? [...TOOLS[s], ...VIBE_TOOLS] : TOOLS[s];
@@ -259,22 +270,39 @@ export const check: CommandDef<CheckResult> = {
     }
 
     const start = ctx.now();
-    const exec = (bin: string, argv: string[]) =>
-      ctx.exec(process.execPath, [bin, ...argv], { cwd: root });
+    const exec = (bin: string, argv: string[], cwd = root) =>
+      ctx.exec(process.execPath, [bin, ...argv], { cwd });
+    /** Runs oxlint or oxfmt on the copies of the scripts in `.vibe` files. */
+    const execScripts = (s: 'lint' | 'format', bin: string, argv: string[]) => {
+      const files = scripts.map(({ file }) => copyName(file));
+      const all = [...argv, '--no-error-on-unmatched-pattern', ...files];
+      return files.length ? exec(bin, all, join(root, copies(OUT)[s])) : undefined;
+    };
+    let scripts = bins.lint || bins.format ? readScripts(root, vibe) : [];
 
     if (values.fix) {
       if (bins.lint) await exec(bins.lint, ['--fix']);
-      if (bins.format) await exec(bins.format, ['--write', NOT_FORMATTED]);
+      if (bins.format) {
+        await exec(bins.format, ['--write', NOT_FORMATTED]);
+        writeScripts(root, OUT, scripts);
+        await execScripts('format', bins.format, ['--write']);
+        restoreScripts(root, OUT, scripts);
+        scripts = readScripts(root, vibe);
+      }
     }
     // A report left by an earlier run is never read.
     rmSync(join(root, OUT), { recursive: true, force: true });
+    if (scripts.length) writeScripts(root, OUT, scripts);
     const pending = Promise.all(
       STEPS.map(async (s) => {
         const bin = bins[s];
         if (!bin || s === 'rules' || s === 'app') return undefined;
         const at = ctx.now();
-        const r = await exec(bin, args(root)[s]);
-        return { r, ms: ctx.now() - at };
+        const [r, inScripts] = await Promise.all([
+          exec(bin, args(root)[s]),
+          s === 'lint' || s === 'format' ? execScripts(s, bin, args(root)[s]) : undefined,
+        ]);
+        return { r, inScripts, ms: ctx.now() - at };
       }),
     );
     // The compile step reports the compiler diagnostics that tsc does not (the mapper forwards only
@@ -316,6 +344,8 @@ export const check: CommandDef<CheckResult> = {
       errors.push(e);
       return [d];
     };
+    const copyOf = (s: 'lint' | 'format') => join(root, copies(OUT)[s]);
+    const found = (ds: CheckDiagnostic[] | null) => ds && inVibe(ds, scripts);
     // A forwarded diagnostic takes its message, docs and fixes from the compile step.
     const unflatten = (d: CheckDiagnostic) => {
       const c = compiled.find((x) => sameStart(x, d));
@@ -329,8 +359,18 @@ export const check: CommandDef<CheckResult> = {
     ];
     const ruled =
       rules && ('failed' in rules ? or8301('typescript', rules.failed, null) : rules.diagnostics);
-    const oxlint = lint && or8301('oxlint', lint.r, parseOxlint(lint.r, root));
-    const oxfmt = format && or8301('oxfmt', format.r, parseOxfmt(format.r, root));
+    const oxlint = lint && [
+      ...or8301('oxlint', lint.r, parseOxlint(lint.r, root)),
+      ...(lint.inScripts
+        ? or8301('oxlint', lint.inScripts, found(parseOxlint(lint.inScripts, copyOf('lint'))))
+        : []),
+    ];
+    const oxfmt = format && [
+      ...or8301('oxfmt', format.r, parseOxfmt(format.r, root)),
+      ...(format.inScripts
+        ? or8301('oxfmt', format.inScripts, found(parseOxfmt(format.inScripts, copyOf('format'))))
+        : []),
+    ];
     const report = tests && parseVitest(read(join(root, OUT, 'vitest.json')), root);
     const totals =
       report && parseCoverage(read(join(root, OUT, 'coverage/coverage-final.json')), root);
@@ -346,7 +386,12 @@ export const check: CommandDef<CheckResult> = {
           ]
         : [];
     const vitest =
-      tests && or8301('vitest', tests.r, report && [...report.diagnostics, ...failedRun]);
+      tests &&
+      or8301(
+        'vitest',
+        tests.r,
+        report && [...report.diagnostics, ...failedRun, ...reportNotRun(root, report.notRun)],
+      );
     // Without a test report there is no coverage to read.
     const coverage = tests && report && or8301('vitest', tests.r, totals?.diagnostics);
 

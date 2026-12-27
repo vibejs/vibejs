@@ -1,8 +1,23 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest", "node"],
   "categories": { "correctness": "error" },
+  "options": { "typeAware": true },
+  "rules": {
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/unbound-method": "off",
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*"] }]
+  },
   "overrides": [
+    {
+      "files": ["server/src/**", "contracts/src/**"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": { "node/no-process-env": "error" }
+    },
     {
       "files": ["ui/**"],
       "rules": {

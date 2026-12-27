@@ -160,6 +160,20 @@ The file differs from what oxfmt writes with the project's `.oxfmtrc.json`.
 
 - Fix the reported error and run `vibejs build` again.
 
+## VIBE8305: Test that does not run
+
+> The test "{name}" {how}, so it checks nothing.
+
+A test with `skip`, `todo` or a true `skipIf()` counts as neither passed nor failed. The run stays green while the code that the test covers can be broken. `vibejs check` reports each test of the run that did not start, at its position. With `only`, which switches off all other tests of a file, the run fails.
+
+A test without any assertion passes too. The lint config of the app template reports it with the oxlint rule `vitest/expect-expect`.
+
+### Fix
+
+- Remove `skip` and fix the test, or write the test that `todo` announces.
+- Delete the test when nothing needs it any more.
+- When the test cannot run on this machine, say why on the line before it: `// vibe-allow VIBE8305: reason`.
+
 ## VIBE8401: Generated files differ
 
 > {count} file(s) differ from what `vibejs generate {kind} {name}` writes: {paths}.

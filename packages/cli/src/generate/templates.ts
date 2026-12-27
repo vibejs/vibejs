@@ -5,6 +5,12 @@ const pascal = (s: string) => s[0].toUpperCase() + s.slice(1);
 export const hyphenate = (s: string): string =>
   s.replaceAll(/(?<=[a-z0-9])([A-Z])/g, '-$1').toLowerCase();
 
+/** An import as oxfmt writes it: on one line when it fits into 100 characters. */
+function importLine(names: string[], from: string): string {
+  const line = `import { ${names.join(', ')} } from '${from}';`;
+  return line.length <= 100 ? line : `import {\n  ${names.join(',\n  ')},\n} from '${from}';`;
+}
+
 function resource({ name, singular, access }: Names): Record<string, string> {
   const Plural = pascal(name);
   const One = pascal(singular);
@@ -16,7 +22,12 @@ function resource({ name, singular, access }: Names): Record<string, string> {
     [`contracts/src/${name}.contract.ts`]: `import { defineContract, del, get, patch, post } from '@usevibejs/contract';
 import * as v from 'valibot';
 
-export const ${One} = v.object({ id: v.string(), name: v.string() });
+/** The id of one ${singular}. The brand keeps the server from taking the id of another record. */
+export const ${One}Id = v.pipe(v.string(), v.brand('${One}Id'));
+export type ${One}Id = v.InferOutput<typeof ${One}Id>;
+const params = v.object({ id: ${One}Id });
+
+export const ${One} = v.object({ id: ${One}Id, name: v.string() });
 export type ${One} = v.InferOutput<typeof ${One}>;
 
 export const Create${One} = v.object({
@@ -31,6 +42,7 @@ export const ${name} = defineContract('/${hyphenate(name)}', {
   }),
   get: get('/:id', {
     ${who}
+    params,
     response: ${One},
     errors: { ${code}: 404 },
   }),
@@ -43,6 +55,7 @@ export const ${name} = defineContract('/${hyphenate(name)}', {
   update: patch('/:id', {
     ${who}
     invalidates: ['list', 'get'],
+    params,
     body: Create${One},
     response: ${One},
     errors: { ${code}: 404 },
@@ -50,31 +63,33 @@ export const ${name} = defineContract('/${hyphenate(name)}', {
   remove: del('/:id', {
     ${who}
     invalidates: ['list', 'get'],
+    params,
     errors: { ${code}: 404 },
   }),
 });
 `,
-    [`server/src/${name}/${name}.service.ts`]: `import type { Create${One}, ${One} } from '${contract}';
+    [`server/src/${name}/${name}.service.ts`]: `import * as v from 'valibot';
+${importLine([`${One}Id`, `type Create${One}`, `type ${One}`], contract)}
 
 export class ${Plural}Service {
-  readonly #items = new Map<string, ${One}>();
+  readonly #items = new Map<${One}Id, ${One}>();
 
   list(): ${One}[] {
     return [...this.#items.values()];
   }
 
-  get(id: string): ${One} | undefined {
+  get(id: ${One}Id): ${One} | undefined {
     return this.#items.get(id);
   }
 
   create(input: Create${One}): ${One} {
-    const item = { ...input, id: crypto.randomUUID() };
+    const item = { ...input, id: v.parse(${One}Id, crypto.randomUUID()) };
     this.#items.set(item.id, item);
     return item;
   }
 
   /** Replaces the fields of \`id\`; \`undefined\` when there is none. */
-  update(id: string, input: Create${One}): ${One} | undefined {
+  update(id: ${One}Id, input: Create${One}): ${One} | undefined {
     if (!this.#items.has(id)) return undefined;
     const item = { ...input, id };
     this.#items.set(id, item);
@@ -82,7 +97,7 @@ export class ${Plural}Service {
   }
 
   /** Removes \`id\`; \`false\` when there is none. */
-  remove(id: string): boolean {
+  remove(id: ${One}Id): boolean {
     return this.#items.delete(id);
   }
 }

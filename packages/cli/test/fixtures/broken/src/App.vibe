@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const size = 5
+const size = 5;
 </script>
 
 <template>

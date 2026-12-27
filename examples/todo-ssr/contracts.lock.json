@@ -8,6 +8,20 @@
       "GET /api/todos",
       "GET /api/todos/:id"
     ],
+    "params": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-rules": [
+            "brand"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "status": 204
   },
   "GET /api/health": {
@@ -34,7 +48,10 @@
             "type": "boolean"
           },
           "id": {
-            "type": "string"
+            "type": "string",
+            "x-rules": [
+              "brand"
+            ]
           },
           "title": {
             "type": "string"
@@ -56,13 +73,30 @@
     "errors": {
       "TODO_NOT_FOUND": 404
     },
+    "params": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-rules": [
+            "brand"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "response": {
       "properties": {
         "done": {
           "type": "boolean"
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "x-rules": [
+            "brand"
+          ]
         },
         "title": {
           "type": "string"
@@ -86,13 +120,30 @@
       "GET /api/todos",
       "GET /api/todos/:id"
     ],
+    "params": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-rules": [
+            "brand"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "response": {
       "properties": {
         "done": {
           "type": "boolean"
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "x-rules": [
+            "brand"
+          ]
         },
         "title": {
           "type": "string"
@@ -133,7 +184,10 @@
           "type": "boolean"
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "x-rules": [
+            "brand"
+          ]
         },
         "title": {
           "type": "string"

@@ -222,8 +222,8 @@ async function devLoop({ cwd: app, url, output }: StepOutput) {
   const before = events().length;
   edit(
     join(app, 'server/src/users/users.service.ts'),
-    'new Map<string, User>()',
-    "new Map<string, User>([['1', { id: '1', name: 'Grace' }]])",
+    'new Map<UserId, User>()',
+    "new Map<UserId, User>([[v.parse(UserId, '1'), { id: v.parse(UserId, '1'), name: 'Grace' }]])",
   );
   const restart = await until('the restart event', () =>
     events()

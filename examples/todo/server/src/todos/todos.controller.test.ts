@@ -2,7 +2,7 @@ import { createClient, type Client } from '@usevibejs/contract';
 import { JsonLogger } from '@usevibejs/server';
 import { Test } from '@usevibejs/server/testing';
 import { afterEach, beforeEach, expect, expectTypeOf, it } from 'vitest';
-import { todos } from '../../../contracts/src/todos.contract.ts';
+import { todos, type TodoId } from '../../../contracts/src/todos.contract.ts';
 import { appOptions } from '../app.module.ts';
 import { TodosModule } from './todos.module.ts';
 import { TodosService } from './todos.service.ts';
@@ -32,7 +32,7 @@ it('lists, creates and toggles todos over app.fetch', async () => {
 
   const listed = await api.todos.list();
   if (!listed.ok) throw new Error(listed.error.code);
-  expectTypeOf(listed.data).toEqualTypeOf<{ id: string; title: string; done: boolean }[]>();
+  expectTypeOf(listed.data).toEqualTypeOf<{ id: TodoId; title: string; done: boolean }[]>();
   expect(listed.data).toEqual([created.data]);
 
   const toggled = await api.todos.toggle({ params: { id: created.data.id } });
