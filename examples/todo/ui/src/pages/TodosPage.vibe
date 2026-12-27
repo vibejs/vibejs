@@ -4,7 +4,7 @@ import { RouterLink } from '@usevibejs/ui/router';
 import { useFlag } from 'todo-flags/ui';
 import { API } from '../api.ts';
 
-const api = inject(API)!;
+const api = inject(API);
 const canRemoveDone = useFlag('removeDone');
 const {
   data: list,

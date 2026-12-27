@@ -296,6 +296,27 @@ describe('createClient: results', () => {
     }
   });
 
+  it('gives NETWORK_ERROR when the headers function throws, rejects or gives a bad value', async () => {
+    const failures: [ClientOptions['headers'], string][] = [
+      [
+        () => {
+          throw new Error('no token');
+        },
+        'no token',
+      ],
+      [() => Promise.reject(new Error('refresh failed')), 'refresh failed'],
+      [() => ({ authorization: 'a\nb' }), 'invalid header value'],
+    ];
+    for (const [headers, detail] of failures) {
+      const { api, requests } = client(undefined, { headers });
+      expect(await api.users.one(params)).toMatchObject({
+        ok: false,
+        error: { code: 'NETWORK_ERROR', status: 0, detail: expect.stringContaining(detail) },
+      });
+      expect(requests).toEqual([]);
+    }
+  });
+
   it('gives ABORTED with status 0 when the body read aborts after the headers', async () => {
     const answers = [
       () => abortedBody({ status: 200 }),

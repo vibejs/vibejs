@@ -91,7 +91,7 @@ import { inject, useAsync } from '@usevibejs/ui';
 import { API } from '../api.ts';
 import UserCard from '../components/UserCard.vibe';
 
-const api = inject(API)!;
+const api = inject(API);
 // Loads the users on mount; `error` holds a failed request.
 const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 </script>
@@ -124,7 +124,7 @@ import { inject, useAsync } from '@usevibejs/ui';
 import { API } from '../api.ts';
 import UserCard from '../components/UserCard.vibe';
 
-const api = inject(API)!;
+const api = inject(API);
 // Loads the users on mount; `error` holds a failed request.
 const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 </script>

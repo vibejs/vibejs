@@ -3,7 +3,7 @@ import { vibeError } from './errors.gen.ts';
 import type { ComponentDef } from './internal.ts';
 import { createApp } from './runtime/app.ts';
 import { createComponent } from './runtime/component.ts';
-import { inject } from './runtime/inject.ts';
+import { useTemplateRef } from './runtime/templateRef.ts';
 import { formatTrace, logError, warn } from './warn.ts';
 
 afterEach(() => {
@@ -48,7 +48,10 @@ describe('the component trace', () => {
   const Child: ComponentDef = {
     name: 'Child',
     __file: 'src/Child.vibe',
-    setup: () => void inject('missing'),
+    setup: () => {
+      useTemplateRef('input');
+      useTemplateRef('input');
+    },
     render: () => [],
   };
   const Root: ComponentDef = { __file: 'src/App.vibe', render: () => createComponent(Child) };
@@ -60,7 +63,7 @@ describe('the component trace', () => {
     app.config.warnHandler = handler;
     app.mount(document.createElement('div'));
     const [[msg, instance, received]] = handler.mock.calls;
-    expect(msg).toMatch(/^\[VIBE5206\]/);
+    expect(msg).toMatch(/^\[VIBE5208\]/);
     expect(received).toBe(trace);
     expect(instance).toMatchObject({ name: 'Child', file: 'src/Child.vibe' });
   });
@@ -69,7 +72,7 @@ describe('the component trace', () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     createApp(Root).mount(document.createElement('div'));
     const [[printed]] = spy.mock.calls;
-    expect(printed).toBe(`${vibeError('VIBE5206', { key: 'missing' }).message}\n${trace}`);
+    expect(printed).toBe(`${vibeError('VIBE5208', { key: 'input' }).message}\n${trace}`);
   });
 
   test('formatTrace() of no instance is empty', () => {

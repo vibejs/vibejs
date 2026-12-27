@@ -169,9 +169,7 @@ export const CartKey: InjectionKey<Cart> = Symbol('cart');
 
 /** The cart of the app that the component belongs to. */
 export function useCart(): Cart {
-  const cart = inject(CartKey);
-  if (!cart) throw new Error('Provide CartKey to the app first');
-  return cart;
+  return inject(CartKey);
 }
 ```
 

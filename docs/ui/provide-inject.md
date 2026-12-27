@@ -21,8 +21,8 @@ export interface Theme {
 
 export const ThemeKey: InjectionKey<Theme> = Symbol('theme');
 
-/** The nearest provided theme; `undefined` without a provider. */
-export const useTheme = (): Theme | undefined => inject(ThemeKey);
+/** The nearest provided theme. */
+export const useTheme = (): Theme => inject(ThemeKey);
 ```
 
 The provider creates the value in its setup:
@@ -57,7 +57,7 @@ const theme = useTheme();
 </script>
 
 <template>
-  <button v-if="theme" type="button" @click="theme.toggle()">{{ theme.mode.value }}</button>
+  <button type="button" @click="theme.toggle()">{{ theme.mode.value }}</button>
 </template>
 ```
 
@@ -65,7 +65,7 @@ Provide a ref or a reactive object, as `mode` above, when descendants should see
 
 ## Defaults
 
-Without a provider, `inject(key)` returns `undefined` and warns VIBE5206 in development. A default makes the value required:
+Without a provider, `inject(key)` throws [VIBE5206](/errors/VIBE5206), so its result is never `undefined` by accident. When the value may be absent, pass a default:
 
 ```ts
 import { inject, ref, type InjectionKey, type Ref } from '@usevibejs/ui';
@@ -75,12 +75,15 @@ const LocaleKey: InjectionKey<Ref<string>> = Symbol('locale');
 // A default value.
 const locale = inject(LocaleKey, ref('en'));
 
+// `null` when nothing is provided: the type is `Ref<string> | null`.
+const optional = inject(LocaleKey, null);
+
 // A factory, called only when nothing is provided.
 const fallback = inject(LocaleKey, () => ref(navigator.language), true);
-console.log(locale.value, fallback.value);
+console.log(locale.value, optional?.value, fallback.value);
 ```
 
-The third argument, `true`, tells `inject()` to call the default instead of returning the function itself.
+An explicit `undefined` is a default too. The third argument, `true`, tells `inject()` to call the default instead of returning the function itself.
 
 ## App-level values
 
@@ -99,7 +102,7 @@ app.mount('#app');
 
 ## Outside setup
 
-`provide()` and `inject()` work during a component's setup. `hasInjectionContext()` returns whether `inject()` can be called at that point, which lets a composable fail with a clear message or fall back. `app.runWithContext(fn)` runs `fn` with the app as the injection context, so code outside any component, such as a router guard or a test, can read the app's values:
+`provide()` and `inject()` work during a component's setup. Anywhere else, `inject(key)` throws [VIBE5205](/errors/VIBE5205), and with a default it returns the default and warns. `hasInjectionContext()` returns whether `inject()` can be called at that point, which lets a composable fail with a clear message or fall back. `app.runWithContext(fn)` runs `fn` with the app as the injection context, so code outside any component, such as a router guard or a test, can read the app's values:
 
 ```ts
 import {
@@ -121,7 +124,7 @@ const locale = app.runWithContext(() => {
   console.log(hasInjectionContext()); // true
   return inject(LocaleKey);
 });
-console.log(locale?.value); // 'de'
+console.log(locale.value); // 'de'
 ```
 
 ## UI and server

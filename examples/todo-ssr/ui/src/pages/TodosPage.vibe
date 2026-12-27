@@ -3,7 +3,7 @@ import { computed, inject, ref, useAsync } from '@usevibejs/ui';
 import { RouterLink } from '@usevibejs/ui/router';
 import { API, TODOS } from '../api.ts';
 
-const api = inject(API)!;
+const api = inject(API);
 // The list the server rendered, until the first load in the browser is done.
 const rendered = inject(TODOS, undefined);
 const {

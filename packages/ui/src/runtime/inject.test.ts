@@ -4,7 +4,7 @@
 // to instance' (the options API `inject` option) and the warnings for provide() in a render
 // function or onMounted (the instance is current there, as in setup).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { warnedCodes } from '../../test/codes.ts';
+import { thrownCode, warnedCodes } from '../../test/codes.ts';
 import type { ComponentDef } from '../internal.ts';
 import { reactive, readonly } from '../reactivity/reactive.ts';
 import { ref, type Ref } from '../reactivity/ref.ts';
@@ -106,7 +106,7 @@ describe('provide and inject', () => {
     const count = ref(1);
     let injected!: Ref<number>;
     const Consumer = comp(
-      () => void (injected = inject<Ref<number>>('count')!),
+      () => void (injected = inject<Ref<number>>('count')),
       () => injected.value,
     );
     const root = render(wrap(wrap(Consumer), () => provide('count', count)));
@@ -122,7 +122,7 @@ describe('provide and inject', () => {
     let injected!: Ref<number>;
     const Consumer = comp(
       () => {
-        injected = inject<Ref<number>>('count')!;
+        injected = inject<Ref<number>>('count');
         // should not work
         injected.value++;
       },
@@ -140,7 +140,7 @@ describe('provide and inject', () => {
     const rootState = reactive({ count: 1 });
     let state!: { count: number };
     const Consumer = comp(
-      () => void (state = inject<{ count: number }>('state')!),
+      () => void (state = inject<{ count: number }>('state')),
       () => state.count,
     );
     const root = render(wrap(wrap(Consumer), () => provide('state', rootState)));
@@ -150,25 +150,26 @@ describe('provide and inject', () => {
     expect(root.innerHTML).toBe('2');
   });
 
-  it('should warn unfound', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    let foo: unknown = 'set';
-    const Consumer = comp(
-      () => void (foo = inject('foo')),
-      () => foo ?? '',
-    );
-    expect(render(wrap(wrap(Consumer))).innerHTML).toBe('');
-    expect(foo).toBeUndefined();
-    expect(spy).toHaveBeenCalledWith(
-      expect.stringMatching(/^\[VIBE5206\] Nothing provides the injection key foo\./),
-    );
-    expect(warnedCodes(spy)).toContain('VIBE5206');
+  it('throws VIBE5206 when nothing provides the key, in prod too', () => {
+    const codes: unknown[] = [];
+    const Consumer = comp(() => void codes.push(thrownCode(() => inject('foo'))));
+    render(wrap(wrap(Consumer)));
+    vi.stubGlobal('__DEV__', false);
+    render(wrap(wrap(Consumer)));
+    expect(codes).toEqual(['VIBE5206', 'VIBE5206']);
   });
 
-  it('should not warn when default value is undefined', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(comp(() => inject('foo', undefined)));
-    expect(spy).not.toHaveBeenCalled();
+  it('takes an explicit null or undefined as a default', () => {
+    const values: unknown[] = [];
+    render(comp(() => void values.push(inject('foo', undefined), inject('foo', null))));
+    expect(values).toEqual([undefined, null]);
+  });
+
+  it('gives a provided undefined', () => {
+    const seen: unknown[] = [];
+    const Consumer = comp(() => void seen.push(inject('foo')));
+    render(wrap(Consumer, () => provide('foo', undefined)));
+    expect(seen).toEqual([undefined]);
   });
 
   it('should not self-inject', () => {
@@ -211,9 +212,11 @@ describe('provide and inject', () => {
   });
 
   describe('warnings for incorrect usage', () => {
-    it('should warn when inject() is called outside setup', () => {
+    it('inject() outside setup throws, or warns and gives the default', () => {
       const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      expect(inject('foo', 'bar')).toBeUndefined();
+      expect(thrownCode(() => inject('foo'))).toBe('VIBE5205');
+      expect(spy).not.toHaveBeenCalled();
+      expect(inject('foo', 'bar')).toBe('bar');
       expect(spy).toHaveBeenCalledWith(expect.stringMatching(/^\[VIBE5205\] inject\(\)/));
       expect(warnedCodes(spy)).toContain('VIBE5205');
     });
@@ -228,9 +231,8 @@ describe('provide and inject', () => {
     it('is silent in prod', () => {
       vi.stubGlobal('__DEV__', false);
       const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      inject('foo');
+      inject('foo', 'bar');
       provide('foo', 'bar');
-      render(comp(() => inject('missing')));
       expect(spy).not.toHaveBeenCalled();
     });
   });

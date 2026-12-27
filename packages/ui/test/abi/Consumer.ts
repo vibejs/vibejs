@@ -24,7 +24,7 @@ export const Consumer: ComponentDef = {
   name: 'Consumer',
   __file: 'test/abi/Consumer.vibe',
   setup() {
-    const theme: Ref<string> = inject(ThemeKey)!;
+    const theme: Ref<string> = inject(ThemeKey);
     const user = inject('user', 'guest');
     const locale = inject('locale', () => 'en', true);
     const id = useId();

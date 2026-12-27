@@ -125,16 +125,16 @@ expect(wrapper.get('h2').text()).toBe('Ada');
 
 ## Warnings
 
-A warning of the runtime, such as [VIBE5206](/errors/VIBE5206) for a missing `provide`, fails the test in which it appears. So does [VIBE5102](/errors/VIBE5102), an error in a component that nothing handles. When a test causes a warning on purpose, name its code:
+A warning of the runtime, such as [VIBE5402](/errors/VIBE5402) for a repeated `:key`, fails the test in which it appears. So does [VIBE5102](/errors/VIBE5102), an error in a component that nothing handles. When a test causes a warning on purpose, name its code:
 
 ```ts
 import { expectWarning, mount } from '@usevibejs/ui/testing';
 import { expect, it } from 'vitest';
-import UserCard from './UserCard.vibe';
+import TagList from './TagList.vibe';
 
-it('shows a placeholder without a user service', () => {
-  expectWarning('VIBE5206');
-  expect(mount(UserCard, { props: { id: 1 } }).text()).toBe('No user');
+it('shows a tag that the server sent twice', () => {
+  expectWarning('VIBE5402');
+  expect(mount(TagList, { props: { tags: ['new', 'new'] } }).findAll('li')).toHaveLength(2);
 });
 ```
 

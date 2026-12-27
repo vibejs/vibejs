@@ -128,13 +128,35 @@ const html = computed(() => trustHtml(DOMPurify.sanitize(renderMarkdown(props.te
 
 A bound URL that starts with `javascript:` is no longer set. It is reported as [VIBE5403](/errors/VIBE5403).
 
+## inject() throws without a provider
+
+`inject(key)` used to return `undefined` and to warn when nothing provides the key. Now it throws [VIBE5206](/errors/VIBE5206), and its type no longer contains `undefined` ([Defaults](../ui/provide-inject.md#defaults)). Outside a setup it throws [VIBE5205](/errors/VIBE5205).
+
+Before:
+
+```txt
+const api = inject(API)!;
+const theme = inject(ThemeKey);
+```
+
+After:
+
+```txt
+const api = inject(API);
+const theme = inject(ThemeKey, null);
+```
+
+- Remove the `!` after `inject(key)`. It does no harm, but it has no use.
+- Where the code handles a missing value, pass `null`, `undefined` or another default as the second argument. `vibejs check` does not find these places: search for `inject(` with one argument.
+- A test that mounts a component without the value that it injects must provide it.
+
 ## Warnings fail tests
 
 A warning of the runtime used to be printed while the test passed. Now it fails the test, and so does an error in a component that nothing handles ([Warnings](../ui/testing.md#warnings)).
 
-- Fix the cause: provide the key, declare the event, or handle the error.
+- Fix the cause: give each item its own `:key`, declare the event, or handle the error.
 - When the test gives `useAsync()` a fake API client ([VIBE7302](/errors/VIBE7302)), create the real client with a fake `fetch`.
-- When the test causes the warning on purpose, call `expectWarning('VIBE5206')` in it. This replaces a spy on `console.warn`, which no longer sees the warnings.
+- When the test causes the warning on purpose, call `expectWarning('VIBE5402')` in it. This replaces a spy on `console.warn`, which no longer sees the warnings.
 - Add a file `ui/test-setup.ts` with `import '@usevibejs/ui/testing';`, and `setupFiles: ['ui/test-setup.ts']` to the `ui` project in `vitest.config.ts`. Without it, only the test files that import `@usevibejs/ui/testing` are covered.
 
 ## The contract has a lock file
