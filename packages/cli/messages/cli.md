@@ -194,11 +194,12 @@ The file differs from what oxfmt writes with the project's `.oxfmtrc.json`.
 
 > Could not load `server/src/app.module.ts`: {reason}.
 
-`vibejs di`, `vibejs routes` and `vibejs request` (when no dev server runs) load `server/src/app.module.ts` and the project's `@usevibejs/server` in process. Importing the module, or creating the application for a request, threw an error that has no VIBE code of its own; an error with a code is reported as itself.
+`vibejs check`, `vibejs di`, `vibejs routes` and `vibejs request` (when no dev server runs) load `server/src/app.module.ts` and the project's `@usevibejs/server` in process. Importing the module, or creating the application for a request, threw an error that has no VIBE code of its own; an error with a code is reported as itself.
 
 ### Fix
 
 - Fix the error at the reported location, then run the command again.
+- When a missing environment variable causes it, read the variable while the app starts and not while its files load: with `defineConfig()`, or in a function that `forRoot()` calls when it builds the provider.
 
 ## VIBE8502: Request failed
 
@@ -229,6 +230,20 @@ A `vibejs dev` server is running for this project, so `vibejs request` sends the
 ### Fix
 
 - Keep `export const routes = defineRoutes([...])` with an array literal; see the router docs.
+
+## VIBE8505: Controller or module outside the app
+
+> `{name}` has `{decorator}`, but nothing uses it, so it is not part of the app.
+
+A controller answers requests only when a module lists it in `controllers`, and a module counts only when `AppModule` or a module that `AppModule` imports lists it in `imports`. Without that, every route of the controller gives 404, also when its own tests pass, because they build the module themselves. The step `app` of `vibejs check` reports a class with `@Controller()` or `@Module()` under `server/` that no other code uses.
+
+An import or an export alone is not a use. A class that is used in any other way, for example in a condition or in a second app, is not reported. Test code does not count: files such as `users.test.ts` and `fake-mail.module.ts`, and folders such as `test/` and `mocks/`. When a file of the server loads modules by a computed path or with `import.meta.glob`, nothing is reported.
+
+### Fix
+
+- Add the controller to `controllers` of its `@Module()`, or the module to `imports` of `AppModule` or of a module that it imports.
+- Delete the class when the app does not need it.
+- When it is left out on purpose, say why on the line before the decorator: `// vibe-allow VIBE8505: reason`.
 
 ## VIBE8601: Malformed agent rules markers
 

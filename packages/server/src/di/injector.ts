@@ -149,6 +149,31 @@ export async function instantiate(records: readonly ProviderRecord[]): Promise<v
   for (const rec of recs) resolveSync(rec, []);
 }
 
+/** The tokens that the source of a class or a factory passes to `inject()` while it is built. */
+export type InjectedTokens = (built: object) => readonly Token<unknown>[];
+
+/**
+ * Checks what `instantiate(records)` needs without building anything: throws VIBE9102 for a token
+ * no provider is visible for and VIBE9103 for a cycle.
+ */
+export function verify(records: readonly ProviderRecord[], injected: InjectedTokens): void {
+  const checked = new Set<Rec>();
+  const visit = (rec: Rec, chain: readonly Rec[]) => {
+    const built = rec.cls ?? rec.factory;
+    if (!built || checked.has(rec)) return;
+    const next = enter(rec, chain);
+    for (const token of [...rec.deps, ...injected(built)]) {
+      const found = rec.scope.find(token);
+      if (!found) throw missing(rec.scope, token, next);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- providerRecord() creates every record
+      visit(found as Rec, next);
+    }
+    checked.add(rec);
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- providerRecord() creates every record
+  for (const rec of records as readonly Rec[]) visit(rec, []);
+}
+
 /** The instance of `token` as seen from `scope`. */
 export function get<T>(scope: Scope, token: Token<T>): T {
   const rec = scope.find(token);

@@ -17,6 +17,8 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const roots: string[] = [];
 afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
@@ -68,6 +70,17 @@ it('closes the runner when the callback throws', async () => {
     }),
   ).rejects.toBe(failure);
   expect(used?.isClosed()).toBe(true);
+});
+
+it('sends the output of the app to stderr and leaves NODE_ENV as it was', async () => {
+  vi.stubEnv('NODE_ENV', undefined);
+  const { console } = globalThis;
+  const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  const root = app('@Controller', "console.log('loading');\n@Controller");
+  await load(root);
+  expect(write.mock.calls.map(([text]) => text)).toEqual(['loading\n']);
+  expect(globalThis.console).toBe(console);
+  expect(process.env.NODE_ENV).toBeUndefined();
 });
 
 it('drops static so dev and request do not read the built UI', () => {

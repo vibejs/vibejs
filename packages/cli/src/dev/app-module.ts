@@ -1,6 +1,8 @@
+import { Console } from 'node:console';
 import { join } from 'node:path';
 import { isVibeError, type VibeError } from '@usevibejs/errors';
 import type * as Server from '@usevibejs/server';
+import type { Plugin } from 'vite';
 import type { ModuleRunner } from 'vite/module-runner';
 import { vibeError } from '../errors.gen.ts';
 
@@ -53,15 +55,18 @@ export function withoutStatic(options: Server.AppOptions): Server.AppOptions {
 
 /**
  * A Vite SSR module runner over `<root>/server`, without a config file, watcher or output;
- * closed after `fn`.
+ * closed after `fn`. What the app prints goes to stderr, as stdout carries the command's result.
  */
 export async function withServerRunner<T>(
   root: string,
   fn: (runner: ModuleRunner) => Promise<T>,
+  plugins: Plugin[] = [],
 ): Promise<T> {
   // Loaded here, so the other commands start without Vite.
   const { createServer, createServerModuleRunner } = await import('vite');
+  const { NODE_ENV } = process.env;
   const vite = await createServer({
+    plugins,
     root: join(root, 'server'),
     configFile: false,
     logLevel: 'silent',
@@ -70,9 +75,14 @@ export async function withServerRunner<T>(
     ssr: SSR_OPTIONS,
   });
   const runner = createServerModuleRunner(vite.environments.ssr, { hmr: false });
+  const { console } = globalThis;
+  globalThis.console = new Console(process.stderr);
   try {
     return await fn(runner);
   } finally {
+    globalThis.console = console;
+    // Vite sets it, and the tools that `vibejs check` starts would inherit it.
+    if (NODE_ENV === undefined) delete process.env.NODE_ENV;
     await runner.close();
     await vite.close();
   }

@@ -36,6 +36,6 @@ For each `VIBE####` code, run `vibejs explain VIBE####` (MCP tool `explain`) and
 
 ## 6. Done
 
-Run `vibejs check --json` (MCP tool `check`): types, rules, lint, format, tests and coverage per file. The change is done when it exits 0. Otherwise read its `diagnostics`, go back to step 2, and repeat.
+Run `vibejs check --json` (MCP tool `check`): types, rules, app, lint, format, tests and coverage per file. The change is done when it exits 0. Otherwise read its `diagnostics`, go back to step 2, and repeat.
 
 To raise coverage, use the `vibejs-cover-100` skill. To add an API resource, use the `vibejs-add-resource` skill.

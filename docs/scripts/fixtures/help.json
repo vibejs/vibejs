@@ -63,7 +63,7 @@
         {
           "name": "only",
           "type": "string",
-          "description": "Run only these steps: types, rules, lint, format, test."
+          "description": "Run only these steps: types, rules, app, lint, format, test."
         },
         {
           "name": "fix",

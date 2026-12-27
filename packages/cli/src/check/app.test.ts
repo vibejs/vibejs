@@ -1,0 +1,283 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { copyApp } from '../../test/app.ts';
+import { checkApp } from './app.ts';
+
+vi.mock('vite', async (original) => (await import('../../test/app.ts')).sourceVite(original));
+vi.setConfig({ testTimeout: 30_000 });
+
+let root: string;
+beforeEach(() => {
+  root = copyApp();
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+function write(files: Record<string, string>): void {
+  for (const [file, text] of Object.entries(files)) {
+    const path = join(root, 'server/src', file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+}
+
+/** The code, place and message of each finding. */
+async function findings(files: Record<string, string>): Promise<string[]> {
+  write(files);
+  const { diagnostics } = (await checkApp(root))!;
+  return diagnostics.map((d) => `${d.code} ${d.loc} ${d.message}`);
+}
+
+const SERVER = `import * as v from '@usevibejs/contract';
+import { Controller, Handle, inject, Logger, Module, token, type AppOptions } from '@usevibejs/server';
+export const users = v.defineContract('/users', { list: v.get('/'), create: v.post('/') });
+export const appOptions: AppOptions = { basePath: '/api' };
+`;
+
+/** An app module with `code` after the imports and the contract \`users\`; \`code\` starts at line 5. */
+const app = (code: string) => ({ 'app.module.ts': SERVER + code });
+
+const module = (name: string, options = '{}') =>
+  `import { Module } from '@usevibejs/server';\n@Module(${options})\nexport class ${name} {}\n`;
+const empty = (imports = '') => app(`${imports}\n@Module({})\nexport class AppModule {}\n`);
+
+it('gives undefined without a server', async () => {
+  rmSync(join(root, 'server'), { recursive: true });
+  expect(await checkApp(root)).toBeUndefined();
+});
+
+it('passes a complete app and constructs nothing', async () => {
+  expect(
+    await findings(
+      app(`const Url = token<string>('Url');
+const Db = token<string>('Db');
+const names = { Maybe: token<string>('Maybe') };
+type Options = { url: string };
+class Base { url = inject(Url); }
+class Service extends Base {
+  maybe = inject(names.Maybe, { optional: true });
+  other: string;
+  constructor() {
+    super();
+    if (!this.url) throw new Error('never constructed');
+    this.other = inject(names.Maybe);
+  }
+}
+@Controller(users)
+class UsersController {
+  readonly service = inject(Service);
+  @Handle(users.list) list() {}
+  @Handle(users.create) create() {}
+}
+@Module({
+  controllers: [UsersController],
+  providers: [
+    Service,
+    { provide: Url, useFactory: () => { throw new Error('never called'); } },
+    { provide: Db, useFactory: (url: string) => inject(Url) + url, inject: [Url] },
+  ],
+})
+export class AppModule {}
+`),
+    ),
+  ).toEqual([]);
+});
+
+it('says nothing about a token that has no value yet', async () => {
+  const code = `declare const Later: new () => object;
+@Module({ providers: [class Service { a = inject(Later); }] })
+export class AppModule {}
+`;
+  expect(await findings(app(code))).toEqual([]);
+});
+
+describe('graph errors point at the source', () => {
+  it.each([
+    [
+      'a missing handler',
+      `@Controller(users)
+class UsersController { @Handle(users.list) list() {} }
+@Module({ controllers: [UsersController] })
+export class AppModule {}
+`,
+      'VIBE9303 server/src/app.module.ts:6:7 The route POST /users of the contract of UsersController has no handler.',
+    ],
+    [
+      'a route with two handlers',
+      `@Controller(users)
+class UsersController {
+  @Handle(users.list) list() {}
+  @Handle(users.list) all() {}
+}
+@Module({ controllers: [UsersController] })
+export class AppModule {}
+`,
+      'VIBE9304 server/src/app.module.ts:8:23 The route GET /users is handled by more than one method of UsersController: list, all.',
+    ],
+    [
+      'an unregistered provider, in the class that injects it',
+      `class Clock {}
+class Service {
+  // A comment.
+  clock = inject(Clock);
+}
+@Module({ providers: [Service] })
+export class AppModule {}
+`,
+      'VIBE9102 server/src/app.module.ts:8:18 No provider for Clock is visible in AppModule (requested by Service -> Clock).',
+    ],
+    [
+      'an unregistered token',
+      `const Url = token<string>('BASE_URL');
+class Service { log = inject(Logger); url = inject(Url); }
+@Module({ providers: [Service] })
+export class AppModule {}
+`,
+      'VIBE9102 server/src/app.module.ts:6:52 No provider for BASE_URL is visible in AppModule (requested by Service -> BASE_URL).',
+    ],
+    [
+      'an unregistered provider that a factory injects, in the module',
+      `class Clock {}
+const Now = token<number>('Now');
+@Module({ providers: [{ provide: Now, useFactory: () => inject(Clock) && 1 }] })
+export class AppModule {}
+`,
+      'VIBE9102 server/src/app.module.ts:8:14 No provider for Clock is visible in AppModule (requested by Now -> Clock).',
+    ],
+    [
+      'a cycle',
+      `class A { b = inject(B); }
+class B { a = inject(A); }
+@Module({ providers: [A, B] })
+export class AppModule {}
+`,
+      'VIBE9103 server/src/app.module.ts:5:7 Circular dependency in AppModule: A -> B -> A.',
+    ],
+    [
+      'an export that is no provider',
+      `class Clock {}
+@Module({ exports: [Clock] })
+export class AppModule {}
+`,
+      'VIBE9203 server/src/app.module.ts:7:14 AppModule exports Clock, which is neither one of its providers nor one of its imports.',
+    ],
+  ])('%s', async (_, code, expected) => {
+    expect(await findings(app(code))).toEqual([expected]);
+  });
+
+  it('an error while the module loads, at the line that threw it', async () => {
+    const [found] = await findings(
+      app(`const secret = (value?: string) => {
+  if (!value) throw new Error('secret is empty');
+  return value;
+};
+secret(process.env.NO_SUCH_VARIABLE);
+`),
+    );
+    // Vitest replaces the stack mapping of the runner; check.integration.test.ts checks the line.
+    expect(found).toMatch(
+      /^VIBE8501 server\/src\/app\.module\.ts:\d+:1 Could not load .*: Error: secret is empty\.$/,
+    );
+  });
+
+  it('points at the start of the app module when the source does not tell more', async () => {
+    const two = `class Clock {}\nclass Service { clock = inject(Clock); }\n`;
+    write({
+      'other.ts': `import { inject } from '@usevibejs/server';\n${two}export { Service };\n`,
+    });
+    expect(
+      await findings(
+        app(`import './other.ts';\n${two}export { };
+@Module({ providers: [Service] })
+class Inner {}
+const { AppModule } = { AppModule: { module: Inner } };
+export { Inner as AppModule };
+`),
+      ),
+    ).toEqual([
+      'VIBE9102 server/src/app.module.ts:10:7 No provider for Clock is visible in Inner (requested by Service -> Clock).',
+    ]);
+    expect(await findings({ 'app.module.ts': 'export {};\n' })).toEqual([
+      'VIBE8202 server/src/app.module.ts:1:1 `server/src/app.module.ts` must export `AppModule` (a module class) and `appOptions` (an object); found no exports.',
+    ]);
+  });
+});
+
+describe('a controller or module that the app does not reach', () => {
+  it('is an error, also when a file only imports or exports it', async () => {
+    write({
+      'users/users.module.ts': `import { Controller, Module as M } from '@usevibejs/server';
+import { users } from '../app.module.ts';
+@Controller(users)
+export class UsersController {}
+@M({ controllers: [] })
+export class UsersModule {
+  static forRoot() { return { module: UsersModule }; }
+}
+`,
+      'index.ts': `export { UsersModule } from './users/users.module.ts';\n`,
+      'users/users.test.ts': `import { UsersModule } from './users.module.ts';\nconsole.log(UsersModule);\n`,
+    });
+    expect(await findings(empty(`import { UsersModule } from './index.ts';`))).toEqual([
+      'VIBE8505 server/src/users/users.module.ts:3:1 `UsersController` has `@Controller()`, but nothing uses it, so it is not part of the app.',
+      'VIBE8505 server/src/users/users.module.ts:5:1 `UsersModule` has `@Module()`, but nothing uses it, so it is not part of the app.',
+    ]);
+  });
+
+  it.each([
+    [
+      'in a condition',
+      `import { AdminModule } from './admin.module.ts';\nexport const on = process.env.ADMIN ? [AdminModule] : [];`,
+    ],
+    [
+      'under another name',
+      `import { AdminModule as Admin } from './admin.module.ts';\nexport const on = [Admin];`,
+    ],
+    ['re-exported under another name', `export { AdminModule as Admin } from './admin.module.ts';`],
+    ['by a computed import', `export const load = (name: string) => import(name);`],
+    ['by a glob', `export const all = () => import.meta.glob('./*.module.ts');`],
+  ])('is no error when it is used %s', async (_, imports) => {
+    write({ 'admin.module.ts': module('AdminModule') });
+    expect(await findings(empty(imports))).toEqual([]);
+  });
+
+  it('is no error in test code, as a default export, as a base class or in a broken file', async () => {
+    write({
+      'fake-mail.module.ts': module('MailModule'),
+      'testing/clock.ts': module('ClockModule'),
+      'default.module.ts': module('DefaultModule').replace('export class', 'export default class'),
+      'plain.ts': `const dec = (c: unknown) => {};\n@dec class Plain {}\n@(dec) class Other {}\nexport { Plain, Other };\n`,
+    });
+    expect(await findings(empty())).toEqual([]);
+    write({ 'admin.module.ts': module('AdminModule'), 'broken.ts': 'const = 1;\n' });
+    expect(await findings(empty())).toEqual([]);
+  });
+
+  it('is unknown with a server that does not tell what it reached', async () => {
+    write({ 'admin.module.ts': module('AdminModule') });
+    const server = join(root, 'node_modules/@usevibejs/server');
+    rmSync(server);
+    mkdirSync(server);
+    writeFileSync(join(server, 'package.json'), '{ "type": "module", "exports": "./index.js" }');
+    const old = 'export const Module = () => () => {};\nexport const inspect = () => {};\n';
+    writeFileSync(join(server, 'index.js'), old);
+    const code = `import { Module } from '@usevibejs/server';
+@Module({})
+export class AppModule {}
+export const appOptions = { basePath: '/api' };
+`;
+    expect(await findings({ 'app.module.ts': code })).toEqual([]);
+  });
+
+  it('takes an exception with a reason', async () => {
+    const text = module('AdminModule');
+    const allow = '// vibe-allow VIBE8505: waits for the admin page\n@Module';
+    write({ 'admin.module.ts': text.replace('@Module', allow) });
+    await expect(findings(empty())).resolves.toEqual([]);
+    expect((await checkApp(root))!.exceptions).toBe(1);
+    write({ 'admin.module.ts': text.replace('@Module', '// vibe-allow VIBE8505:\n@Module') });
+    expect((await findings(empty())).map((f) => f.slice(0, 8))).toEqual(['VIBE8505', 'VIBE8790']);
+  });
+});

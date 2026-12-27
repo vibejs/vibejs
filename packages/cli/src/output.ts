@@ -92,6 +92,8 @@ export interface CheckResult extends JsonEnvelope {
     types: Step;
     /** `exceptions` counts the `vibe-allow` comments that turn an error off. */
     rules: Step & { exceptions: number };
+    /** The module graph of the server; `skipped` without one. */
+    app: Step & { exceptions: number };
     lint: Step;
     format: Step;
     tests: Step & { passed: number; failed: number; skipped: number };

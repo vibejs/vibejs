@@ -1,7 +1,7 @@
 export { isVibeError, VibeError } from '@usevibejs/errors';
 export { defineConfig } from './config.ts';
 export { inject, runInInjectionContext } from './di/injector.ts';
-export type { InjectOptions, Injector, Provider } from './di/injector.ts';
+export type { InjectedTokens, InjectOptions, Injector, Provider } from './di/injector.ts';
 export { token } from './di/token.ts';
 export type { Class, InjectionToken, Token } from './di/token.ts';
 export { inspect, VibeFactory } from './http/app.ts';

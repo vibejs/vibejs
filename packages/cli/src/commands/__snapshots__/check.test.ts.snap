@@ -24,6 +24,13 @@ exports[`the recorded output of broken/ > gives exactly the eight seeded diagnos
       "ms": 0,
       "exceptions": 0
     },
+    "app": {
+      "status": "skipped",
+      "errors": 0,
+      "warnings": 0,
+      "ms": 0,
+      "exceptions": 0
+    },
     "lint": {
       "status": "failed",
       "errors": 1,
@@ -242,6 +249,7 @@ src/math.ts  error  VIBE8303  \`src/math.ts\` is not formatted.
 src/math.ts:5:3  warning  VIBE8302  \`src/math.ts\` is not fully covered: statements 5:14; branches 5:3.
 types: failed (4 errors, 0 warnings, 0 ms)
 rules: passed (0 errors, 0 warnings, 0 ms, exceptions 0)
+app: skipped (0 errors, 0 warnings, 0 ms, exceptions 0)
 lint: failed (1 errors, 0 warnings, 0 ms)
 format: failed (1 errors, 0 warnings, 0 ms)
 tests: failed (1 errors, 0 warnings, 0 ms, passed 1, failed 1, skipped 0)
