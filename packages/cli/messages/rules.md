@@ -318,6 +318,31 @@ export const SessionKey: InjectionKey<Session> = Symbol('session');
 export const createSession = (): Session => ({ user: ref() });
 ```
 
+## VIBE8711: Change that the screen does not show
+
+> This changes `{name}` in place, and nothing tracks that, so the screen keeps what it shows.
+
+`shallowRef()` tracks only the assignment of `.value`. A change inside of that value, such as `rows.value[0].done = true` or `rows.value.push(row)`, updates nothing. The `data` of `useAsync()` is such a ref too. A copy of the list, `rows.value = [...rows.value]`, shows an added row, but a row whose item is still the same object keeps what it shows. An object that is not reactive at all, such as `const state = { open: false }` in a component, never updates the template.
+
+The data is right when a test reads it, so only the page is wrong. `vibejs check` follows variables, `v-for`, `computed()`, callbacks such as `rows.value.forEach((row) => …)` and the parameters of functions in the same file. It reports a change when no code around it assigns a new value or calls `triggerRef()`. It looks only at plain data: an object with functions, such as the instance of a chart, can update itself.
+
+### Fix
+
+- {fix}.
+- Use `ref()` instead of `shallowRef()`: it tracks changes at any depth.
+- When the page does not need the change, say why on the line before: `// vibe-allow VIBE8711: reason`.
+
+### Example
+
+```ts
+import { shallowRef } from '@usevibejs/ui';
+
+const rows = shallowRef([{ id: 1, done: false }]);
+export const finish = (id: number) => {
+  rows.value = rows.value.map((row) => (row.id === id ? { ...row, done: true } : row));
+};
+```
+
 ## VIBE8790: Exception without a rule or a reason
 
 > A `vibe-allow` exception needs a rule code and a reason.
