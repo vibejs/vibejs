@@ -54,6 +54,8 @@ const label = computed(() => `${title} (${tags.length} tags)`);
 
 A destructured prop is not a copy: each read calls into the parent and evaluates the expression the parent bound, so it always sees the current value. Put an expensive derivation in a `computed`, as `label` above, so it runs only when its inputs change. To pass a prop to a function that tracks its argument, such as `watch` or `toRef`, pass a getter: `watch(() => title, ...)` ([VIBE3107](/errors/VIBE3107)).
 
+A constant is a copy, because `<script setup>` runs once: after `const name = user.name`, the page keeps the first name. Write `const name = computed(() => user.name)` instead. `vibejs check` reports such a copy of a ref, a prop or the route when the page uses it later ([VIBE8704](/errors/VIBE8704)).
+
 ## Events
 
 `defineEmits<Events>()` declares the events as a record whose keys are the event names and whose values are the payload tuples. The returned function emits them.
