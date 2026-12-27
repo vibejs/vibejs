@@ -23,6 +23,8 @@ export type FileOp =
 export interface Names {
   name: string;
   singular: string;
+  /** The `access` of every route of a resource. */
+  access?: string;
 }
 
 const RESERVED = new Set(

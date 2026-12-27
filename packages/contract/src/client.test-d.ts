@@ -16,18 +16,19 @@ declare function schema<I, O = I>(): StandardSchemaV1<I, O>;
 
 const users = defineContract('/orgs/:orgId/users', {
   list: get('/', {
+    access: 'public',
     query: schema<{ page?: string }, { page: number }>(),
     headers: schema<{ 'x-tenant': string }>(),
     response: schema<{ at: number }, { at: Date }>(),
   }),
-  one: get('/:id', { errors: { USER_NOT_FOUND: 404, GONE: 410 } }),
-  create: post('/', { body: schema<{ name: string }>() }),
-  file: get('/:id/file', { response: raw('text/csv') }),
-  remove: del('/:id'),
+  one: get('/:id', { access: 'public', errors: { USER_NOT_FOUND: 404, GONE: 410 } }),
+  create: post('/', { access: 'public', body: schema<{ name: string }>() }),
+  file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
+  remove: del('/:id', { access: 'public' }),
 });
 const health = defineContract('/health', {
-  ping: get('/', { query: schema<{ verbose?: boolean }>() }),
-  search: get('/search', { query: schema<{ q: string }>() }),
+  ping: get('/', { access: 'public', query: schema<{ verbose?: boolean }>() }),
+  search: get('/search', { access: 'public', query: schema<{ q: string }>() }),
 });
 type Users = typeof users;
 type Health = typeof health;
@@ -105,7 +106,10 @@ void flat.ping({ verbose: true });
 void api.users.list({ params: { orgId: 'o' } });
 
 const uploads = defineContract('/uploads', {
-  create: post('/', { body: files({ maxBytes: 1000, maxFiles: 2, types: ['image/png'] }) }),
+  create: post('/', {
+    access: 'public',
+    body: files({ maxBytes: 1000, maxFiles: 2, types: ['image/png'] }),
+  }),
 });
 const uploadApi = createClient(uploads, { baseUrl: '/api' });
 declare const form: FormData;

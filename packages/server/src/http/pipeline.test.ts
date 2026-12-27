@@ -86,6 +86,7 @@ const middleware: Middleware = async (_req, next) => {
 describe('run order', () => {
   const contract = defineContract('/order', {
     run: post('/', {
+      access: 'public',
       body: stub((value) => {
         order.push('validate');
         return pass(value);
@@ -95,7 +96,7 @@ describe('run order', () => {
         return pass(value);
       }),
     }),
-    fail: get('/fail'),
+    fail: get('/fail', { access: 'public' }),
   });
 
   @Controller(contract)
@@ -160,7 +161,7 @@ describe('run order', () => {
   });
 
   it('falls through method and class filters to the global filter', async () => {
-    const fall = defineContract('/fall', { fail: get('/') });
+    const fall = defineContract('/fall', { fail: get('/', { access: 'public' }) });
     class Last extends OnClass {}
     @Controller(fall)
     @UseFilters(Global)
@@ -193,8 +194,8 @@ describe('run order', () => {
 describe('guards', () => {
   const Roles = createMetadata<string>('roles');
   const contract = defineContract('/admin', {
-    panel: post('/', { body: v.unknown(), response: v.string() }),
-    other: get('/other', { response: v.string() }),
+    panel: post('/', { access: 'public', body: v.unknown(), response: v.string() }),
+    other: get('/other', { access: 'public', response: v.string() }),
   });
 
   class RoleGuard implements CanActivate {
@@ -279,10 +280,14 @@ describe('guards', () => {
 
 describe('interceptors', () => {
   const contract = defineContract('/wrap', {
-    mapped: get('/mapped', { response: v.unknown() }),
-    cached: get('/cached', { response: v.number() }),
-    rescued: get('/rescued', { response: v.string() }),
-    retried: post('/retried', { body: v.object({ n: v.number() }), response: v.number() }),
+    mapped: get('/mapped', { access: 'public', response: v.unknown() }),
+    cached: get('/cached', { access: 'public', response: v.number() }),
+    rescued: get('/rescued', { access: 'public', response: v.string() }),
+    retried: post('/retried', {
+      access: 'public',
+      body: v.object({ n: v.number() }),
+      response: v.number(),
+    }),
   });
   class Envelope implements Interceptor {
     async intercept(_ctx: RequestContext, next: () => Promise<unknown>): Promise<unknown> {
@@ -391,20 +396,22 @@ describe('validation', () => {
   };
   const contract = defineContract('/orgs/:org/items', {
     update: post('/:id', {
+      access: 'public',
       params: v.object({ id: Id }),
       query: asyncQuery,
       headers: v.object({ 'x-tenant': v.string() }),
       body: Body,
       response: v.unknown(),
     }),
-    raw: get('/:id/raw', { response: v.unknown() }),
+    raw: get('/:id/raw', { access: 'public', response: v.unknown() }),
     root: post('/root', {
+      access: 'public',
       body: v.object({}),
       headers: stub(() => ({ issues: [{ message: 'No' }] })),
     }),
-    typed: get('/typed', { query: tags(converter), response: v.unknown() }),
-    untyped: get('/untyped', { query: tags(), response: v.unknown() }),
-    broken: get('/broken', { query: tags(throwing), response: v.unknown() }),
+    typed: get('/typed', { access: 'public', query: tags(converter), response: v.unknown() }),
+    untyped: get('/untyped', { access: 'public', query: tags(), response: v.unknown() }),
+    broken: get('/broken', { access: 'public', query: tags(throwing), response: v.unknown() }),
   });
 
   class SeeIssues implements ExceptionFilter {
@@ -519,17 +526,17 @@ describe('validation', () => {
 describe('response building', () => {
   const Count = v.object({ n: v.pipe(v.string(), v.transform(Number)) });
   const contract = defineContract('/out', {
-    schema: get('/schema', { response: v.string() }),
-    created: post('/created', { response: v.string(), status: 201 }),
-    empty: post('/empty'),
-    accepted: post('/accepted', { status: 202 }),
-    text: get('/text', { response: raw('text/plain') }),
-    stream: get('/stream', { response: raw('text/event-stream') }),
-    bytes: get('/bytes', { response: raw() }),
-    passthrough: get('/passthrough', { response: raw() }),
-    bad: get('/bad', { response: raw('text/csv') }),
-    count: get('/count', { response: Count }),
-    wrong: get('/wrong', { response: Count }),
+    schema: get('/schema', { access: 'public', response: v.string() }),
+    created: post('/created', { access: 'public', response: v.string(), status: 201 }),
+    empty: post('/empty', { access: 'public' }),
+    accepted: post('/accepted', { access: 'public', status: 202 }),
+    text: get('/text', { access: 'public', response: raw('text/plain') }),
+    stream: get('/stream', { access: 'public', response: raw('text/event-stream') }),
+    bytes: get('/bytes', { access: 'public', response: raw() }),
+    passthrough: get('/passthrough', { access: 'public', response: raw() }),
+    bad: get('/bad', { access: 'public', response: raw('text/csv') }),
+    count: get('/count', { access: 'public', response: Count }),
+    wrong: get('/wrong', { access: 'public', response: Count }),
   });
 
   @Controller(contract)
@@ -688,7 +695,7 @@ describe('response building', () => {
 
 describe('errors and filters', () => {
   const contract = defineContract('/err', {
-    fail: get('/fail', { errors: { DECLARED: 409 } }),
+    fail: get('/fail', { access: 'public', errors: { DECLARED: 409 } }),
   });
 
   /** Picks its behavior from the `x-mode` header. */

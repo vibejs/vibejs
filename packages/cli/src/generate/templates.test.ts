@@ -24,7 +24,9 @@ const CASES: [Exclude<GeneratorKind, 'ssr'>, string, string?][] = [
 it.each(CASES)(
   'writes %s %s unchanged by oxfmt with the template config',
   async (kind, name, s) => {
-    for (const [path, content] of Object.entries(files(kind, names(kind, name, s)))) {
+    for (const [path, content] of Object.entries(
+      files(kind, { ...names(kind, name, s), access: 'public' }),
+    )) {
       // oxfmt formats a .vibe file as the single-file component it is.
       const r = await format(path.replace(/\.vibe$/, '.vue'), content, config);
       expect({ path, errors: r.errors, code: r.code }).toEqual({ path, errors: [], code: content });
@@ -37,7 +39,7 @@ it.each([
   ['component', 'UserCard'],
   ['page', 'Users'],
 ] as const)('snapshots the files of %s %s', (kind, name) => {
-  expect(files(kind, names(kind, name))).toMatchSnapshot();
+  expect(files(kind, { ...names(kind, name), access: 'public' })).toMatchSnapshot();
 });
 
 it('writes the ssr entry and its test unchanged by oxfmt with the template config', async () => {

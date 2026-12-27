@@ -19,6 +19,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0013](0013-silent-error-rules.md)              | Silent-error rules in `vibejs check`                               | Accepted |
 | [0014](0014-template-names-and-merged-props.md) | Imported refs and props from two sources work as in Vue            | Accepted |
 | [0026](0026-module-graph-in-check.md)           | The module graph in `vibejs check`                                 | Accepted |
+| [0027](0027-route-access.md)                    | Every route says who may call it                                   | Accepted |
 
 ## Proposing a decision
 

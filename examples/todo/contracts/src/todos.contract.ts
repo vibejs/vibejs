@@ -4,12 +4,13 @@ import * as v from 'valibot';
 export const Todo = v.object({ id: v.string(), title: v.string(), done: v.boolean() });
 
 export const todos = defineContract('/todos', {
-  list: get('/', { response: v.array(Todo) }),
-  get: get('/:id', { response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
+  list: get('/', { access: 'public', response: v.array(Todo) }),
+  get: get('/:id', { access: 'public', response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
   create: post('/', {
+    access: 'public',
     body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
     response: Todo,
   }),
-  toggle: patch('/:id', { response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
-  remove: del('/:id', { errors: { TODO_NOT_FOUND: 404 } }),
+  toggle: patch('/:id', { access: 'public', response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
+  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
 });

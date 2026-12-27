@@ -4,7 +4,7 @@ import { runOn, type RuleRun } from '../../test/rules.ts';
 const files = {
   'src/api.ts': `import { createClient, defineContract, get } from '@usevibejs/contract';
 import * as z from 'zod';
-const todos = defineContract('/todos', { list: get('/', { response: z.string() }) });
+const todos = defineContract('/todos', { list: get('/', { access: 'public', response: z.string() }) });
 export const api = createClient({ todos }, { baseUrl: '/api' });
 `,
   'src/allowed.ts': `import { api } from './api.ts';

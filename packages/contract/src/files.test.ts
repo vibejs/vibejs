@@ -10,7 +10,7 @@ describe('files', () => {
     const body = files({ maxBytes: 8, maxFiles: 1, types });
     types.push('text/plain');
     expect(body).toEqual({ kind: 'files', maxBytes: 8, maxFiles: 1, types: ['image/png'] });
-    expect(post('/uploads', { body }).def.body).toBe(body);
+    expect(post('/uploads', { access: 'public', body }).def.body).toBe(body);
   });
 
   it.each([
@@ -39,7 +39,9 @@ describe('files', () => {
   it('is rejected on a GET route with VIBE9004', () => {
     const body = files(limits);
     // @ts-expect-error a GET route takes no body
-    expect(() => get('/search', { body })).toThrow(expect.objectContaining({ code: 'VIBE9004' }));
+    expect(() => get('/search', { access: 'public', body })).toThrow(
+      expect.objectContaining({ code: 'VIBE9004' }),
+    );
   });
 });
 

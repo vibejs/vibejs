@@ -17,16 +17,17 @@ const User = v.object({
 type UserInput = v.InferInput<typeof User>;
 
 const users = defineContract('/users', {
-  findOne: get('/:id', { response: User, errors: { USER_NOT_FOUND: 404 } }),
+  findOne: get('/:id', { access: 'public', response: User, errors: { USER_NOT_FOUND: 404 } }),
   create: post('/', {
+    access: 'public',
     body: v.object({ email: v.pipe(v.string(), v.email()) }),
     response: User,
     status: 201,
     errors: { EMAIL_TAKEN: 409 },
   }),
-  export: get('/export', { response: raw('text/csv') }),
-  clear: del('/'),
-  admin: get('/admin'),
+  export: get('/export', { access: 'public', response: raw('text/csv') }),
+  clear: del('/', { access: 'public' }),
+  admin: get('/admin', { access: 'public' }),
 });
 
 const USERS_DB = token<Map<string, UserInput>>('USERS_DB');

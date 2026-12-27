@@ -10,10 +10,10 @@ import { HttpError, problem } from './errors.ts';
 const Role = createMetadata<string>('role');
 
 const items = defineContract('/items', {
-  one: get('/:id', { errors: { ITEM_NOT_FOUND: 404, ITEM_GONE: 410 } }),
-  invalid: get('/invalid'),
-  crash: get('/crash'),
-  info: get('/info', { response: raw() }),
+  one: get('/:id', { access: 'public', errors: { ITEM_NOT_FOUND: 404, ITEM_GONE: 410 } }),
+  invalid: get('/invalid', { access: 'public' }),
+  crash: get('/crash', { access: 'public' }),
+  info: get('/info', { access: 'public', response: raw() }),
 });
 
 @Controller(items)

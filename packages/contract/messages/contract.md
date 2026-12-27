@@ -29,7 +29,7 @@ Param names must be unique in the full path of a route, which is the contract pr
 
 ### Fix
 
-- Build "{key}" with `get`, `post`, `put`, `patch` or `del`, for example `{key}: get('/')`.
+- Build "{key}" with `get`, `post`, `put`, `patch` or `del`, from a path and a definition with `access`.
 - Pass the route builders' results to `defineContract`, not the routes of another contract.
 
 ## VIBE9004: Body on a GET route

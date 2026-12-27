@@ -5,10 +5,11 @@ const pascal = (s: string) => s[0].toUpperCase() + s.slice(1);
 export const hyphenate = (s: string): string =>
   s.replaceAll(/(?<=[a-z0-9])([A-Z])/g, '-$1').toLowerCase();
 
-function resource({ name, singular }: Names): Record<string, string> {
+function resource({ name, singular, access }: Names): Record<string, string> {
   const Plural = pascal(name);
   const One = pascal(singular);
   const code = `${hyphenate(singular).replaceAll('-', '_').toUpperCase()}_NOT_FOUND`;
+  const who = `access: '${access}',`;
   const contract = `../../../contracts/src/${name}.contract.ts`;
   const notFound = `ctx.fail('${code}', \`No ${singular} \${ctx.params.id}\`)`;
   return {
@@ -24,18 +25,30 @@ export const Create${One} = v.object({
 export type Create${One} = v.InferOutput<typeof Create${One}>;
 
 export const ${name} = defineContract('/${hyphenate(name)}', {
-  list: get('/', { response: v.array(${One}) }),
+  list: get('/', {
+    ${who}
+    response: v.array(${One}),
+  }),
   get: get('/:id', {
+    ${who}
     response: ${One},
     errors: { ${code}: 404 },
   }),
-  create: post('/', { body: Create${One}, response: ${One} }),
+  create: post('/', {
+    ${who}
+    body: Create${One},
+    response: ${One},
+  }),
   update: patch('/:id', {
+    ${who}
     body: Create${One},
     response: ${One},
     errors: { ${code}: 404 },
   }),
-  remove: del('/:id', { errors: { ${code}: 404 } }),
+  remove: del('/:id', {
+    ${who}
+    errors: { ${code}: 404 },
+  }),
 });
 `,
     [`server/src/${name}/${name}.service.ts`]: `import type { Create${One}, ${One} } from '${contract}';

@@ -1,4 +1,5 @@
 import type {
+  HttpMethod,
   Route,
   RouteBody,
   RouteDef,
@@ -25,7 +26,7 @@ export interface RequestState {}
 export interface RequestContext {
   readonly req: Request;
   readonly url: URL;
-  readonly route: Route;
+  readonly route: Route<HttpMethod, string, RouteDef>;
   readonly requestId: string;
   readonly ip: string | undefined;
   readonly signal: AbortSignal;
@@ -55,6 +56,13 @@ export type Ctx<R extends Route> = RequestContext & {
 /** Decides whether a request may reach its handler. */
 export interface CanActivate {
   canActivate(ctx: RequestContext): boolean | Promise<boolean>;
+}
+
+/** A class of guards. */
+export interface GuardClass {
+  new (): CanActivate;
+  /** The `access` of the routes that this guard protects, such as `'user'`. */
+  readonly access?: string | readonly string[];
 }
 
 /** Wraps a handler: `next()` runs the rest of the chain and resolves to the handler's value. */
@@ -92,10 +100,10 @@ export function createContext(
   const { req, responseHeaders } = rest;
   const ip: unknown = Reflect.get(req, 'ip');
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
-  const def = binding.route.def as RouteDef;
+  const route = binding.route as RequestContext['route'];
   return {
     ...rest,
-    route: binding.route,
+    route,
     ip: typeof ip === 'string' ? ip : undefined,
     signal: req.signal,
     cookies: createCookies(req, responseHeaders),
@@ -104,7 +112,7 @@ export function createContext(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a key holds values of its own type
       binding.metadata.get(key) as T | undefined,
     fail(code, detail) {
-      throw new HttpError(Number(def.errors?.[code]), code, detail);
+      throw new HttpError(Number(route.def.errors?.[code]), code, detail);
     },
   };
 }

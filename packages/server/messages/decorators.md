@@ -63,6 +63,30 @@ A contract belongs to exactly one controller, so each route has a single handler
 - Merge the controllers {controllers} into one.
 - Split the contract into one contract per controller.
 
+## VIBE9308: Route without access
+
+> The route {route} of {controller}.{method} does not say who may call it.
+
+Every route declares `access` in the contract: `'public'`, or a name such as `'user'`. It has no default, so that a route which should be protected is never open by accident. TypeScript reports a missing `access` too; this error is for code that was not type-checked.
+
+### Fix
+
+- Add `access: 'public'` to the definition of {route} when everyone may call it.
+- Otherwise add the name that the guard of the route grants, such as `access: 'user'`.
+
+## VIBE9309: Route without its guard
+
+> The route {route} is for `{access}`, but no guard of {controller}.{method} grants `{access}`.
+
+A route whose `access` is not `'public'` needs a guard that lets only those callers through. A guard class names what it grants with `static readonly access`. Guards of the method, of the controller and of `AppOptions.guards` count. A guard without that field, such as a rate limit, does not.
+
+### Fix
+
+- Add `@UseGuards()` with the guard for `{access}` to {method} or {controller}, or add the guard to `AppOptions.guards`.
+- When the route has the right guard, add `static readonly access = '{access}'` to the guard class.
+- When everyone may call the route, declare `access: 'public'` in the contract.
+- In a test, pass the same options as the application, such as `...appOptions`.
+
 ## VIBE9310: Handler named after another route
 
 > The method {controller}.{method} handles the route `{route}`, but `{method}` is another route of the contract.

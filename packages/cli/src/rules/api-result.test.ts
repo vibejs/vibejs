@@ -6,8 +6,8 @@ import { createClient, defineContract, del, get } from '@usevibejs/contract';
 import { ref } from '@usevibejs/ui';
 import * as z from 'zod';
 const todos = defineContract('/todos', {
-  list: get('/', { response: z.array(z.string()) }),
-  remove: del('/:id'),
+  list: get('/', { access: 'public', response: z.array(z.string()) }),
+  remove: del('/:id', { access: 'public' }),
 });
 export const api = createClient({ todos }, { baseUrl: '/api' });
 export const ids = ['a', 'b'];

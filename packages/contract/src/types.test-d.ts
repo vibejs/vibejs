@@ -18,17 +18,22 @@ declare function schema<I, O = I>(): StandardSchemaV1<I, O>;
 
 const users = defineContract('/orgs/:orgId/users', {
   list: get('/', {
+    access: 'public',
     query: schema<{ page?: string }, { page: number }>(),
     headers: schema<{ 'x-tenant': string }>(),
     response: schema<{ at: number }, { at: Date }>(),
   }),
   one: get('/:id', {
+    access: 'public',
     params: schema<{ id: string }, { id: number }>(),
     errors: { USER_NOT_FOUND: 404, GONE: 410 },
   }),
-  create: post('/', { body: schema<{ name: string }, { name: string; id: number }>() }),
-  file: get('/:id/file', { response: raw('text/csv') }),
-  remove: del('/:id'),
+  create: post('/', {
+    access: 'public',
+    body: schema<{ name: string }, { name: string; id: number }>(),
+  }),
+  file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
+  remove: del('/:id', { access: 'public' }),
 });
 type Users = typeof users;
 
@@ -59,9 +64,9 @@ expectTypeOf<RouteData<Users['file']>>().toEqualTypeOf<Response>();
 expectTypeOf<RouteData<Users['remove']>>().toEqualTypeOf<undefined>();
 
 // An undefined response is no response; an annotated RouteDef keeps its schemas.
-const def: RouteDef<'/:id'> = { body: schema<{ name: string }>() };
+const def: RouteDef<'/:id'> = { access: 'user', body: schema<{ name: string }>() };
 const loose = defineContract('/a', {
-  none: get('/', { response: undefined }),
+  none: get('/', { access: 'public', response: undefined }),
   typed: post('/:id', def),
 });
 expectTypeOf<RouteReply<typeof loose.none>>().toEqualTypeOf<void>();

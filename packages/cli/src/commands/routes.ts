@@ -136,7 +136,7 @@ const table = (rows: string[][]) => {
 
 function apiText(api: NonNullable<RoutesResult['api']>): string[] {
   if (!api.length) return ['API', '  No routes.'];
-  const lines = table(api.map((r) => [r.method, r.path, `→ ${r.handler}`]));
+  const lines = table(api.map((r) => [r.method, r.path, r.access, `→ ${r.handler}`]));
   return [
     'API',
     ...api.flatMap((r, i) => [

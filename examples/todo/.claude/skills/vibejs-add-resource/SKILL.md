@@ -12,32 +12,33 @@ The example adds `users`; use the plural, camelCase name of your resource.
 
 ## 1. Plan the contract first
 
-The contract is the single source of the API: the routes, their params, bodies and responses, and the error codes each route can answer with. Decide them before writing code. The UI and the server both import it, so there is no codegen step.
+The contract is the single source of the API: the routes, their params, bodies and responses, the error codes each route can answer with, and who may call it (`access`). Decide them before writing code. The UI and the server both import it, so there is no codegen step.
 
 ## 2. Preview the generated files
 
-Run `vibejs g resource users --dry-run --json`. It lists every file it would write with its content:
+Run `vibejs g resource users --access user --dry-run --json`. `--access` is required and applies to every generated route: `public` when everyone may call them, or the name that a guard of the app grants, such as `user`. When the request does not say who may use the resource, ask. The command lists every file it would write with its content:
 
 - `contracts/src/users.contract.ts`: the schemas and `defineContract('/users', { ... })` with list, get, create, update and remove routes;
 - `server/src/users/`: the service, the controller, the module and a controller test;
 - the registrations in `server/src/app.module.ts` and `ui/src/api.ts`.
 
-For an irregular plural, pass `--singular`, as in `vibejs g resource people --singular person --dry-run --json`.
+For an irregular plural, pass `--singular`, as in `vibejs g resource people --access user --singular person --dry-run --json`.
 
 ## 3. Generate
 
-Run `vibejs g resource users --json`. Running it again is a no-op.
+Run `vibejs g resource users --access user --json`. Running it again is a no-op.
 
 - `VIBE8401`: a file already exists and differs; nothing was written. Compare with `--dry-run --json`, then pick another name. Pass `--force` only when the user agrees to overwrite their files (in agent mode it needs `VIBEJS_USER_CONSENT` with their words).
 - `VIBE8402`: a file such as `server/src/app.module.ts` or `ui/src/api.ts` has another shape, so the generator could not register the new code. The other files are written; apply the exact instruction in the message by hand.
 
 ## 4. Shape the contract
 
-Edit `contracts/src/users.contract.ts` to match the plan: the fields of the schemas, the routes, and each route's `errors: { CODE: status }`, such as `errors: { USER_NOT_FOUND: 404 }`.
+Edit `contracts/src/users.contract.ts` to match the plan: the fields of the schemas, the routes, and each route's `errors: { CODE: status }`, such as `errors: { USER_NOT_FOUND: 404 }`. Set `access` route by route, for example `public` to read and `admin` to delete.
 
 ## 5. Fill in the server
 
 - The service holds the logic. Inject it into a field, never through the constructor: `private readonly users = inject(UsersService)`.
+- A route whose `access` is not `'public'` needs a guard that grants it (VIBE9309): a class with `static readonly access = 'user'` and `canActivate(ctx)`, applied with `@UseGuards()` or in the `guards` of `appOptions`. Never add the field to a guard that does not check the caller, and never make a route public to silence the error.
 - Each handler is `@Handle(users.route)` on a method that takes one `ctx: Ctx<typeof users.route>` and returns the route's response type. Read `ctx.params`, `ctx.query` and `ctx.body`; they are already validated.
 - Answer a declared error with `ctx.fail('USER_NOT_FOUND')`. Only codes from the route's `errors` are allowed.
 - A TS1241 error on `@Handle` means the method's parameter or return type does not match the route; fix the types, never cast.
@@ -58,4 +59,4 @@ A failed call is a value, never thrown: narrow `data.value?.ok` before reading `
 
 ## 7. Test and finish
 
-Extend the generated tests to every new branch: each error code, each validation failure and each UI state. Then run `vibejs check --json` until it exits 0; the `vibejs-cover-100` skill covers missing lines.
+For a route that is not public, send the credentials in the generated test, and add a test that a request without them is refused. Extend the tests to every new branch: each error code, each validation failure and each UI state. Then run `vibejs check --json` until it exits 0; the `vibejs-cover-100` skill covers missing lines.

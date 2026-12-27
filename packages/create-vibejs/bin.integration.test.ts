@@ -134,7 +134,7 @@ describe('pnpm', () => {
     'generates a resource, a page and a component that pass check at 100%, idempotently',
     () => {
       for (const args of [
-        ['resource', 'users'],
+        ['resource', 'users', '--access', 'public'],
         ['page', 'Users'],
         ['component', 'UserCard'],
       ]) {
@@ -145,7 +145,7 @@ describe('pnpm', () => {
       const check = vibejs(app, 'check', '--json');
       expect(JSON.parse(check.stdout)).toMatchObject({ ok: true, diagnostics: [] });
       expect(check.status).toBe(0);
-      const again = vibejs(app, 'g', 'resource', 'users', '--json');
+      const again = vibejs(app, 'g', 'resource', 'users', '--access', 'public', '--json');
       const ops: { op: string }[] = JSON.parse(again.stdout).ops;
       expect(new Set(ops.map((o) => o.op))).toEqual(new Set(['skip']));
       expect(again.status).toBe(0);

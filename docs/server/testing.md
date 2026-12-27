@@ -13,7 +13,9 @@ import { Controller, Handle, JsonLogger, Module } from '@usevibejs/server';
 import { Test } from '@usevibejs/server/testing';
 import * as v from 'valibot';
 declare function expect(value: unknown): { toEqual(expected: unknown): void };
-const todos = defineContract('/todos', { list: get('/', { response: v.array(v.string()) }) });
+const todos = defineContract('/todos', {
+  list: get('/', { access: 'public', response: v.array(v.string()) }),
+});
 @Controller(todos)
 class TodosController {
   @Handle(todos.list)
@@ -46,7 +48,7 @@ Calling routes through `createClient` checks the contract too: a test fails to c
 import { createClient, defineContract, del } from '@usevibejs/contract';
 declare function expect(value: unknown): { toBe(expected: unknown): void };
 const todos = defineContract('/todos', {
-  remove: del('/:id', { errors: { TODO_NOT_FOUND: 404 } }),
+  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
 });
 declare const app: { fetch(req: Request): Promise<Response> };
 // ---cut---

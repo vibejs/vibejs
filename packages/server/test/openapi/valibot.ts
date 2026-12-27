@@ -9,16 +9,19 @@ const json = toStandardJsonSchema;
 export const contracts: object = {
   users: defineContract('/users', {
     list: get('/', {
+      access: 'public',
       query: json(v.object({ q: v.optional(v.string()), limit: v.optional(v.string()) })),
       response: json(v.array(User)),
     }),
     findOne: get('/:id', {
+      access: 'public',
       params: json(v.object({ id: v.pipe(v.string(), v.uuid()) })),
       headers: json(v.object({ 'x-tenant': v.string() })),
       response: json(User),
       errors: { USER_NOT_FOUND: 404 },
     }),
     create: post('/', {
+      access: 'public',
       body: json(v.object({ email: v.pipe(v.string(), v.email()), name: v.string() })),
       response: json(User),
       status: 201,
@@ -26,11 +29,11 @@ export const contracts: object = {
       summary: 'Create a user',
       description: 'Creates a user and returns it.',
     }),
-    remove: del('/:id', { errors: { USER_NOT_FOUND: 404 } }),
-    avatar: get('/:id/avatar', { response: raw('image/png') }),
+    remove: del('/:id', { access: 'public', errors: { USER_NOT_FOUND: 404 } }),
+    avatar: get('/:id/avatar', { access: 'public', response: raw('image/png') }),
   }),
   health: defineContract('/health', {
-    check: get('/', { response: json(v.object({ ok: v.boolean() })) }),
+    check: get('/', { access: 'public', response: json(v.object({ ok: v.boolean() })) }),
   }),
 };
 

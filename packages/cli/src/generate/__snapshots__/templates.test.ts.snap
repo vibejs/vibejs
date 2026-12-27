@@ -58,18 +58,30 @@ export const CreateUser = v.object({
 export type CreateUser = v.InferOutput<typeof CreateUser>;
 
 export const users = defineContract('/users', {
-  list: get('/', { response: v.array(User) }),
+  list: get('/', {
+    access: 'public',
+    response: v.array(User),
+  }),
   get: get('/:id', {
+    access: 'public',
     response: User,
     errors: { USER_NOT_FOUND: 404 },
   }),
-  create: post('/', { body: CreateUser, response: User }),
+  create: post('/', {
+    access: 'public',
+    body: CreateUser,
+    response: User,
+  }),
   update: patch('/:id', {
+    access: 'public',
     body: CreateUser,
     response: User,
     errors: { USER_NOT_FOUND: 404 },
   }),
-  remove: del('/:id', { errors: { USER_NOT_FOUND: 404 } }),
+  remove: del('/:id', {
+    access: 'public',
+    errors: { USER_NOT_FOUND: 404 },
+  }),
 });
 ",
   "server/src/users/users.controller.test.ts": "import { createClient } from '@usevibejs/contract';
