@@ -8,7 +8,7 @@ import { token } from '../di/token.ts';
 import { captureLog, caught } from '../../test/log.ts';
 import { JsonLogger, Logger } from '../logger.ts';
 import { Controller, Handle, Module, UseFilters, UseGuards } from '../module/decorators.ts';
-import type { OnModuleInit } from '../module/lifecycle.ts';
+import type { OnApplicationShutdown, OnModuleDestroy, OnModuleInit } from '../module/lifecycle.ts';
 import { inspect, VibeFactory, type Middleware } from './app.ts';
 import type { CanActivate, Ctx, ExceptionFilter, Interceptor, RequestContext } from './context.ts';
 
@@ -421,6 +421,36 @@ describe('VibeFactory.create', () => {
     @Module({ providers: [Broken] })
     class Root {}
     await expect(VibeFactory.create(Root)).rejects.toBe(failure);
+  });
+
+  it('runs the shutdown hooks when an init hook fails, and logs their errors', async () => {
+    const calls: string[] = [];
+    class Database implements OnApplicationShutdown {
+      onApplicationShutdown(): void {
+        calls.push('closed');
+      }
+    }
+    const failure = new Error('init failed');
+    class Broken implements OnModuleInit, OnModuleDestroy {
+      onModuleInit(): void {
+        throw failure;
+      }
+      onModuleDestroy(): void {
+        throw new Error('never opened');
+      }
+    }
+    @Module({ providers: [Database, Broken] })
+    class Root {}
+    const { lines, logger } = capture();
+    await expect(VibeFactory.create(Root, { logger })).rejects.toBe(failure);
+    expect(calls).toEqual(['closed']);
+    expect(lines).toEqual([
+      expect.objectContaining({
+        level: 'error',
+        msg: 'shutdown failed',
+        error: expect.objectContaining({ code: 'VIBE9204' }),
+      }),
+    ]);
   });
 
   it.each(['api', '/api/', '/', '//api', '/api//v1'])(

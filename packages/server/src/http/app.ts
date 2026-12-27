@@ -284,7 +284,15 @@ export async function createApp(
   };
   const globalRecords = Object.values(globals).flat();
   await instantiate([...graph.records, ...globalRecords]);
-  await init(graph, globalRecords);
+  try {
+    await init(graph, globalRecords);
+  } catch (error) {
+    // `vibejs dev` starts the app again in this process, so an open database must not stay open.
+    await shutdown(graph, undefined, globalRecords).catch((failure: unknown) =>
+      logger.error('shutdown failed', { error: failure }),
+    );
+    throw error;
+  }
   const pipelines = new Map(
     graph.routes.map((binding) => [
       binding,
