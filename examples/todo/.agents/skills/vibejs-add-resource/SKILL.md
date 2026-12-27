@@ -51,10 +51,10 @@ Check it with `vibejs request GET /api/users --json` while `vibejs dev` runs.
 
 ```ts
 const api = inject(API)!;
-const { data } = useAsync((signal) => api.users.list(undefined, { signal }));
+const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 ```
 
-A failed call is a value, never thrown: narrow `data.value?.ok` before reading `data.value.data`, and show `data.value.error.code` otherwise.
+`users` holds the response data and `error` the failed request. Show both: `<p v-if="error">{{ error.code }}</p>` and `<ul v-else-if="users">`. A call in an event handler is a value, never thrown: narrow `r.ok` before reading `r.data`, and show `r.error.code` otherwise.
 
 ## 7. Test and finish
 

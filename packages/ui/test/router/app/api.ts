@@ -7,8 +7,8 @@ interface User {
   name: string;
 }
 type UserResult =
-  | { ok: true; status: 200; data: User }
-  | { ok: false; status: 404; error: { message: string } };
+  | { ok: true; data: User; response: Response }
+  | { ok: false; error: { message: string }; response: Response | undefined };
 
 export interface Call {
   id: number;

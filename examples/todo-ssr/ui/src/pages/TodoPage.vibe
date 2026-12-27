@@ -5,14 +5,14 @@ import { API } from '../api.ts';
 
 const api = inject(API)!;
 const route = useRoute('todo');
-const { data: todo } = useAsync((signal) =>
+const { data: todo, error } = useAsync((signal) =>
   api.todos.get({ params: { id: route.params.id } }, { signal }),
 );
 </script>
 
 <template>
   <section>
-    <h1 v-if="todo?.ok">{{ todo.data.title }}</h1>
-    <p v-else-if="todo" class="error">{{ todo.error.code }}</p>
+    <p v-if="error" class="error">{{ error.code }}</p>
+    <h1 v-else-if="todo">{{ todo.title }}</h1>
   </section>
 </template>

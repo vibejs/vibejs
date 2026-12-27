@@ -201,7 +201,7 @@ isAllowedGlobal(name); isSimpleHandler(expr); resolveComponentTag(tag, analysis,
 - **App API.** `App.onUnmount(cb)` is new. The router also uses `app.runWithContext`, `provide`/`inject`, `createDynamicComponent` (RouterView) and the element ABI (RouterLink).
 - **Routes file.** `routes.ts` is `export const routes = defineRoutes([...])` with a static array literal. Typing is enabled with `declare module '@usevibejs/ui/router' { interface Register { router: typeof router } }`.
 - **`mount`** is `createApp(host)`, where `host.render` calls `createComponent(C, getters over a shallowReactive bag, slots)`. `emitted()` injects `on*` recorders built from `__emits`.
-- **`useAsync`** is `useAsync(fn: (signal) => Promise<T>) → { data, error, loading, refresh }`. With the typed client, `T` is `ApiResult<R>`, so callers narrow on `.ok`.
+- **`useAsync`** is `useAsync(fn: (signal) => Promise<T>) → { data, error, loading, refresh }`. When `fn` resolves to an `ApiResult<R>`, `data` holds the response data and `error` the `ApiError<R>`; a failure clears `data`. Other functions put what they resolve to in `data` and what they throw in `error` ([ADR 0023](docs/decisions/0023-use-async-opens-api-results.md)).
 
 ## C9 CLI ↔ agents
 ```ts
