@@ -94,13 +94,16 @@ const tsTooOld = (version: string, step: StepName) => {
 const TS1241_FIX =
   'the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`';
 
+const TRUSTED_HTML_FIX =
+  'show text with `{{ text }}`; for HTML, sanitize it and pass `trustHtml(sanitize(html))` from `@usevibejs/ui`';
+
 /** tsc type-checks nothing more in a tsconfig project once the mapper reports a diagnostic in it. */
 const SUPPRESSED_FIX =
   'this error stops type checking of its tsconfig project; fix it, then run `vibejs check --only types` again';
 
 /**
  * Adds docs and fixes: from the catalog for a VIBE code, from a static map for TS1241 on
- * `@Handle(`. A diagnostic with fixes (the compiler's, interpolated) keeps them.
+ * `@Handle(` and for a string where `TrustedHtml` is needed. A diagnostic with fixes (the compiler's, interpolated) keeps them.
  */
 export function enrich(
   d: CheckDiagnostic,
@@ -113,6 +116,10 @@ export function enrich(
     return { ...d, docs: entry.docs, fixes: entry.fixes.filter((f) => !/\{\w+\}/.test(f)) };
   if (d.code === 'TS1241' && sourceLine?.trimStart().startsWith('@Handle(')) {
     return { ...d, docs: new URL('../server/handlers', DOCS_BASE).href, fixes: [TS1241_FIX] };
+  }
+  if (/^TS23(?:22|45)$/.test(d.code) && /MadeByTrustHtml|TrustedHtml/.test(d.message)) {
+    const docs = new URL('../ui/template-syntax#trusted-html', DOCS_BASE).href;
+    return { ...d, docs, fixes: [TRUSTED_HTML_FIX] };
   }
   return d;
 }

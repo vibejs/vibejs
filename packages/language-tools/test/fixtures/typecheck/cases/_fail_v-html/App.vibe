@@ -1,0 +1,7 @@
+<script setup lang="ts">
+const { html } = defineProps<{ html: string }>()
+</script>
+
+<template>
+  <p v-html="html"></p>
+</template>

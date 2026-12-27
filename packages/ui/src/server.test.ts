@@ -5,8 +5,9 @@ import type { ComponentDef } from './internal.ts';
 import { ref } from './reactivity/ref.ts';
 import { createApp } from './runtime/app.ts';
 import { createHead, useHead } from './runtime/head.ts';
-import { setDynamicProps, setText, template, txt } from './runtime/dom.ts';
+import { setAttr, setDynamicProps, setText, template, txt } from './runtime/dom.ts';
 import { onBeforeMount, onBeforeUnmount, onMounted, onUnmounted } from './runtime/lifecycle.ts';
+import { renderEffect } from './runtime/renderEffect.ts';
 import { readServerState } from './runtime/serverState.ts';
 import { watch, watchEffect, watchPostEffect } from './runtime/watch.ts';
 import { RouterView } from './router/components.ts';
@@ -104,6 +105,18 @@ test('a server render writes properties as attributes', () => {
 });
 
 describe('renderToString', () => {
+  test('refuses a URL that runs code', () => {
+    const app = createApp({
+      render: () => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the template is an element
+        const el = template('<a>x</a>')() as Element;
+        renderEffect(() => setAttr(el, 'href', 'javascript:alert(1)'));
+        return el;
+      },
+    });
+    expect(() => renderToString(app)).toThrow('VIBE5403');
+  });
+
   test('returns one document and writes useHead records into the head', () => {
     const marker = document.createElement('i');
     document.body.append(marker);

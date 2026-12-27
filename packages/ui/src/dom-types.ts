@@ -7,9 +7,10 @@
 // `textContent` (v-text) on HTMLAttributes; exports limited to the public names and the event map
 // (`Events`, `EventHandlers`); ReservedProps follows the runtime `setRef` (no `ref_for` or
 // `ref_key`); NativeElements removed; a CSS length is not a number other than 0, which the browser
-// drops.
+// drops; `innerHTML` and `srcdoc` take `TrustedHtml`.
 // oxlint-disable typescript/no-explicit-any -- upstream attribute types bind any value on purpose
 import type * as CSS from 'csstype';
+import type { TrustedHtml } from './trusted-html.ts';
 
 export interface CSSProperties extends CSS.Properties, CSS.PropertiesHyphen {
   /**
@@ -236,8 +237,8 @@ export type ClassValue =
 
 export interface HTMLAttributes extends AriaAttributes, EventHandlers<Events> {
   [k: `data-${string}`]: unknown;
-  /** Sets the inner HTML, like `v-html`: the string runs as HTML, so only pass content you trust. */
-  innerHTML?: string | undefined;
+  /** Sets the inner HTML, like `v-html`: takes only HTML that went through `trustHtml()`. */
+  innerHTML?: TrustedHtml | undefined;
   textContent?: string | undefined;
 
   class?: ClassValue | undefined;
@@ -460,7 +461,8 @@ interface IframeHTMLAttributes extends HTMLAttributes {
   scrolling?: string | undefined;
   seamless?: Booleanish | undefined;
   src?: string | undefined;
-  srcdoc?: string | undefined;
+  /** The HTML of the frame, which runs with the rights of the page unless `sandbox` limits it. */
+  srcdoc?: TrustedHtml | undefined;
   width?: Numberish | undefined;
 }
 
@@ -858,8 +860,8 @@ interface WebViewHTMLAttributes extends HTMLAttributes {
 }
 
 interface SVGAttributes extends AriaAttributes, EventHandlers<Events> {
-  /** Sets the inner HTML, like `v-html`: the string runs as HTML, so only pass content you trust. */
-  innerHTML?: string | undefined;
+  /** Sets the inner HTML, like `v-html`: takes only HTML that went through `trustHtml()`. */
+  innerHTML?: TrustedHtml | undefined;
 
   /**
    * SVG Styling Attributes

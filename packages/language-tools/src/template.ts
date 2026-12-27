@@ -526,8 +526,11 @@ function attribute(node: AttributeNode, p: Props, el: ElementNode): void {
 }
 
 function staticValue(node: AttributeNode, w: Walk): void {
-  if (node.value) w.b.atom(quote(node.value.content), ...range(node.value), Preset.BOUND);
-  else w.b.atom('true', ...range({ loc: node.nameLoc }), Preset.BOUND);
+  if (node.value) {
+    w.b.atom(quote(node.value.content), ...range(node.value), Preset.BOUND);
+    // Constant markup needs no `trustHtml()`.
+    if (node.name === 'srcdoc') w.b.add(' as never');
+  } else w.b.atom('true', ...range({ loc: node.nameLoc }), Preset.BOUND);
 }
 
 /** Whether an `<option>` in this subtree binds its `:value`. */
