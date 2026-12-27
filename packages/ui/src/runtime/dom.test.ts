@@ -691,7 +691,31 @@ describe('the bounds of a range input', () => {
   });
 });
 
+describe('the state of a form control', () => {
+  it('is its attribute too, so that a reset of the form goes back to it', () => {
+    const form = document.createElement('form');
+    const [text, box] = [document.createElement('input'), document.createElement('input')];
+    form.append(text, box);
+    box.type = 'checkbox';
+    setProp(text, 'value', 'a');
+    setProp(box, 'checked', true);
+    text.value = 'typed';
+    box.checked = false;
+    form.reset();
+    expect([text.value, box.checked]).toEqual(['a', true]);
+    setProp(box, 'checked', false);
+    setProp(text, 'value', null);
+    expect(form.innerHTML).toBe('<input><input type="checkbox">');
+  });
+});
+
 describe('setDynamicProps', () => {
+  it('ignores a name that is empty', () => {
+    const el = document.createElement('p');
+    setDynamicProps(el, [{ '': 'a', id: 'b' }]);
+    expect(el.outerHTML).toBe('<p id="b"></p>');
+  });
+
   it('counts a class and a listener once that are own and inherited', () => {
     const el = document.createElement('p');
     const [own, shared, inherited] = [

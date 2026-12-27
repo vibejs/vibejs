@@ -202,9 +202,11 @@ function markSelected(el: HTMLSelectElement, value: unknown): void {
   let found = false;
   for (const option of el.querySelectorAll('option')) {
     // The server's DOM does not fall back to the text of an option without a value.
-    const optionValue = option.hasAttribute('value')
-      ? getValue(option)
-      : option.textContent.trim().replaceAll(/\s+/g, ' ');
+    const raw = getValue(option);
+    const optionValue =
+      isObject(raw) || option.hasAttribute('value')
+        ? raw
+        : option.textContent.trim().replaceAll(/\s+/g, ' ');
     const selected: boolean =
       Array.isArray(value) || value instanceof Set
         ? holds(value, optionValue)

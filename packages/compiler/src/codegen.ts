@@ -98,9 +98,11 @@ export function generate(
       code = ['($event) => { ', ...(prelude(scopes, body) ?? body), ' }'];
     } else {
       const fn = kind === 'path' ? parts : ['(', ...parts, ')'];
-      const pre = prelude(scopes, ['return ', ...fn, '(...args)']);
+      // A path can be undefined, as in `@click="maybe"`.
+      const run = kind === 'path' ? '?.(...args)' : '(...args)';
+      const pre = prelude(scopes, ['return ', ...fn, run]);
       if (pre) code = ['(...args) => { ', ...pre, ' }'];
-      else code = kind === 'path' ? ['(...args) => ', ...fn, '(...args)'] : parts;
+      else code = kind === 'path' ? ['(...args) => ', ...fn, run] : parts;
     }
     if (h.mods.length > 0) code = ['_withModifiers(', ...code, `, ${literal(h.mods)})`];
     if (h.keys.length > 0) code = ['_withKeys(', ...code, `, ${literal(h.keys)})`];

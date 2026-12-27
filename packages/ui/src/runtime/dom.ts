@@ -161,7 +161,8 @@ export function setProp(el: Element, key: string, v: unknown): void {
     if (old !== text || !('value' in props) || (tag === 'OPTION' && props.value !== v)) {
       Reflect.set(el, 'value', text);
     }
-    if (v == null) el.removeAttribute(key);
+    // The attribute too, as for `checked` and `selected`: `form.reset()` goes back to it.
+    setAttr(el, key, v);
     props.value = v;
     modelSync.get(el)?.();
     return;
@@ -191,6 +192,7 @@ export function setProp(el: Element, key: string, v: unknown): void {
     if (!remove) throw err;
   }
   if (remove) el.removeAttribute(key);
+  if (key === 'checked' || key === 'selected') setAttr(el, key, v);
   if (key === 'min' || key === 'max' || key === 'step') syncValue(el);
 }
 
@@ -414,7 +416,8 @@ export function setDynamicProps(
   const values: Record<string, unknown> = {};
   for (const source of sources) {
     for (const [key, value] of Object.entries({ ...source })) {
-      values[key] = key in values && isMergedKey(key) ? [values[key], value] : value;
+      // A dynamic argument without a value is ''.
+      if (key) values[key] = key in values && isMergedKey(key) ? [values[key], value] : value;
     }
   }
   channel.values = values;

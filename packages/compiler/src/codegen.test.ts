@@ -116,7 +116,7 @@ describe('generate', () => {
 
   it('moves every prop into RawProps.$ with a spread, in source order', () => {
     expect(render('<Item a="x" v-bind="fixed" :b="text" :[text]="count" />')).toContain(
-      '_createComponent(Item, { $: [() => ({ a: "x" }), () => $setup.fixed, () => ({ b: $setup.text }), () => ({ [$setup.text]: ($setup.count) })] }, {}, true)',
+      '_createComponent(Item, { $: [() => ({ a: "x" }), () => $setup.fixed, () => ({ b: $setup.text }), () => ({ [($setup.text) || ""]: ($setup.count) })] }, {}, true)',
     );
   });
 
@@ -144,7 +144,7 @@ describe('generate', () => {
     );
     expect(code).toContain('class: () => { const i = _for0.value; return (["a", i.id]) },');
     expect(code).toContain(
-      '"onUpdate:modelValue": () => ([($event) => { $setup.text = $event }, (...args) => { const i = _for0.value; return i.at(...args) }]),',
+      '"onUpdate:modelValue": () => ([($event) => { $setup.text = $event }, (...args) => { const i = _for0.value; return i.at?.(...args) }]),',
     );
     expect(
       render('<div><Item class="a" v-bind="fixed" :class="text" style="b" /></div>'),
@@ -168,7 +168,7 @@ describe('generate', () => {
       '<p @click="(e) => text.at(e)" @a="fixed.a" @b="count++" @c.stop.prevent="count++" @keydown.enter="count++" @d.once.capture="count++"></p>',
     );
     expect(code).toContain('_on(_n0, "click", (e) => $setup.text.at(e))');
-    expect(code).toContain('_on(_n0, "a", (...args) => $setup.fixed.a(...args))');
+    expect(code).toContain('_on(_n0, "a", (...args) => $setup.fixed.a?.(...args))');
     expect(code).toContain('_on(_n0, "b", ($event) => { $setup.count++ })');
     expect(code).toContain(
       '_on(_n0, "c", _withModifiers(($event) => { $setup.count++ }, ["stop", "prevent"]))',
@@ -193,7 +193,7 @@ describe('generate', () => {
       '_on(_n1, "click", ($event) => { const row = _for1.value; const i = _for1k.value; return $setup.items.push(row) })',
     );
     expect(code).toContain(
-      '_on(_n1, "a", (...args) => { const row = _for1.value; const i = _for1k.value; return row.go(...args) })',
+      '_on(_n1, "a", (...args) => { const row = _for1.value; const i = _for1k.value; return row.go?.(...args) })',
     );
     expect(code).toContain(
       '_renderEffect(() => { const { id, rows } = _for0.value; { const { cell } = _slot0; { const row = _for1.value; const i = _for1k.value; _setAttr(_n1, "x", ([id, row, cell])) } } })',

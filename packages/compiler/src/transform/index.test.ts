@@ -26,6 +26,12 @@ const cases: [string, string, string, string][] = [
     't0 = <a></a>\nn0 = t0\neffect setAttr(n0, "href", $setup.text)\neffect setAttr(n0, "title", $setup.text)\neffect setProp(n0, "foo", $setup.text)\neffect setProp(n0, "value", $setup.text)\nreturn n0\nABI renderEffect setAttr setProp template',
   ],
   [
+    'the event that a mouse button fires',
+    '<a @click.right="count++" @click.middle.stop="count++" @mousedown.right="count++"></a>',
+    '',
+    't0 = <a></a>\nn0 = t0\non(n0, "contextmenu", statements($setup.count++) mods=right)\non(n0, "mouseup", statements($setup.count++) mods=middle,stop)\non(n0, "mousedown", statements($setup.count++) mods=right)\nreturn n0\nABI on template withModifiers',
+  ],
+  [
     'the camelized name of an SVG attribute',
     '<svg :view-box.camel="text"></svg>',
     '',
@@ -53,7 +59,7 @@ const cases: [string, string, string, string][] = [
     'v-bind object and dynamic key fold into setDynamicProps',
     '<p id="x" :title="text" v-bind="fixed" :[text]="count" class="c" disabled @click="count++"></p>',
     '',
-    't0 = <p></p>\nn0 = t0\non(n0, "click", statements($setup.count++))\neffect setDynamicProps(n0, [{ "id": ("x"), "title": ($setup.text) }, ($setup.fixed), { [$setup.text]: ($setup.count), "class": ("c"), "disabled": ("") }])\nreturn n0\nABI on renderEffect setDynamicProps template',
+    't0 = <p></p>\nn0 = t0\non(n0, "click", statements($setup.count++))\neffect setDynamicProps(n0, [{ "id": ("x"), "title": ($setup.text) }, ($setup.fixed), { [($setup.text) || ""]: ($setup.count), "class": ("c"), "disabled": ("") }])\nreturn n0\nABI on renderEffect setDynamicProps template',
   ],
   [
     'static class merged inside setDynamicProps',
@@ -125,7 +131,7 @@ const cases: [string, string, string, string][] = [
     'component spread groups in source order',
     '<Item a="x" v-bind="fixed" :b="count" :[text]="count" />',
     '',
-    'n0 = component Item single spread [a="x"] ($setup.fixed) [b=$setup.count] ({ [$setup.text]: ($setup.count) })\nreturn n0\nABI createComponent',
+    'n0 = component Item single spread [a="x"] ($setup.fixed) [b=$setup.count] ({ [($setup.text) || ""]: ($setup.count) })\nreturn n0\nABI createComponent',
   ],
   [
     'component references',
@@ -155,7 +161,7 @@ const cases: [string, string, string, string][] = [
     'slot outlets with fallback and spread',
     '<slot name="x" :p="text" a b="c">fb</slot><slot v-bind="fixed" :q="text" :[text]="count" />',
     '',
-    't0 = fb\nn1 = slot x p=$setup.text a b="c"\n  n0 = t0\n  return n0\nn2 = slot default spread ($setup.fixed) [q=$setup.text] ({ [$setup.text]: ($setup.count) })\nreturn n1, n2\nABI createSlot template',
+    't0 = fb\nn1 = slot x p=$setup.text a b="c"\n  n0 = t0\n  return n0\nn2 = slot default spread ($setup.fixed) [q=$setup.text] ({ [($setup.text) || ""]: ($setup.count) })\nreturn n1, n2\nABI createSlot template',
   ],
   [
     'native v-model kinds',

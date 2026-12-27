@@ -45,6 +45,8 @@ const link = { href: 'https://vibejs.org', target: '_blank', rel: 'noopener' };
 </template>
 ```
 
+`:value`, `:checked` and `:selected` set the property and the attribute, so the reset of a form goes back to the bound state.
+
 A name that is a DOM property, such as `:srcObject`, `:readOnly` or `:scrollTop`, sets that property. On a custom element, `:name` sets the property when the element has one of that name, and the attribute otherwise.
 
 The `.prop` modifier always sets a DOM property and `.attr` always an attribute; `.camel` camelizes the name.
@@ -98,7 +100,7 @@ function type(event: Event) {
 </template>
 ```
 
-- Modifiers: `.stop` and `.prevent` call `stopPropagation()` and `preventDefault()`, `.self` ignores events from children, `.once`, `.capture` and `.passive` are listener options, `.ctrl`, `.alt`, `.shift` and `.meta` require the key, `.exact` requires exactly the keys listed, and `.left`, `.middle` and `.right` select the mouse button.
+- Modifiers: `.stop` and `.prevent` call `stopPropagation()` and `preventDefault()`, `.self` ignores events from children, `.once`, `.capture` and `.passive` are listener options, `.ctrl`, `.alt`, `.shift` and `.meta` require the key, `.exact` requires exactly the keys listed, and `.left`, `.middle` and `.right` select the mouse button. A browser fires `click` only for the primary button, so `@click.right` listens to `contextmenu` and `@click.middle` to `mouseup`.
 - On `keydown`, `keyup` and `keypress`, other modifiers name keys in kebab case: `.enter`, `.esc`, `.page-down`.
 - Each listener is attached to its own element with `addEventListener`; events are not delegated to a common ancestor. `event.currentTarget` is the element, and `.stop` in a handler stops the event from reaching listeners of ancestors.
 - The event name is static ([VIBE2303](/errors/VIBE2303)), and there is one attribute per event ([VIBE2302](/errors/VIBE2302)).
