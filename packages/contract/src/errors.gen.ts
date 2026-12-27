@@ -7,7 +7,7 @@ const MESSAGES = {
   VIBE9003: ["The contract entry \"{key}\" is not a route built with get, post, put, patch or del.","Build \"{key}\" with `get`, `post`, `put`, `patch` or `del`, for example `{key}: get('/')`.","Pass the route builders' results to `defineContract`, not the routes of another contract."],
   VIBE9004: ["The GET route \"{path}\" declares a body.","Move the inputs of \"{path}\" into `query`, or declare the route with `post` if it needs a body."],
   VIBE9005: ["files() was called with {reason}.","Pass a positive integer for `maxBytes` and for `maxFiles`, and a non-empty `types` list."],
-  VIBE9091: ["The call to \"{path}\" is missing the path param \"{param}\".","Pass `params.{param}` in the call input.","Check that the route path \"{path}\" is the one you meant to call."],
+  VIBE9091: ["The call to \"{path}\" has no usable value for the path param \"{param}\".","Pass `params.{param}` in the call input, with a value other than an empty string, `.` or `..`.","Do not make the call while the value is still empty, such as an id that has not loaded.","Check that the route path \"{path}\" is the one you meant to call."],
   VIBE9092: ["The call to \"{path}\" needs a FormData body.","Pass a `FormData` value as `body`, with one entry per file."],
 } as const;
 
