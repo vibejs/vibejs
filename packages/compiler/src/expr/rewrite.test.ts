@@ -26,10 +26,14 @@ describe('rewriteExpr', () => {
     ['a call', '{{ v(1) }}', '_unref(v)(1)'],
     ['a shorthand property', '{{ { v } }}', '{ v: _unref(v) }'],
     ['a constructor', '{{ new v(1) }}', 'new (_unref(v))(1)'],
-    ['an assignment', '<p @click="v = !v" />', 'v.value = !_unref(v)'],
+    ['an assignment', '<p @click="v = !v" />', 'return v.value = !_unref(v)'],
     ['an update', '<p @click="v++" />', 'v.value++'],
-    ['a member assignment', '<p @click="v.a = 1" />', '_unref(v).a = 1'],
-    ['a destructuring target', '<p @click="({ v } = $event)" />', '({ v: v.value } = $event)'],
+    ['a member assignment', '<p @click="v.a = 1" />', 'return _unref(v).a = 1'],
+    [
+      'a destructuring target',
+      '<p @click="({ v } = $event)" />',
+      'return ({ v: v.value } = $event)',
+    ],
   ])('unwraps an import that can hold a ref in %s', (_, template, expected) => {
     const { code, diagnostics } = rewrite(template, scopeOf({ v: 'import' }, [], {}, ['v']));
     expect(diagnostics).toStrictEqual([]);
@@ -138,9 +142,22 @@ describe('rewriteExpr', () => {
     expect(isSimpleHandler(exp)).toBe(kind !== 'statements');
   });
 
+  it('returns the value of a handler that is one expression, which can be a promise', () => {
+    const cases = [
+      ['// c\n f(1);', '// c\n return $setup.f(1);'],
+      ['f(1); f(2)', '$setup.f(1); $setup.f(2)'],
+      ['if (n) f(1)', 'if ($setup.n) $setup.f(1)'],
+      ['n++', '$setup.n++'],
+    ];
+    const scope = scopeOf({ f: 'const', n: 'const' });
+    for (const [exp, code] of cases) {
+      expect(rewrite(`<p @click="${exp}"></p>`, scope).code).toBe(code);
+    }
+  });
+
   it('binds $event only in a statement handler', () => {
     expect(rewrite(`<p @click="f($event)"></p>`, scopeOf({ f: 'const' })).code).toBe(
-      '$setup.f($event)',
+      'return $setup.f($event)',
     );
     expect(codes(`<p @click="$event"></p>`)).toStrictEqual(['VIBE2007']);
     expect(codes(`<p @click="() => $event"></p>`)).toStrictEqual(['VIBE2007']);

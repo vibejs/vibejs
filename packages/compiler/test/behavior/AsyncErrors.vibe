@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { onErrorCaptured } from '@usevibejs/ui';
+import Source from './AsyncErrorSource.vibe';
+
+const { log } = defineProps<{ log: (text: string) => void }>();
+
+onErrorCaptured((err, _, info) => {
+  log(`${(err as Error).message}: ${info}`);
+  return false;
+});
+</script>
+
+<template>
+  <Source />
+</template>

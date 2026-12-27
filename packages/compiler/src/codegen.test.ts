@@ -107,7 +107,7 @@ describe('generate', () => {
         '    a: () => "x",',
         '    done: () => true,',
         '    b: () => ({ x: 1 }),',
-        '    onPick: () => ($event) => { $setup.text = $event },',
+        '    onPick: () => ($event) => { return $setup.text = $event },',
         '  })',
         '  _insert(_n0, _n1, _n2)',
       ].join('\n'),
@@ -190,7 +190,7 @@ describe('generate', () => {
       '_createFor(() => { const { id, rows } = _for0.value; return rows }, (_for1, _for1k) => {',
     );
     expect(code).toContain(
-      '_on(_n1, "click", ($event) => { const row = _for1.value; const i = _for1k.value; $setup.items.push(row) })',
+      '_on(_n1, "click", ($event) => { const row = _for1.value; const i = _for1k.value; return $setup.items.push(row) })',
     );
     expect(code).toContain(
       '_on(_n1, "a", (...args) => { const row = _for1.value; const i = _for1k.value; return row.go(...args) })',

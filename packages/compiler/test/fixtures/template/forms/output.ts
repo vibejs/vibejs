@@ -38,7 +38,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   const _n3 = _createFor(() => $setup.tags, (_for0, _for0k) => {
     const _n1 = _t0()
     const _n2 = _txt(_n1)
-    _on(_n1, "keydown", _withKeys(_withModifiers(($event) => { const tag = _for0.value; const i = _for0k.value; $setup.tags.splice(i, 1) }, ["ctrl"]), ["enter"]))
+    _on(_n1, "keydown", _withKeys(_withModifiers(($event) => { const tag = _for0.value; const i = _for0k.value; return $setup.tags.splice(i, 1) }, ["ctrl"]), ["enter"]))
     _renderEffect(() => { const tag = _for0.value; const i = _for0k.value; _setClass(_n1, ({ first: i === 0 })) })
     _renderEffect(() => { const tag = _for0.value; const i = _for0k.value; _setText(_n2, _toDisplayString(tag)) })
     return _n1

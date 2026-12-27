@@ -29,7 +29,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   })
   _insert(_n0, _n7, _n8)
   _enter(_n7, _n9)
-  const _n1 = _createComponent(Field, { $: [() => $setup.extra, () => ({ modelValue: $setup.text, "onUpdate:modelValue": ($event) => { $setup.text = $event }, modelModifiers: ({ "trim": true }), label: "Name", onBlur: ($event) => { $setup.expanded = false } })] })
+  const _n1 = _createComponent(Field, { $: [() => $setup.extra, () => ({ modelValue: $setup.text, "onUpdate:modelValue": ($event) => { $setup.text = $event }, modelModifiers: ({ "trim": true }), label: "Name", onBlur: ($event) => { return $setup.expanded = false } })] })
   _insert(_n1, _n7, _n9)
   _enter(_n7, _n10)
   const _n2 = _createComponent(Panel, {}, {

@@ -8,7 +8,7 @@ import type { ShallowRef } from '../reactivity/ref.ts';
 import { warn } from '../warn.ts';
 import type { AppConfig, ComponentHandle } from './app.ts';
 import type { Block } from './block.ts';
-import { callWithErrorHandling } from './errorHandling.ts';
+import { callWithAsyncErrorHandling } from './errorHandling.ts';
 import type { RawProps } from './props.ts';
 import type { RawSlots } from './slots.ts';
 
@@ -165,11 +165,11 @@ export function setupInstance(api: string): ComponentInstance | null {
 }
 
 /**
- * Calls the `name` hooks of `instance` with it as the current instance; an error goes to the error
- * handler as `'<name> hook'`.
+ * Calls the `name` hooks of `instance` with it as the current instance; an error, also of a promise
+ * that a hook returns, goes to the error handler as `'<name> hook'`.
  */
 export function callHooks(instance: ComponentInstance, name: LifecycleHook): void {
   for (const hook of instance.hooks[name] ?? []) {
-    withInstance(instance, () => callWithErrorHandling(hook, instance, `${name} hook`));
+    withInstance(instance, () => callWithAsyncErrorHandling(hook, instance, `${name} hook`));
   }
 }
