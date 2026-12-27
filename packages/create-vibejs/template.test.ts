@@ -61,11 +61,22 @@ it('keeps the 100% coverage opt-in commented and lists the covered files', () =>
   );
 });
 
-it('forbids server imports in ui code and enables no type-aware rules', () => {
+it('forbids server imports in ui code, and process.env in server code', () => {
   const lint = json('.oxlintrc.json');
-  expect(lint.options).toBeUndefined();
   const ui = lint.overrides.find((o: { files: string[] }) => o.files.includes('ui/**'));
   const [, { paths, patterns }] = ui.rules['eslint/no-restricted-imports'];
   expect(paths.map((p: { name: string }) => p.name)).toEqual(['@usevibejs/server']);
   expect(patterns[0].group).toContain('@usevibejs/server/*');
+  const server = lint.overrides.find((o: { files: string[] }) => o.files.includes('server/src/**'));
+  expect(server.rules).toEqual({ 'node/no-process-env': 'error' });
+  expect(template('server/src/main.ts')).not.toContain('process.env');
+});
+
+it('lints with types, and has the package that does it', () => {
+  const lint = json('.oxlintrc.json');
+  expect(lint.options).toEqual({ typeAware: true });
+  expect(Object.keys(lint.rules)).toEqual(
+    expect.arrayContaining(['typescript/no-floating-promises', 'typescript/no-misused-promises']),
+  );
+  expect(json('package.json').devDependencies).toHaveProperty('oxlint-tsgolint');
 });

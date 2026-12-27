@@ -43,7 +43,7 @@ export default {
       ],
       vitest: { config: [], entry: ['**/*.test.ts'] },
       // Run by `vibejs check`.
-      ignoreDependencies: ['oxfmt', 'oxlint'],
+      ignoreDependencies: ['oxfmt', 'oxlint', 'oxlint-tsgolint'],
     },
     // A local package: its exports are the entries.
     'examples/todo-flags': {},

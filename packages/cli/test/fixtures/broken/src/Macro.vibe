@@ -1,6 +1,6 @@
 <script setup lang="ts">
-defineProps<{ a: string }>()
-defineProps<{ b: string }>()
+defineProps<{ a: string }>();
+defineProps<{ b: string }>();
 </script>
 
 <template>

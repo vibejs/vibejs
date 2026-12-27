@@ -219,6 +219,7 @@ describe('parseVitest', () => {
           message: 'AssertionError: expected 1 to be 2 // Object.is equality',
         },
       ],
+      notRun: [],
       passed: 1,
       failed: 1,
       skipped: 0,
