@@ -39,9 +39,7 @@ it('fails each test with a warning that it does not expect', () => {
   }
   const message = (title: string) =>
     tests.find((t) => t.title === `fails: ${title}`)!.failureMessages.join('\n');
-  expect(message('a warning in mount')).toContain(
-    '[VIBE5206] Nothing provides the injection key theme.',
-  );
+  expect(message('a warning in mount')).toContain('[VIBE5208] The template ref input');
   expect(message('a warning in mount')).toContain('at <Reader>');
   expect(message('an error that only the console showed')).toContain(
     '[VIBE5102] An error thrown in a setup function was not handled. no data',

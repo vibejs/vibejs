@@ -49,7 +49,7 @@ A component renders synchronously when it is created, so its `<script setup>` ca
 
 > {api}() can only be called synchronously inside a component's setup.
 
-Lifecycle hooks, `provide()`, `inject()`, `useTemplateRef()`, `useAttrs()`, `useSlots()`, `useId()` and `useModel()` belong to the component whose setup is running. Called anywhere else, such as after an `await` or in a timer, there is no component to attach them to, so the call does nothing and this warning is reported in development builds.
+Lifecycle hooks, `provide()`, `inject()`, `useTemplateRef()`, `useAttrs()`, `useSlots()`, `useId()` and `useModel()` belong to the component whose setup is running. Called anywhere else, such as after an `await` or in a timer, there is no component to attach them to, so the call does nothing and this warning is reported in development builds. `inject()` returns its default there, and throws this error without one.
 
 ### Fix
 
@@ -57,16 +57,16 @@ Lifecycle hooks, `provide()`, `inject()`, `useTemplateRef()`, `useAttrs()`, `use
 - Call {api}() before the first `await` of the setup code.
 - Use `app.runWithContext()` to call `inject()` outside a component.
 
-## VIBE5206: Injection not found
+## VIBE5206: No provider
 
-> Nothing provides the injection key {key}.
+> No provider for the injection key {key}.
 
-`inject()` looks up the key in the values provided by the parent components and by the app. When no parent and no plugin provides it and no default is given, `inject()` returns `undefined` and this warning is reported in development builds.
+`inject()` looks up the key in the values provided by the parent components and by the app. When no parent and no plugin provides it and no default is given, `inject()` throws this error.
 
 ### Fix
 
 - Call `provide()` with {key} in a parent component, or `app.provide()` before mounting.
-- Pass a default value as the second argument of `inject()`.
+- Pass a default as the second argument when the value may be absent, such as `inject(key, null)`.
 - Use the same key object for `provide()` and `inject()`: two `Symbol()` calls create two different keys.
 
 ## VIBE5207: Invalid dynamic component

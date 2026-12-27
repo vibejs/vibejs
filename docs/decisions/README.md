@@ -28,6 +28,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0036](0036-stricter-checks.md)                 | `vibejs check` and the template refuse checks that check nothing   | Accepted |
 | [0038](0038-stale-reads.md)                     | A change names the reads that it makes stale                       | Accepted |
 | [0039](0039-contract-lock.md)                   | A lock file for the API contract                                   | Accepted |
+| [0040](0040-inject-throws.md)                   | `inject()` throws without a provider                               | Accepted |
 
 ## Proposing a decision
 

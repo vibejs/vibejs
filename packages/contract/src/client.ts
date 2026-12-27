@@ -13,7 +13,7 @@ export interface ClientOptions {
   baseUrl: string;
   /** Sends the requests; default the global `fetch`. Tests pass `app.fetch`. */
   fetch?: (request: Request) => Promise<Response>;
-  /** Sent with every request; a function is called per request. */
+  /** Sent with every request; a function is called per request. When it fails, so does the call. */
   headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
 }
 
@@ -126,6 +126,10 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 const aborted = (error: unknown) =>
   error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
 
+/** The result of a call that got no response. */
+const unsent = (error: unknown) =>
+  fail(aborted(error) ? 'ABORTED' : 'NETWORK_ERROR', 0, undefined, message(error));
+
 // A signal with a function under this key gets each call that the signal is passed to.
 const CALL = Symbol.for('vibejs.call');
 
@@ -189,7 +193,14 @@ function sender(route: Route, options: ClientOptions) {
       body = JSON.stringify(input.body);
       headers.set('content-type', 'application/json');
     }
-    const base = typeof options.headers === 'function' ? await options.headers() : options.headers;
+    let base = options.headers;
+    if (typeof base === 'function') {
+      try {
+        base = new Headers(await base());
+      } catch (error) {
+        return unsent(error);
+      }
+    }
     for (const init of [base, input.headers, call.headers]) {
       new Headers(init).forEach((value, name) => headers.set(name, value));
     }
@@ -199,7 +210,7 @@ function sender(route: Route, options: ClientOptions) {
     try {
       response = await (options.fetch ? options.fetch(request) : fetch(request));
     } catch (error) {
-      return fail(aborted(error) ? 'ABORTED' : 'NETWORK_ERROR', 0, undefined, message(error));
+      return unsent(error);
     }
 
     if (!response.ok) {

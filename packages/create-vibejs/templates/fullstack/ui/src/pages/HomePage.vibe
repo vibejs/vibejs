@@ -2,7 +2,7 @@
 import { computed, inject, useAsync } from '@usevibejs/ui';
 import { API } from '../api.ts';
 
-const api = inject(API)!;
+const api = inject(API);
 // Loads on mount and is aborted when the page unmounts; `error` holds a failed request.
 const { data, error } = useAsync((signal) => api.health.get(undefined, { signal }));
 const status = computed(() => error.value?.code ?? data.value?.status ?? 'checking');

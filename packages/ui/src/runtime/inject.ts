@@ -21,7 +21,7 @@ export function provide<T, K = InjectionKey<T> | string | number>(
   instance.provides[key as PropertyKey] = value;
 }
 
-export function inject<T>(key: InjectionKey<T> | string): T | undefined;
+export function inject<T>(key: InjectionKey<T> | string): T;
 export function inject<T>(key: InjectionKey<T> | string, def: T, treatDefaultAsFactory?: false): T;
 export function inject<T>(
   key: InjectionKey<T> | string,
@@ -31,24 +31,24 @@ export function inject<T>(
 /**
  * The value that the nearest ancestor (or the app) provides for `key`; in
  * `app.runWithContext()`, the app's. Without one, the default (`def()` with
- * `treatDefaultAsFactory`), else `undefined` and a VIBE5206 warning.
+ * `treatDefaultAsFactory`), else it throws VIBE5206. An explicit `undefined` is a default.
  */
 export function inject(key: InjectionKey<unknown> | string, ...rest: unknown[]): unknown {
   const instance = currentInstance;
   // `app.runWithContext()` wins, even inside a component's setup.
   const provides =
     currentApp?.provides ?? instance?.parent?.provides ?? instance?.appContext.provides;
-  if (!provides) {
-    if (__DEV__) warn(vibeError('VIBE5205', { api: 'inject' }));
-    return undefined;
-  }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a key is a symbol or a string
   const k = key as PropertyKey;
-  if (k in provides) return provides[k];
+  if (provides && k in provides) return provides[k];
+  if (!rest.length) {
+    throw provides
+      ? vibeError('VIBE5206', { key: String(key) })
+      : vibeError('VIBE5205', { api: 'inject' });
+  }
+  if (__DEV__ && !provides) warn(vibeError('VIBE5205', { api: 'inject' }));
   const [def, factory] = rest;
-  if (rest.length) return factory && isFunction(def) ? def() : def;
-  if (__DEV__) warn(vibeError('VIBE5206', { key: String(key) }), instance);
-  return undefined;
+  return factory && isFunction(def) ? def() : def;
 }
 
 /** Whether `inject()` can run here: in a component's setup or in `app.runWithContext()`. */

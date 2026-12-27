@@ -51,7 +51,7 @@ Check it with `vibejs request GET /api/users --json` while `vibejs dev` runs.
 - In the page, get the API client that `ui/src/api.ts` creates with `createClient`, and load data with `useAsync`:
 
 ```ts
-const api = inject(API)!;
+const api = inject(API);
 const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 ```
 

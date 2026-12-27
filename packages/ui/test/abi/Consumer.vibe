@@ -2,7 +2,7 @@
 import { inject, useId } from '@usevibejs/ui';
 import { ThemeKey } from './keys.ts';
 
-const theme = inject(ThemeKey)!;
+const theme = inject(ThemeKey);
 const user = inject('user', 'guest');
 const locale = inject('locale', () => 'en', true);
 const id = useId();

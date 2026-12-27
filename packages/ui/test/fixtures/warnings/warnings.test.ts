@@ -1,16 +1,21 @@
 // User tests that cause warnings. The title says how each test must end.
-import { inject, onBeforeUnmount, onScopeDispose, type Component } from '@usevibejs/ui';
+import { onBeforeUnmount, onScopeDispose, useTemplateRef, type Component } from '@usevibejs/ui';
 import { expectWarning, mount } from '@usevibejs/ui/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
+/** Warns VIBE5208. */
+const registerTwice = () => {
+  useTemplateRef('input');
+  useTemplateRef('input');
+};
 const Reader: Component = {
   name: 'Reader',
-  setup: () => void inject('theme'),
+  setup: registerTwice,
   render: () => [],
 };
 const Leaver: Component = {
   name: 'Leaver',
-  setup: () => onBeforeUnmount(() => void inject('theme')),
+  setup: () => onBeforeUnmount(registerTwice),
   render: () => [],
 };
 const Broken: Component = {
@@ -38,12 +43,12 @@ it('fails: a warning that a handler of the app takes', () => {
 });
 
 it('fails: an expected warning that does not appear', () => {
-  expectWarning('VIBE5206');
+  expectWarning('VIBE5208');
   mount(Broken, { plugins: [(app) => void (app.config.errorHandler = () => {})] });
 });
 
 it('fails: another warning than the expected one', () => {
-  expectWarning('VIBE5206');
+  expectWarning('VIBE5208');
   mount(Reader);
   onScopeDispose(() => {});
 });
@@ -51,7 +56,7 @@ it('fails: another warning than the expected one', () => {
 it('passes: an expected warning', () => {
   mount(Reader);
   mount(Reader);
-  expectWarning('VIBE5206');
+  expectWarning('VIBE5208');
 });
 
 it('passes: no warning', () => {

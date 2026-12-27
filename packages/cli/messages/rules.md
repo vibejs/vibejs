@@ -46,7 +46,7 @@ It reports nothing when the object is passed on as a whole, when another file ca
 import { inject, useAsync } from '@usevibejs/ui';
 import { API } from '../api.ts';
 
-const api = inject(API)!;
+const api = inject(API);
 const { data: todos, error } = useAsync((signal) => api.todos.list(undefined, { signal }));
 </script>
 

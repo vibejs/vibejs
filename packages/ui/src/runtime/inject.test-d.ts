@@ -22,9 +22,11 @@ app.provide(key, ref(1));
 app.provide(key, 1);
 expectTypeOf(app.provide('name', 1)).toEqualTypeOf<App>();
 
-// inject(): undefined without a default; the default's type, or a factory's result.
-expectTypeOf(inject(key)).toEqualTypeOf<Ref<number> | undefined>();
-expectTypeOf(inject<string>('name')).toEqualTypeOf<string | undefined>();
+// inject(): the type of the key; with a default also the default's type, or a factory's result.
+expectTypeOf(inject(key)).toEqualTypeOf<Ref<number>>();
+expectTypeOf(inject<string>('name')).toEqualTypeOf<string>();
+expectTypeOf(inject(key, null)).toEqualTypeOf<Ref<number> | null>();
+expectTypeOf(inject(key, undefined)).toEqualTypeOf<Ref<number> | undefined>();
 expectTypeOf(inject(key, ref(0))).toEqualTypeOf<Ref<number>>();
 expectTypeOf(inject('name', 'guest')).toEqualTypeOf<string>();
 expectTypeOf(inject(key, () => ref(0), true)).toEqualTypeOf<Ref<number>>();
@@ -52,7 +54,7 @@ provide(numberKey, 1);
 provide(numberKey, 'foo');
 // @ts-expect-error the key provides a number
 provide(numberKey, null);
-expectTypeOf(inject(numberKey)).toEqualTypeOf<number | undefined>();
+expectTypeOf(inject(numberKey)).toEqualTypeOf<number>();
 expectTypeOf(inject(numberKey, 1)).toEqualTypeOf<number>();
 expectTypeOf(inject(numberKey, () => 1, true)).toEqualTypeOf<number>();
 expectTypeOf(inject('foo', () => 1)).toExtend<() => number>();

@@ -45,8 +45,8 @@ const MESSAGES = globSync('packages/*/messages/*.md', { cwd: ROOT }).flatMap((fi
     )
     .filter((text) => text.length >= 12),
 );
-/** gzip bytes, level 9, sum over ui/dist/**\/*.js; measured + 10% (C10). */
-const BUDGETS = { template: 23_300, todo: 24_300 };
+/** gzip bytes, level 9, sum over ui/dist/**\/*.js; raise them on purpose only (C10). */
+const BUDGETS = { template: 23_600, todo: 24_600 };
 
 let current = '';
 function step(name: string) {

@@ -532,7 +532,7 @@ provide('add', () => n.value++);
       Middle: `
 <Leaf />`,
       Leaf: `
-const n = inject<{ value: number }>('n')!;
+const n = inject<{ value: number }>('n');
 const add = inject<() => void>('add')!;
 const other = inject('other', 'default');
 ---

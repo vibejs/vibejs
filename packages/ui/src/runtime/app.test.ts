@@ -20,6 +20,7 @@ import { onMounted, onUnmounted } from './lifecycle.ts';
 import { currentInstance, type ComponentInstance } from './instance.ts';
 import { renderEffect } from './renderEffect.ts';
 import { nextTick } from './scheduler.ts';
+import { useTemplateRef } from './templateRef.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -40,6 +41,12 @@ const comp = (
   },
   ...extra,
 });
+
+/** Warns VIBE5208. */
+const registerTwice = () => {
+  useTemplateRef('input');
+  useTemplateRef('input');
+};
 
 /** The first line of each `console.warn` call. */
 const warnings = (spy: { mock: { calls: unknown[][] } }): string[] =>
@@ -144,12 +151,12 @@ describe('api: createApp', () => {
   });
 
   test('provide', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let missing: unknown;
     let values: unknown[] = [];
     const Child = comp(() => values.join(','), {
       setup: () => {
         values = [inject('foo'), inject('bar')];
-        inject('__proto__');
+        missing = thrownCode(() => inject('__proto__'));
       },
     });
     const Root: ComponentDef = {
@@ -167,12 +174,10 @@ describe('api: createApp', () => {
     const root = document.createElement('div');
     app.mount(root);
     expect(root.innerHTML).toBe('3,2');
-    expect(warnings(spy)).toEqual(['[VIBE5206] Nothing provides the injection key __proto__.']);
-    expect(warnedCodes(spy)).toContain('VIBE5206');
+    expect(missing).toBe('VIBE5206');
   });
 
   test('runWithContext', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const app = createApp({
       setup: () => {
         provide('foo', 'should not be seen');
@@ -202,11 +207,7 @@ describe('api: createApp', () => {
     ).toBe(1);
 
     // ensure the context is restored
-    inject('foo');
-    expect(warnings(spy)).toEqual([
-      "[VIBE5205] inject() can only be called synchronously inside a component's setup.",
-    ]);
-    expect(warnedCodes(spy)).toContain('VIBE5205');
+    expect(thrownCode(() => inject('foo'))).toBe('VIBE5205');
   });
 
   test('component, directive and mixin throw VIBE5301, in prod too', () => {
@@ -313,7 +314,7 @@ describe('api: createApp', () => {
     const handler = vi.fn<(...args: unknown[]) => void>();
     const Child: ComponentDef = {
       name: 'Child',
-      setup: () => void inject('missing'),
+      setup: () => registerTwice(),
       render: () => [],
     };
     const app = createApp({ name: 'Hello', render: () => createComponent(Child) });
@@ -323,7 +324,7 @@ describe('api: createApp', () => {
     app.use(undefined as unknown as Plugin);
     expect(handler).toHaveBeenCalledTimes(2);
     const [[msg, instance, trace], [pluginMsg, noInstance, emptyTrace]] = handler.mock.calls;
-    expect(msg).toMatch(/^\[VIBE5206\] Nothing provides the injection key missing\./);
+    expect(msg).toMatch(/^\[VIBE5208\] The template ref input /);
     expect(instance).toMatchObject({ name: 'Child', parent: { name: 'Hello', parent: null } });
     expect(trace).toBe('at <Child>\nat <Hello>');
     expect(pluginMsg).toMatch(/^\[VIBE5304\]/);
@@ -334,7 +335,7 @@ describe('api: createApp', () => {
 
   test('config.warnHandler traces an anonymous component', () => {
     const handler = vi.fn<(...args: unknown[]) => void>();
-    const app = createApp({ setup: () => void inject('x'), render: () => [] });
+    const app = createApp({ setup: () => registerTwice(), render: () => [] });
     app.config.warnHandler = handler;
     app.mount(document.createElement('div'));
     expect(handler.mock.calls[0][2]).toBe('at <Anonymous>');

@@ -42,8 +42,8 @@ it('fails a test with each different warning', () => {
     warn(missing('b'));
   });
   expect(message?.match(/\[VIBE5206\].*/g)).toEqual([
-    '[VIBE5206] Nothing provides the injection key a.',
-    '[VIBE5206] Nothing provides the injection key b.',
+    '[VIBE5206] No provider for the injection key a.',
+    '[VIBE5206] No provider for the injection key b.',
   ]);
 });
 

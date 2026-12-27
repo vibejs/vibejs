@@ -3,7 +3,7 @@ import { inject, ref, useAsync } from '@usevibejs/ui';
 import { onBeforeRouteLeave, useRoute } from '@usevibejs/ui/router';
 import { API } from './api.ts';
 
-const api = inject(API)!;
+const api = inject(API);
 const route = useRoute('user');
 const { data: user, error, loading } = useAsync((signal) =>
   api.users.one({ params: { id: Number(route.params.id) } }, { signal }),
