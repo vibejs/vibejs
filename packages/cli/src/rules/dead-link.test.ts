@@ -124,7 +124,8 @@ import { RouterLink } from '@usevibejs/ui/router';
 `,
     ...more,
   });
-  return diagnostics.map((d) => (d.range.start.character < 40 ? 'RouterLink' : 'a'));
+  const links = diagnostics.filter((d) => d.code === 'VIBE8703');
+  return links.map((d) => (d.range.start.character < 40 ? 'RouterLink' : 'a'));
 }
 
 /** Creates the router with `routes`. */

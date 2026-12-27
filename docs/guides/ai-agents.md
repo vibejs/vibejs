@@ -62,6 +62,7 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.                            |
 | [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once.                      |
 | [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with. |
+| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                |
 | [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                |
 | [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                       |
 | [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                |
