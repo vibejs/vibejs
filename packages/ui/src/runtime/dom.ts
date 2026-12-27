@@ -9,7 +9,8 @@
 // The element ABI: templates, node walkers and the setters that render effects call. Setters keep
 // their state in WeakMaps, never on the element, and touch no global DOM object at module level.
 import { isRef, toRaw } from '../reactivity/dep.ts';
-import { hyphenate, isFunction, isObject, toText } from '../shared.ts';
+import { hyphenate, isFunction, isMergedKey, isObject, toText } from '../shared.ts';
+import { callHandlers } from './errorHandling.ts';
 import { on } from './events.ts';
 import {
   claimHydrationNode,
@@ -20,6 +21,7 @@ import {
   isMarkingRanges,
   noteHydrationMismatch,
 } from './hydrateState.ts';
+import { currentInstance } from './instance.ts';
 
 /**
  * Returns a factory of the node that `html` parses to. `html` has exactly one root and parses
@@ -332,9 +334,9 @@ function setKey(el: Element, channel: Channel, key: string, v: unknown, fallthro
     // A model listener of a component is not a DOM event.
     if (key.startsWith('onUpdate:') || channel.listening.has(key)) return;
     channel.listening.add(key);
+    const instance = currentInstance;
     on(el, key[2] === ':' ? key.slice(3) : hyphenate(key.slice(2)), (e) => {
-      const handler = channel.values[key];
-      return isFunction(handler) ? Reflect.apply(handler, el, [e]) : undefined;
+      callHandlers(channel.values[key], instance, 'native event handler', [e], el);
     });
   } else if (shouldSetAsProp(el, key, v)) setProp(el, key, v);
   else setAttr(el, key, v);
@@ -342,8 +344,9 @@ function setKey(el: Element, channel: Channel, key: string, v: unknown, fallthro
 
 /**
  * Applies `v-bind="obj"` objects (and, with `fallthrough`, the attributes a component inherits).
- * `sources` merge with the last one winning; `class` and `style` go to their setters, `on*` keys
- * to listeners, other keys to `setProp` or `setAttr` by the element's DOM properties. A key that
+ * `sources` merge: `class`, `style` and `on*` keys add up, and the last one wins for other keys.
+ * `class` and `style` go to their setters, `on*` keys to listeners, other keys to `setProp` or
+ * `setAttr` by the element's DOM properties. A key that
  * was applied last time but is now absent is removed. The own and the inherited channel are
  * tracked apart. Codegen calls it inside one render effect per element.
  */
@@ -362,7 +365,12 @@ export function setDynamicProps(
   }
   const channel = pair[+fallthrough];
   const prev = channel.values;
-  const values: Record<string, unknown> = Object.assign({}, ...sources);
+  const values: Record<string, unknown> = {};
+  for (const source of sources) {
+    for (const [key, value] of Object.entries({ ...source })) {
+      values[key] = key in values && isMergedKey(key) ? [values[key], value] : value;
+    }
+  }
   channel.values = values;
   for (const key in prev) if (!(key in values)) setKey(el, channel, key, undefined, fallthrough);
   for (const key in values) setKey(el, channel, key, values[key], fallthrough);

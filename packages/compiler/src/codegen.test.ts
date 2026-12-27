@@ -138,6 +138,21 @@ describe('generate', () => {
     );
   });
 
+  it('merges class, style and listeners that come from two sources into arrays', () => {
+    const code = render(
+      '<div><Item v-for="i in items" :key="i.id" class="a" :class="i.id" v-model="text" @update:model-value="i.at" /></div>',
+    );
+    expect(code).toContain('class: () => { const i = _for0.value; return (["a", i.id]) },');
+    expect(code).toContain(
+      '"onUpdate:modelValue": () => ([($event) => { $setup.text = $event }, (...args) => { const i = _for0.value; return i.at(...args) }]),',
+    );
+    expect(
+      render('<div><Item class="a" v-bind="fixed" :class="text" style="b" /></div>'),
+    ).toContain(
+      '{ $: [() => ({ class: "a" }), () => $setup.fixed, () => ({ class: $setup.text, style: "b" })] }',
+    );
+  });
+
   it('compiles <slot> to createSlot with props and a fallback', () => {
     expect(render('<div><slot name="x" :a="text">no</slot></div>')).toContain(
       '_createSlot("x", {\n    a: () => $setup.text,\n  }, () => {',

@@ -808,8 +808,16 @@ function propList(s: State, env: Env) {
   const props: PropIR[] = [];
   let spread = false;
   const add = (prop: PropIR) => {
-    props.push(prop);
     const last = groups.at(-1);
+    // The runtime merges these keys across groups.
+    if (Array.isArray(last) && /^(?:class$|style$|on[^a-z])/.test(prop.key)) {
+      const same = last.find((p) => p.key === prop.key);
+      if (same) {
+        same.value = [same.value, prop.value].flat();
+        return;
+      }
+    }
+    props.push(prop);
     if (Array.isArray(last)) last.push(prop);
     else groups.push([prop]);
   };
@@ -887,7 +895,8 @@ function componentItem(s: State, el: ElementNode, env: Env): Item {
         const target = modelTarget(s, p, env);
         if (!target) break;
         add({ key: name, value: target.get, loc });
-        add({ key: `onUpdate:${name}`, value: target.set, loc });
+        // The key that `@update:my-title` has too.
+        add({ key: `onUpdate:${camelize(name)}`, value: target.set, loc });
         if (p.modifiers.length > 0) {
           const mods = p.modifiers.map((m) => `${JSON.stringify(m.content)}: true`);
           add({ key: `${name}Modifiers`, value: join(`{ ${mods.join(', ')} }`), loc });

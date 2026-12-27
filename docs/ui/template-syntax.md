@@ -49,7 +49,7 @@ The `.prop` modifier always sets a DOM property and `.attr` always an attribute;
 
 ## Class and style
 
-`:class` takes a string, an object whose keys are added when their values are truthy, or an array of these. `:style` takes a string, an object of CSS properties in camelCase or kebab-case, or an array. CSS custom properties (`--name`) and `!important` work in both forms. A static `class` or `style` and the bound one are merged.
+`:class` takes a string, an object whose keys are added when their values are truthy, or an array of these. `:style` takes a string, an object of CSS properties in camelCase or kebab-case, or an array. CSS custom properties (`--name`) and `!important` work in both forms. A static `class` or `style`, the bound one and the one of a `v-bind` object are merged, on elements and on components.
 
 ```vibe
 <script setup lang="ts">

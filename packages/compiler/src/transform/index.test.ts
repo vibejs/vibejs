@@ -107,7 +107,7 @@ const cases: [string, string, string, string][] = [
     'component props, events and models',
     '<Item a="x" done :n="count" @pick="count++" @update:model-value="count++" v-model:title.trim="text" v-model="text" :b.camel="count" />',
     '',
-    'n0 = component Item single a="x" done n=$setup.count onPick=statements($setup.count++) onUpdate:modelValue=statements($setup.count++) title=$setup.text onUpdate:title=statements($setup.text = $event) titleModifiers={ "trim": true } modelValue=$setup.text onUpdate:modelValue=statements($setup.text = $event) b=$setup.count\nreturn n0\nABI createComponent',
+    'n0 = component Item single a="x" done n=$setup.count onPick=statements($setup.count++) onUpdate:modelValue=statements($setup.count++)+onUpdate:modelValue=statements($setup.text = $event) title=$setup.text onUpdate:title=statements($setup.text = $event) titleModifiers={ "trim": true } modelValue=$setup.text b=$setup.count\nreturn n0\nABI createComponent',
   ],
   [
     'component spread groups in source order',

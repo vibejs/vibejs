@@ -146,7 +146,10 @@ export function generate(fileName: string, text: string): GeneratedFile {
       // Limitation: a name with only forwarded outlets has no props that do not read the slot itself,
       // so they are `any`; type them from the forwarded props if a cycle-free form is found.
       const direct = all.filter((k) => !w.forwarded.has(k));
-      const props = direct.map((k) => `typeof __vibe_s${k}`).join(' | ') || 'any';
+      // A module-level name: the exported type cannot name a `var` of the template block when
+      // declarations are emitted (`composite`). The `!` is for outlets in conditional blocks.
+      for (const k of direct) b.add(`const __vibe_o${k} = __vibe_s${k}!;\n`);
+      const props = direct.map((k) => `typeof __vibe_o${k}`).join(' | ') || 'any';
       return `${key(name)}?: (props: ${props}) => unknown`;
     });
     b.add(`type __VibeSlots = ${members(slots)};\n`);

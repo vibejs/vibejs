@@ -12,6 +12,14 @@ exports[`components --json lists the todo components 1`] = `
   },
   {
     "diagnostics": [],
+    "file": "ui/src/Layout.vibe",
+    "models": [],
+    "name": "Layout",
+    "props": [],
+    "types": {},
+  },
+  {
+    "diagnostics": [],
     "file": "ui/src/pages/TodoPage.vibe",
     "models": [],
     "name": "TodoPage",

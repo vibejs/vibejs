@@ -75,6 +75,7 @@ const argText = (a: ArgIR): string => {
 };
 
 const propText = ({ key, value }: PropIR): string => {
+  if (Array.isArray(value)) return value.map((v) => propText({ key, value: v, loc: 0 })).join('+');
   if (typeof value === 'string') return `${key}=${JSON.stringify(value)}`;
   if (value === true) return key;
   return `${key}=${'mods' in value ? handlerText(value) : expr(value)}`;

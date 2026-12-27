@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from '@usevibejs/ui/router';
+import Layout from './Layout.vibe';
 </script>
 
 <template>
-  <header>
-    <RouterLink to="/">Todos</RouterLink>
-  </header>
-  <main>
+  <Layout>
+    <template #header>
+      <RouterLink to="/">Todos</RouterLink>
+    </template>
     <RouterView />
-  </main>
+  </Layout>
 </template>

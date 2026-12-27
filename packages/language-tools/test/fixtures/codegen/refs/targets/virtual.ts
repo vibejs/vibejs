@@ -23,7 +23,8 @@ const __vibe_setup = { Comp, setEl };
     __vibe.el(__vibe.tags.p)({ });
   __vibe.el(__vibe.tags.p)({ ref: setEl });
 }
-type __VibeSlots = { default?: (props: typeof __vibe_s0) => unknown };
+const __vibe_o0 = __vibe_s0!;
+type __VibeSlots = { default?: (props: typeof __vibe_o0) => unknown };
 type __VibeExposed = {};
 type __VibeRefs = { input: HTMLElementTagNameMap extends Record<'input', infer E> ? E : Element; comp: ReturnType<typeof __vibe.unrefs<{ c: typeof Comp }>>['c'] extends infer __VibeC extends Parameters<typeof __vibe.component>[0] ? ReturnType<ReturnType<typeof __vibe.component<__VibeC>>>['exposed'] : unknown; rows: (ReturnType<typeof __vibe.unrefs<{ c: typeof Comp }>>['c'] extends infer __VibeC extends Parameters<typeof __vibe.component>[0] ? ReturnType<ReturnType<typeof __vibe.component<__VibeC>>>['exposed'] : unknown)[]; circle: SVGElementTagNameMap extends Record<'circle', infer E> ? E : Element; widget: HTMLElementTagNameMap extends Record<'x-widget', infer E> ? E : Element; slotted: HTMLElementTagNameMap extends Record<'p', infer E> ? E : Element };
 type __VibeModels = {};

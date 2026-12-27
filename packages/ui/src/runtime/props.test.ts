@@ -56,6 +56,22 @@ describe('props', () => {
     expect({ ...attrs }).toEqual({ id: 'x' });
   });
 
+  test('merge the listeners of every source, and one object only once', () => {
+    const calls: string[] = [];
+    const inherited = { onClick: () => calls.push('inherited'), onPick: () => calls.push('bound') };
+    const { attrs, ctx } = create(
+      { __emits: ['pick'] },
+      withSources({
+        onClick: () => () => calls.push('own'),
+        onPick: () => () => calls.push('static'),
+        $: [() => inherited, () => null, () => inherited, () => ({ ...inherited })],
+      }),
+    );
+    expect(attrs.onClick).toEqual([expect.any(Function), inherited.onClick]);
+    ctx.emit('pick');
+    expect(calls).toEqual(['static', 'bound']);
+  });
+
   test('read the last v-bind object that has the key, else the static getter', () => {
     const { props } = create(
       { __propKeys: ['a', 'b', 'c'] },

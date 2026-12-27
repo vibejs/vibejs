@@ -1,5 +1,6 @@
 // Upstream: vuejs/core@bf5f0dd877dd3c23ce85c2cbc1dd771567e84c8c packages/runtime-core/src/errorHandling.ts (MIT)
 import { vibeError } from '../errors.gen.ts';
+import { isFunction } from '../shared.ts';
 import { formatTrace, logError } from '../warn.ts';
 import type { ComponentInstance, LifecycleHook } from './instance.ts';
 
@@ -80,4 +81,23 @@ export function callWithAsyncErrorHandling<A extends unknown[], R>(
     });
   }
   return result;
+}
+
+/**
+ * Calls a listener, or each one of merged listeners (an array), with `this` as `self`. An error in
+ * one does not stop the others.
+ * shortcut: `stopImmediatePropagation()` in one does not skip the merged ones after it; patch the
+ * event as Vue does when an app needs it.
+ */
+export function callHandlers(
+  handler: unknown,
+  instance: ComponentInstance | null,
+  info: ErrorInfo,
+  args: unknown[],
+  self?: unknown,
+): void {
+  for (const fn of [handler].flat(Infinity)) {
+    if (!isFunction(fn)) continue;
+    callWithAsyncErrorHandling(() => Reflect.apply(fn, self, args), instance, info);
+  }
 }
