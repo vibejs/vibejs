@@ -23,6 +23,34 @@ async function toggle(id: string) {
 }
 ```
 
+## VIBE8708: Ref object in a condition
+
+> `{expression}` is a ref object, not its value, so a condition on it always has the same result.
+
+A ref is an object, so it is always truthy and never `null` or `undefined`. A template reads a top-level ref by its value, but not a ref inside another object: after `const users = useAsync(load)`, `v-if="users.loading"` tests the ref and is always true. In a script every ref needs `.value`.
+
+`vibejs check` reports a ref in `v-if`, `v-else-if`, `v-show` and the object of a `:class`, in `if`, `while` and `for`, with `!`, `&&`, `||`, `??` and `?:`, in a comparison with `null` or `undefined`, in `Boolean()` and in the callback of an array method such as `filter()`. A value that is not always a ref, such as `Ref<boolean> | undefined`, is not reported.
+
+### Fix
+
+- Read the value: `{expression}.value`.
+- In a template, destructure the object in `<script setup>` and use the ref by its name, as in the example below.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { useAsync } from '@usevibejs/ui';
+
+const { data, loading } = useAsync(async () => 'done');
+</script>
+
+<template>
+  <p v-if="loading">Loading…</p>
+  <p v-else>{{ data }}</p>
+</template>
+```
+
 ## VIBE8790: Exception without a rule or a reason
 
 > A `vibe-allow` exception needs a rule code and a reason.
