@@ -26,6 +26,9 @@ const MESSAGES = {
   VIBE8504: ["`ui/src/routes.ts` cannot be read statically: {reason}.","Keep `export const routes = defineRoutes([...])` with an array literal; see the router docs."],
   VIBE8601: ["{file} has {problem}; vibejs agents sync only edits text between one BEGIN and one END marker.","Restore or delete both marker lines, then run `vibejs agents sync`."],
   VIBE8602: [".mcp.json is {problem}; vibejs agents sync only sets mcpServers.vibejs in a JSON object.","Make `.mcp.json` valid JSON with an object `mcpServers`, or delete it, then run `vibejs agents sync`."],
+  VIBE8701: ["The result of `{call}` is never read, so a failed request goes unnoticed.","Read the result and show the failure: `const r = await {call}; if (!r.ok) error.value = r.error.code;`.","With several calls, check each result: `const failed = (await Promise.all(calls)).find((r) => !r.ok);`.","When the failure does not matter, say why on the line before: `// vibe-allow VIBE8701: reason`."],
+  VIBE8790: ["A `vibe-allow` exception needs a rule code and a reason.","Write `// vibe-allow VIBE8701: reason`, or `<!-- vibe-allow VIBE8701: reason -->` in a template.","Remove the comment and fix the code below it."],
+  VIBE8791: ["This exception suppresses no {code} error.","Remove the comment when the code below it is fixed.","Move the comment to the line before the one that `vibejs check` reports."],
 } as const;
 
 export const vibeError: VibeErrorFactory<typeof MESSAGES> = defineErrors(() => MESSAGES);

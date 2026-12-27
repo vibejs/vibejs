@@ -13,7 +13,7 @@ interface Pos {
   length?: number;
 }
 
-const rel = (root: string, file: string) =>
+export const rel = (root: string, file: string): string =>
   relative(root, resolve(root, file)).replaceAll('\\', '/');
 
 /** A diagnostic at `pos`; without one, the range is 0:0 and `loc` the bare file. */

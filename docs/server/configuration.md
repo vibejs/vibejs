@@ -108,8 +108,33 @@ A cookie name must be an RFC 9110 token ([VIBE9504](/errors/VIBE9504)).
 | `basePath`          | `''`      | Prefix of every route, such as `/api` ([VIBE9405](/errors/VIBE9405)).                                                                                                                                    |
 | `bodyLimit`         | 1 MiB     | The largest request body in bytes, for middleware and handlers alike; larger bodies get 413. A `files()` route uses its `maxBytes` instead. It also covers an app that middleware passes requests on to. |
 | `static`            | unset     | Serves GET requests outside `basePath` from `root`. See [Deploying](./index.md#deploying).                                                                                                               |
+| `trustProxy`        | `false`   | Which proxies may name the client; see [Behind a proxy](#behind-a-proxy).                                                                                                                                |
 | `shutdownTimeout`   | 10 000 ms | How long `close()` waits for running requests and busy connections ([VIBE9402](/errors/VIBE9402)).                                                                                                       |
 | `validateResponses` | `true`    | Validates handler results; see [Handlers](./handlers.md#validation).                                                                                                                                     |
+
+## Behind a proxy
+
+`ctx.ip` is the address of the connection. Behind a reverse proxy that is the proxy, so a rate limit or an audit log by `ctx.ip` sees one client. `trustProxy` tells `listen()` which proxies may name the client in `X-Forwarded-For`:
+
+```ts
+import type { AppOptions } from '@usevibejs/server';
+// ---cut---
+export const appOptions: AppOptions = {
+  basePath: '/api',
+  trustProxy: ['10.0.0.2'],
+};
+```
+
+| `trustProxy`      | Trusted proxies                                                     | `ctx.ip`                                                   |
+| ----------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `false` (default) | None; the forwarded headers are ignored                             | The connection                                             |
+| `'loopback'`      | `127.0.0.0/8` and `::1`, a proxy on the same machine                | The last address of the header that is not a trusted proxy |
+| `['10.0.0.2']`    | These exact addresses; a range such as `10.0.0.0/8` matches nothing | The last address of the header that is not a trusted proxy |
+| `true`            | Every peer                                                          | The first address of the header                            |
+
+A proxy adds the address it sees to the end of the header, so with `'loopback'` or a list an address that the client wrote itself does not win. List every proxy between the client and the app. With `true` the client chooses its own `ctx.ip`, unless your proxy replaces the header instead of adding to it. Use `true` only then, and only when nobody can reach the app without the proxy.
+
+A trusted proxy also sets the scheme and host of `ctx.req.url` with `X-Forwarded-Proto` and `X-Forwarded-Host`. Make it set or remove both, because many proxies pass on what the client sent. `trustProxy` applies to `listen()` and does nothing for an app served through `app.fetch`.
 
 ## TypeScript setup
 

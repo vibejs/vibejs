@@ -56,14 +56,14 @@
     {
       "name": "check",
       "aliases": [],
-      "summary": "Type-check, lint, format-check and test the project with coverage, concurrently.",
-      "usage": "vibejs check [--only types,lint,format,test] [--fix] [--max N]",
+      "summary": "Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently.",
+      "usage": "vibejs check [--only types,rules,lint,format,test] [--fix] [--max N]",
       "examples": ["vibejs check", "vibejs check --only types,lint", "vibejs check --fix --max 50"],
       "options": [
         {
           "name": "only",
           "type": "string",
-          "description": "Run only these steps: types, lint, format, test."
+          "description": "Run only these steps: types, rules, lint, format, test."
         },
         {
           "name": "fix",

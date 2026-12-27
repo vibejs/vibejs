@@ -132,9 +132,12 @@ describe('pageFetch', () => {
       seen.push(req);
       return new Response(await req.text());
     };
-    const page = new Request('http://localhost:5173/page', {
-      headers: { cookie: 'sid=1', authorization: 'Bearer page' },
-    });
+    const page = Object.assign(
+      new Request('http://localhost:5173/page', {
+        headers: { cookie: 'sid=1', authorization: 'Bearer page' },
+      }),
+      { ip: '127.0.0.1' },
+    );
     const call = pageFetch(page, handle);
     await call('/api/a', { headers: { authorization: 'Bearer own' } });
     const res = await call(
@@ -147,6 +150,7 @@ describe('pageFetch', () => {
       ['http://localhost:5173/api/a', 'sid=1', 'Bearer own'],
       ['http://localhost:5173/api/b', 'sid=1', 'Bearer page'],
     ]);
+    expect(seen[0]).toMatchObject({ ip: '127.0.0.1' });
     await expect(call('https://elsewhere.test/')).rejects.toThrow("leaves the app's origin");
     await pageFetch(new Request('http://localhost:5173/'), handle)('/api/c');
     expect(seen.at(-1)?.headers.has('cookie')).toBe(false);

@@ -90,6 +90,8 @@ export interface CheckResult extends JsonEnvelope {
   durationMs: number;
   steps: {
     types: Step;
+    /** `exceptions` counts the `vibe-allow` comments that turn an error off. */
+    rules: Step & { exceptions: number };
     lint: Step;
     format: Step;
     tests: Step & { passed: number; failed: number; skipped: number };

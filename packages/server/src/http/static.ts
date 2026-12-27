@@ -162,8 +162,8 @@ export function isPageRequest(req: Request, pathname: string): boolean {
 
 /**
  * A `fetch` for the server entry that calls the app in process. A relative URL resolves against
- * the page's origin, the page's `cookie` and `authorization` headers are added when the call has
- * none, and another origin is refused with VIBE9413 so credentials never leave the app.
+ * the page's origin, the call has the page's client address, the page's `cookie` and
+ * `authorization` headers are added when the call has none, and another origin is refused with VIBE9413 so credentials never leave the app.
  */
 export function inProcessFetch(
   page: Request,
@@ -178,7 +178,7 @@ export function inProcessFetch(
       const value = page.headers.get(name);
       if (value !== null && !headers.has(name)) headers.set(name, value);
     }
-    return handle(new Request(first, { headers }));
+    return handle(Object.assign(new Request(first, { headers }), { ip: Reflect.get(page, 'ip') }));
   };
 }
 

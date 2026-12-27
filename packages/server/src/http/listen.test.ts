@@ -1,15 +1,19 @@
 // oxlint-disable typescript/no-extraneous-class -- modules are plain classes
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineContract, get } from '@usevibejs/contract';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureLog } from '../../test/log.ts';
 import { Controller, Handle, Module } from '../module/decorators.ts';
 import type { OnApplicationShutdown, OnModuleDestroy } from '../module/lifecycle.ts';
-import { VibeFactory } from './app.ts';
+import { VibeFactory, type AppOptions } from './app.ts';
 import type { Ctx } from './context.ts';
 
 const api = defineContract('/api', {
   hello: get('/hello', { response: { kind: 'raw', contentType: 'text/plain' } }),
+  ip: get('/ip', { response: { kind: 'raw', contentType: 'text/plain' } }),
   slow: get('/slow'),
   stream: get('/stream', { response: { kind: 'raw', contentType: 'text/plain' } }),
 });
@@ -23,6 +27,10 @@ class ApiController implements OnModuleDestroy {
   @Handle(api.hello)
   hello(ctx: Ctx<typeof api.hello>): Response {
     return new Response(`hello ${String(ctx.ip !== undefined)}`);
+  }
+  @Handle(api.ip)
+  ip(ctx: Ctx<typeof api.ip>): string {
+    return `${String(ctx.ip)} ${ctx.url.origin}`;
   }
   @Handle(api.slow)
   async slow(): Promise<void> {
@@ -53,6 +61,15 @@ async function create(shutdownTimeout?: number) {
   const { lines, logger } = captureLog();
   const app = await VibeFactory.create(AppModule, { logger, shutdownTimeout });
   return { app, lines };
+}
+
+/** What the handler sees of a request from 127.0.0.1 with these headers. */
+async function seen(trustProxy: AppOptions['trustProxy'], headers: Record<string, string>) {
+  const app = await VibeFactory.create(AppModule, { logger: captureLog().logger, trustProxy });
+  const { url } = await app.listen(0, '127.0.0.1');
+  const text = await (await fetch(new URL('api/ip', url), { headers })).text();
+  await app.close();
+  return text.replace(new URL(url).host, 'HOST');
 }
 
 afterEach(() => {
@@ -115,6 +132,60 @@ describe('listen', () => {
     } finally {
       vi.doUnmock('srvx');
     }
+  });
+});
+
+describe('trustProxy', () => {
+  const forged = {
+    'x-forwarded-for': '6.6.6.6, 203.0.113.7, 10.0.0.2',
+    'x-forwarded-proto': 'https',
+    'x-forwarded-host': 'app.test',
+    forwarded: 'for=6.6.6.6',
+    'x-real-ip': '6.6.6.6',
+  };
+
+  it('ignores every forwarded header by default', async () => {
+    expect(await seen(undefined, forged)).toBe('127.0.0.1 http://HOST');
+    expect(await seen(false, forged)).toBe('127.0.0.1 http://HOST');
+  });
+
+  it('ignores them when the peer is not a listed proxy', async () => {
+    expect(await seen(['10.0.0.2'], forged)).toBe('127.0.0.1 http://HOST');
+  });
+
+  it('takes the last address that is not a trusted proxy, not one the client sent', async () => {
+    expect(await seen(['127.0.0.1', '10.0.0.2'], forged)).toBe('203.0.113.7 https://app.test');
+    const appended = { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' };
+    expect(await seen('loopback', appended)).toBe('203.0.113.7 http://HOST');
+    expect(await seen('loopback', {})).toBe('127.0.0.1 http://HOST');
+  });
+
+  it('takes the first address with true', async () => {
+    expect(await seen(true, forged)).toBe('6.6.6.6 https://app.test');
+  });
+
+  it('gives the in-process calls of a rendered page the address of the page request', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'vibe-ip-'));
+    const entry = join(root, 'entry.mjs');
+    await writeFile(join(root, 'index.html'), '');
+    await writeFile(
+      entry,
+      `export const render = async ({ fetch }) => ({
+        html: await (await fetch('/v1/api/ip', { headers: { 'x-forwarded-for': '6.6.6.6' } })).text(),
+      });`,
+    );
+    const app = await VibeFactory.create(AppModule, {
+      basePath: '/v1',
+      logger: captureLog().logger,
+      trustProxy: 'loopback',
+      static: { root, render: { entry } },
+    });
+    const { url } = await app.listen(0, '127.0.0.1');
+    const headers = { accept: 'text/html', 'x-forwarded-for': '203.0.113.7' };
+    const res = await fetch(url, { headers });
+    expect(await res.text()).toMatch(/^203\.0\.113\.7 /);
+    await app.close();
+    await rm(root, { recursive: true });
   });
 });
 

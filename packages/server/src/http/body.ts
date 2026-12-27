@@ -37,42 +37,54 @@ async function abandon(
  */
 const copies = new WeakMap<AbortSignal, Request>();
 
+/** Keeps a copy alive as long as the signal it follows, for a handler that only added a listener. */
+const followers = new WeakMap<AbortSignal, Request>();
+
+/** `copy` in place of `from`: it keeps the client address, unless it has one, and its signal works. */
+export function replace(from: Request & Served, copy: Request): Request {
+  copies.set(copy.signal, copy);
+  followers.set(from.signal, copy);
+  return 'ip' in copy ? copy : Object.assign(copy, { ip: from.ip });
+}
+
 /**
  * `req` with a body that fails past `cap.limit` bytes, whoever reads it. `cap` is looked up on each
  * read, so it can change until the body is read. The result is a copy, because the body of a
- * request cannot be replaced.
+ * request cannot be replaced. On Node a request without a body is copied too: `new Request()` and
+ * `fetch()` throw for the one srvx makes.
  */
 export function limitBody(req: Request & Served, cap: BodyCap): Request {
-  if (req.method === 'GET' || req.method === 'HEAD') return req;
+  const bodyless = req.method === 'GET' || req.method === 'HEAD';
   // On Node, only looking at `req.body` already starts it; see `highWaterMark`.
-  if (req.runtime?.name !== 'node' && !req.body) return req;
+  if (req.runtime?.name !== 'node' && (bodyless || !req.body)) return req;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   // oxlint-disable-next-line typescript/no-non-null-assertion -- checked above, or set by srvx
   const open = () => (reader ??= req.body!.getReader());
   let size = 0;
-  const body = new ReadableStream<Uint8Array>(
-    {
-      async pull(controller) {
-        if (Number(req.headers.get('content-length')) > cap.limit) throw cap.tooLarge();
-        const read = await open().read();
-        if (read.done) return controller.close();
-        size += read.value.byteLength;
-        if (size <= cap.limit) return controller.enqueue(read.value);
-        void abandon(req, open());
-        throw cap.tooLarge();
-      },
-      cancel() {
-        void abandon(req, open());
-      },
-    },
-    // Reads nothing ahead: Node drops an untouched body itself, but not a started one.
-    { highWaterMark: 0 },
-  );
-  const { method, headers, signal, ip } = req;
+  const body = bodyless
+    ? null
+    : new ReadableStream<Uint8Array>(
+        {
+          async pull(controller) {
+            if (Number(req.headers.get('content-length')) > cap.limit) throw cap.tooLarge();
+            const read = await open().read();
+            if (read.done) return controller.close();
+            size += read.value.byteLength;
+            if (size <= cap.limit) return controller.enqueue(read.value);
+            void abandon(req, open());
+            throw cap.tooLarge();
+          },
+          cancel() {
+            void abandon(req, open());
+          },
+        },
+        // Reads nothing ahead: Node drops an untouched body itself, but not a started one.
+        { highWaterMark: 0 },
+      );
+  const { method, headers, signal } = req;
   const copy = new Request(req.url, { method, headers, signal, body, duplex: 'half' });
-  copies.set(copy.signal, copy);
   // What an adapter added stays.
-  return Object.assign(copy, Object.fromEntries(Object.entries(req)), { ip });
+  return replace(req, Object.assign(copy, Object.fromEntries(Object.entries(req))));
 }
 
 /**

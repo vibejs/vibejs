@@ -117,12 +117,14 @@ function webRequest(req: IncomingMessage): Request {
   const headers = new Headers();
   for (let i = 0; i < req.rawHeaders.length; i += 2)
     headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
-  return new Request(new URL(req.url!, `http://${req.headers.host}`), { headers });
+  const request = new Request(new URL(req.url!, `http://${req.headers.host}`), { headers });
+  return Object.assign(request, { ip: req.socket.remoteAddress });
 }
 
 /**
- * The render's `fetch`, as `@usevibejs/server` builds it in production: the page's origin, the
- * page's `cookie` and `authorization` when the call has none, and no other origin (VIBE9413 there).
+ * The render's `fetch`, as `@usevibejs/server` builds it in production: the page's origin and
+ * client address, the page's `cookie` and `authorization` when the call has none, and no other
+ * origin (VIBE9413 there).
  */
 export function pageFetch(
   page: Request,
@@ -138,7 +140,7 @@ export function pageFetch(
       const value = page.headers.get(name);
       if (value !== null && !headers.has(name)) headers.set(name, value);
     }
-    return handle(new Request(first, { headers }));
+    return handle(Object.assign(new Request(first, { headers }), { ip: Reflect.get(page, 'ip') }));
   };
 }
 

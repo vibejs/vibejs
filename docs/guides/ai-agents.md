@@ -51,6 +51,25 @@ A command exits with:
 
 `vibejs check --json` adds `diagnostics`: each one has its `source` (`tsc`, `oxlint`, `oxfmt`, `vitest`, `coverage` or `vibejs`), `code`, `severity`, `file`, `loc` (`file:line:column`) and `message`, and for vibe.js codes the `docs` link and the `fixes`. Template errors in `.vibe` files are reported at their place in the `.vibe` file.
 
+### Rules
+
+The `rules` step of `vibejs check` reports code that is valid TypeScript but fails without a message, using the types of the script and the templates. Each finding is an error:
+
+| Code                         | Reports                                       |
+| ---------------------------- | --------------------------------------------- |
+| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads. |
+
+The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
+
+```ts
+declare const api: { todos: { list(): Promise<unknown> } };
+// ---cut---
+// vibe-allow VIBE8701: warms the cache, a failure changes nothing
+void api.todos.list();
+```
+
+A comment without a reason ([VIBE8790](/errors/VIBE8790)) and one that turns nothing off ([VIBE8791](/errors/VIBE8791)) are errors too. `steps.rules.exceptions` is the number of comments in use.
+
 ## AGENTS.md
 
 A new app has an `AGENTS.md` with a block of vibe.js rules between two marker lines, and a `CLAUDE.md` that imports it with `@AGENTS.md`. The block holds:
