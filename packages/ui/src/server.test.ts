@@ -1,11 +1,12 @@
 import { isVibeError } from '@usevibejs/errors';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { thrownCode } from '../test/codes.ts';
 import type { ComponentDef } from './internal.ts';
 import { ref } from './reactivity/ref.ts';
 import { createApp } from './runtime/app.ts';
 import { createHead, useHead } from './runtime/head.ts';
 import { setText, template, txt } from './runtime/dom.ts';
+import { onBeforeMount, onBeforeUnmount, onMounted, onUnmounted } from './runtime/lifecycle.ts';
 import { readServerState } from './runtime/serverState.ts';
 import { watchEffect } from './runtime/watch.ts';
 import { RouterView } from './router/components.ts';
@@ -55,6 +56,21 @@ describe('renderToString', () => {
     const seen = runs;
     count.value += 1;
     expect(runs).toBe(seen);
+  });
+
+  test('runs no lifecycle hook', () => {
+    const hook = vi.fn<() => void>();
+    const def: ComponentDef = {
+      setup: () => {
+        onBeforeMount(hook);
+        onMounted(hook);
+        onBeforeUnmount(hook);
+        onUnmounted(hook);
+      },
+      render: () => document.createTextNode('x'),
+    };
+    expect(renderToString(createApp(def))).toContain('<body>x</body>');
+    expect(hook).not.toHaveBeenCalled();
   });
 
   test('throws VIBE5306 when the app is already mounted', () => {

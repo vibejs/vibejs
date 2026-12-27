@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { onBeforeMount, onBeforeUnmount, onMounted, onUnmounted, ref } from '@usevibejs/ui';
+
+const props = defineProps<{ log: (hook: string) => void }>();
+const width = ref(0);
+onBeforeMount(() => props.log('beforeMount'));
+onMounted(async () => {
+  props.log('mounted');
+  // Rejects in a process without a window.
+  width.value = window.innerWidth;
+});
+onBeforeUnmount(() => props.log('beforeUnmount'));
+onUnmounted(() => props.log('unmounted'));
+</script>
+
+<template>
+  <p>{{ width }}px</p>
+</template>

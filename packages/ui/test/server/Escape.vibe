@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import { useHead } from '@usevibejs/ui';
+
+const props = defineProps<{ text: string; color: string; attrs?: Record<string, string> }>();
+useHead({ title: props.text });
+</script>
+
+<template>
+  <main v-bind="attrs">
+    <textarea :value="text"></textarea>
+    <a :href="text" :title="text">{{ text }}</a>
+    <p :style="{ color, height: '1px' }">styled</p>
+  </main>
+</template>

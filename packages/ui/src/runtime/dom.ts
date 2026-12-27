@@ -17,6 +17,7 @@ import {
   hydratingChild,
   hydratingNext,
   isHydrating,
+  isMarkingRanges,
   noteHydrationMismatch,
 } from './hydrateState.ts';
 
@@ -236,7 +237,9 @@ function setStyleValue(style: CSSStyleDeclaration, name: string, value: unknown)
     for (const item of value) setStyleValue(style, name, item);
     return;
   }
-  const text = value == null ? '' : toText(value);
+  let text = value == null ? '' : toText(value);
+  // The server's DOM writes a value as it is, so a `;` would start another declaration there.
+  if (isMarkingRanges()) text = text.replaceAll(';', '\\3b ');
   const important = importantRE.test(text);
   style.setProperty(name, text.replace(importantRE, ''), important ? 'important' : '');
 }

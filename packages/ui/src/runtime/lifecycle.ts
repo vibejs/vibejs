@@ -1,10 +1,12 @@
 // Upstream: vuejs/core@bf5f0dd877dd3c23ce85c2cbc1dd771567e84c8c packages/runtime-core/src/apiLifecycle.ts (MIT)
 import type { ComponentHandle } from './app.ts';
+import { isMarkingRanges } from './hydrateState.ts';
 import { setupInstance, type LifecycleHook } from './instance.ts';
 
+/** Registers `hook`. A server render keeps none: nothing is on screen, and it unmounts at once. */
 function register(name: LifecycleHook, api: string, hook: () => void): void {
   const instance = setupInstance(api);
-  if (instance) (instance.hooks[name] ??= []).push(hook);
+  if (instance && !isMarkingRanges()) (instance.hooks[name] ??= []).push(hook);
 }
 
 /** Runs `hook` once the component's DOM is built, before it is inserted. */
