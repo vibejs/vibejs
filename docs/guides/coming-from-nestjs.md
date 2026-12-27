@@ -86,7 +86,7 @@ A route also says who may call it. NestJS protects a route only when somebody ad
 
 The UI calls the same route with `api.todos.findOne({ params: { id } })` and narrows the result to `TODO_NOT_FOUND` with status 404.
 
-## Not in vibe.js v0.1
+## Not in vibe.js
 
 - Request-scoped and transient providers: every provider is a singleton. Per-request values go on `ctx.state`.
 - Parameter decorators and custom pipes: a handler has one `ctx`, and schemas transform inputs.
