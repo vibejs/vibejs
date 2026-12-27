@@ -45,6 +45,15 @@ describe('text from a user stays text', () => {
   });
 });
 
+test('state with `$` patterns is written as it is, with and without a template', async () => {
+  const state = { after: "$'", dollar: '$$', match: '$&', before: '$`' };
+  for (const options of [{ state }, { state, template }]) {
+    const html = await renderToStringAsync(createApp(Head, { head: {} }), options);
+    const json = /<script[^>]*id="vibe-state"[^>]*>(.*?)<\/script>/s.exec(html)?.[1];
+    expect(json).toBe(JSON.stringify(state));
+  }
+});
+
 test('no lifecycle hook runs on the server', async () => {
   const hooks: string[] = [];
   const rejected: unknown[] = [];

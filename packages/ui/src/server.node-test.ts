@@ -135,11 +135,11 @@ test('a render that fails leaves nothing in the head', async () => {
 describe('renderToStringAsync without a document', () => {
   test('installs a document, writes the state, and removes the document', async () => {
     const html = await renderToStringAsync(createApp(page()).use(createHead()), {
-      state: { query: { ok: true } },
+      state: { query: { ok: true }, price: "$'$$" },
     });
     expect(html).toContain('<title data-vibe-head="">Hello</title>');
     expect(html).toContain(
-      '<script type="application/json" id="vibe-state">{"query":{"ok":true}}</script>',
+      '<script type="application/json" id="vibe-state">{"query":{"ok":true},"price":"$\'$$"}</script>',
     );
     expect(typeof document).toBe('undefined');
   });
