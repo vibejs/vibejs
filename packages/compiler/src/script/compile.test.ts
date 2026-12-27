@@ -185,6 +185,6 @@ describe('compileScript', () => {
     );
     const { code, diagnostics } = rewrite(`{{ format(a, cc, d, l, m) }}`, analysis.scope);
     expect(diagnostics).toStrictEqual([]);
-    expect(code).toBe('format($props.a, $props.c, $props.d, $setup.l, $setup.m)');
+    expect(code).toBe('_unref(format)($props.a, $props.c, $props.d, $setup.l, $setup.m)');
   });
 });

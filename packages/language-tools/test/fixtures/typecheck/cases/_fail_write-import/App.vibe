@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import { limit, total } from './state.ts';
+</script>
+
+<template>
+  <button @click="limit = 3">{{ limit }}</button>
+  <button @click="total = 3">{{ total }}</button>
+</template>

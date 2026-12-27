@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { count, isOpen, limit, search, todos, upper } from './state.ts';
+</script>
+
+<template>
+  <div>
+    <p v-if="isOpen" class="open">open</p>
+    <button class="toggle" @click="isOpen = !isOpen">toggle</button>
+    <button class="count" @click="count++">{{ count }}</button>
+    <input v-model="search" />
+    <p class="length">{{ todos.length }} of {{ limit }}</p>
+    <ul>
+      <li v-for="todo in todos" :key="todo">{{ todo }}</li>
+    </ul>
+    <p class="plain">{{ upper('limit') }} {{ limit }}</p>
+  </div>
+</template>

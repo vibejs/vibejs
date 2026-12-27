@@ -79,6 +79,7 @@ createIf(cond, then, otherwise?) createKeyed(key, render)
 createFor<T>(src, render: (item: ShallowRef<T>, key: ShallowRef<unknown>, index: ShallowRef<number>) => Block, getKey)
 createComponent(def, props?, slots?, isSingleRoot?) createDynamicComponent(is: () => ComponentDef | null | undefined, props?, slots?, isSingleRoot?)
 createSlot(name, props?, fallback?)
+unref(v)                                     // imports that can hold a ref
 applyVShow(el: HTMLElement, get) applyTextModel(el, get, set, mods?) applyCheckboxModel(el, get, set, values?)
 applyRadioModel(el, get, set) applySelectModel(el, get, set, mods?) useModel(props, name): ModelRef<unknown>
 setRef(target, ref: string | ((v, refs) => void), inFor?)   // string refs resolve via useTemplateRef only
@@ -87,7 +88,7 @@ hmr: { createRecord(id, def): boolean; rerender(id, render): void; reload(id, de
 The compiler MUST follow these rules:
 1. `setup(__props, __ctx)` returns every setup-local binding except props, prop aliases and imports. `let` bindings are returned as get/set accessors.
 2. Template identifier mapping:
-   - import → bare name
+   - import → bare name; `_unref(name)` when it can hold a ref (not a namespace, a `.vibe` component or an export of `@usevibejs/ui`), and `name.value` as a write target
    - setup binding → `$setup.x`
    - prop key or alias → `$props.key`
    - `$attrs`, `$slots`, `$emit` → `$ctx.attrs`, `$ctx.slots`, `$ctx.emit`

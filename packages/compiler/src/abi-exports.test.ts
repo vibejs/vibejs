@@ -35,6 +35,7 @@ const C3 = [
   'applyCheckboxModel',
   'applyRadioModel',
   'applySelectModel',
+  'unref',
   'useModel',
   'setRef',
 ];

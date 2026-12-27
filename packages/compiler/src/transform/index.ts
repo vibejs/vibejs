@@ -145,7 +145,9 @@ function expr(
   mode: 'expression' | 'handler' = 'expression',
 ): ExprIR {
   const scope = { ...s.a.scope, locals: env.locals };
-  return rewriteExpr(exp, mode, scope, s.ctx) ?? empty();
+  const out = rewriteExpr(exp, mode, scope, s.ctx) ?? empty();
+  if (out.parts.some((p) => p === '_unref(' || p === '(_unref(')) s.abi.add('unref');
+  return out;
 }
 
 /** The value of a static-argument `v-bind`, with the same-name shorthand `:id` for `:id="id"`. */
@@ -672,6 +674,7 @@ function modelTarget(s: State, p: DirectiveNode, env: Env): { get: ExprIR; set: 
   const get = expr(s, p.exp, env);
   const parsed = parseExpression(p.exp.content);
   const at = span(p.exp.loc);
+  let target = get.parts;
   if (!('reason' in parsed)) {
     const { node } = parsed;
     if (isIdentifier(node)) {
@@ -680,14 +683,15 @@ function modelTarget(s: State, p: DirectiveNode, env: Env): { get: ExprIR; set: 
       if (env.locals.some((l) => l.names.has(name))) err(s, vibeError('VIBE2503', { name }), at);
       else if (kind === 'prop' || kind === 'prop-alias') {
         err(s, vibeError('VIBE2504', { name }), at);
-      } else if (kind === 'import' || kind === 'const') {
+      } else if (s.a.scope.refImports.has(name)) target = [`${name}.value`];
+      else if (kind === 'import' || kind === 'const') {
         err(s, vibeError('VIBE2505', { name }), at);
       }
     } else if (node.type !== 'MemberExpression') err(s, vibeError('VIBE2502'), at);
   }
   const set = handler({
     kind: 'statements',
-    parts: [...get.parts, ' = $event'],
+    parts: [...target, ' = $event'],
     scopes: get.scopes,
   });
   return { get, set };

@@ -22,6 +22,8 @@ export interface ExprScope {
   bindings: ReadonlyMap<string, BindingKind>;
   /** alias -> prop key */
   propAliases: ReadonlyMap<string, string>;
+  /** The imports that can hold a ref. */
+  refImports: ReadonlySet<string>;
   /** outer to inner */
   locals: readonly LocalScope[];
 }
@@ -122,6 +124,7 @@ export function rewriteExpr(
   /** The replacement parts of a free name, whose user text is `original`, or undefined to keep it. */
   const resolve = (
     id: Identifier,
+    written: boolean,
     original: ExprPart,
     visible: readonly Set<string>[],
   ): ExprPart[] | undefined => {
@@ -132,7 +135,13 @@ export function rewriteExpr(
       case 'prop-alias':
         return [`$props.${scope.propAliases.get(name)}`];
       case 'import':
-        return undefined;
+        if (!scope.refImports.has(name)) return undefined;
+        // An import is readonly, so only the ref it holds can be written.
+        if (written) return [original, '.value'];
+        // `new _unref(A)()` would construct `_unref`.
+        return /\bnew\s+$/.test(content.slice(0, id.start - prefix))
+          ? ['(_unref(', original, '))']
+          : ['_unref(', original, ')'];
       case 'const':
       case 'maybe-ref':
       case 'let':
@@ -165,7 +174,7 @@ export function rewriteExpr(
   walk(
     node,
     {
-      ref(id, { local }, shorthand, visible) {
+      ref(id, { local }, shorthand, visible, written) {
         if (local) return;
         const hit = scope.locals.findLast((s) => s.names.has(id.name));
         if (hit) {
@@ -173,7 +182,7 @@ export function rewriteExpr(
           return;
         }
         const [start, end] = [id.start - prefix, id.end - prefix];
-        const parts = resolve(id, user(start, end), visible);
+        const parts = resolve(id, written, user(start, end), visible);
         // A shorthand property `{ a }` becomes `{ a: <replacement> }`.
         if (parts)
           edits.push({ start, end, parts: shorthand ? [user(start, end), ': ', ...parts] : parts });

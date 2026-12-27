@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 // Template features the ABI suites leave out, run on output of the built vibe().
+import { nextTick } from '@usevibejs/ui';
 import { mount } from '@usevibejs/ui/testing';
 import { describe, expect, it } from 'vitest';
 import Chain from '../test/behavior/Chain.vibe';
 import Directives from '../test/behavior/Directives.vibe';
+import Imported from '../test/behavior/Imported.vibe';
 import Keyed from '../test/behavior/Keyed.vibe';
 import Modifiers from '../test/behavior/Modifiers.vibe';
 import Namespaces from '../test/behavior/Namespaces.vibe';
 import Table from '../test/behavior/Table.vibe';
+import { count, isOpen, limit, search, todos, upper } from '../test/behavior/state.ts';
 
 it(':key outside v-for replaces the element on a new key and keeps it on an equal one', async () => {
   const w = mount(Keyed, { props: { user: { id: 1 } } });
@@ -36,6 +39,36 @@ it('a v-if / v-else-if / v-else chain renders one branch at a time', async () =>
   expect(two.isConnected).toBe(false);
   await w.setProps({ n: 1 });
   expect(w.element.textContent).toBe('one');
+});
+
+it('refs imported from another file are unwrapped and written like local ones', async () => {
+  const w = mount(Imported);
+  const el = (selector: string) => w.element.querySelector(selector);
+  expect(el('.open')).toBeNull();
+  expect(el('.length')!.textContent).toBe('2 of 2');
+  expect(w.element.querySelectorAll('li')).toHaveLength(2);
+  expect(el('.plain')!.textContent).toBe(`${upper('limit')} ${limit}`);
+
+  isOpen.value = true;
+  await nextTick();
+  expect(el('.open')).not.toBeNull();
+  el('.toggle')!.dispatchEvent(new MouseEvent('click'));
+  await nextTick();
+  expect(isOpen.value).toBe(false);
+  expect(el('.open')).toBeNull();
+
+  el('.count')!.dispatchEvent(new MouseEvent('click'));
+  expect(count.value).toBe(1);
+
+  const input = w.element.querySelector('input')!;
+  expect(input.value).toBe('a');
+  input.value = 'b';
+  input.dispatchEvent(new Event('input'));
+  expect(search.value).toBe('b');
+
+  todos.value = [];
+  await nextTick();
+  expect(el('.length')!.textContent).toBe('0 of 2');
 });
 
 /** Mounts Modifiers; `hits()` returns the names emitted since its last call. */

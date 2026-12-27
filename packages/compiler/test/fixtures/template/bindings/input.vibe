@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from '@usevibejs/ui'
+import { subtitle } from './state.ts'
 const color = ref('red')
 const attrs = ref({ id: 'main' })
 const name = ref('title')
@@ -11,7 +12,8 @@ const version = ref(1)
     <p style="margin: 0" :style="{ color }">styled</p>
     <div class="box" v-bind="attrs" :[name]="color" title="static"></div>
     <section :key="version">
-      <h1>v{{ version }}</h1>
+      <h1>v{{ version }} {{ subtitle }}</h1>
+      <input v-model="subtitle">
     </section>
   </main>
 </template>

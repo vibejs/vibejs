@@ -24,10 +24,12 @@ export function scopeOf(
   bindings: Record<string, BindingKind> = {},
   locals: string[][] = [],
   propAliases: Record<string, string> = {},
+  refImports: string[] = [],
 ): ExprScope {
   return {
     bindings: new Map(Object.entries(bindings)),
     propAliases: new Map(Object.entries(propAliases)),
+    refImports: new Set(refImports),
     locals: locals.map((names): LocalScope => ({ names: new Set(names) })),
   };
 }

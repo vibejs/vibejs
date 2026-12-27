@@ -70,7 +70,7 @@ const MACROS = new Set([
 ]);
 /** The runtime ABI exports (C3), which compiled code imports with a `_` prefix. */
 const ABI =
-  'template child next nthChild txt renderEffect setText setAttr setProp setClass setStyle setHtml setDynamicProps toDisplayString on withModifiers withKeys insert createIf createKeyed createFor createComponent createDynamicComponent createSlot applyVShow applyTextModel applyCheckboxModel applyRadioModel applySelectModel useModel setRef hmr';
+  'template child next nthChild txt renderEffect setText setAttr setProp setClass setStyle setHtml setDynamicProps toDisplayString on withModifiers withKeys insert createIf createKeyed createFor createComponent createDynamicComponent createSlot applyVShow applyTextModel applyCheckboxModel applyRadioModel applySelectModel useModel setRef unref hmr';
 const GENERATED = new Set([
   ...'__props __ctx _setup _defaults _sfc $setup $props $ctx'.split(' '),
   ...ABI.split(' ').map((name) => `_${name}`),
@@ -112,7 +112,7 @@ function empty(): InternalAnalysis {
     defaults: new Map(),
     options: {},
     program: null,
-    scope: { bindings: new Map(), propAliases: new Map(), locals: [] },
+    scope: { bindings: new Map(), propAliases: new Map(), refImports: new Set(), locals: [] },
     hoisted: [],
     edits: [],
   };
@@ -186,6 +186,7 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
 
   // Module syntax, value bindings and the statements that move or disappear.
   const imported = new Set<string>();
+  const refImports = new Set<string>();
   const skipped = new Set<Node>();
   for (const statement of body) {
     const { type } = statement;
@@ -203,6 +204,13 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
           at(vibeError('VIBE3008', { macro: name }), range(specifier));
         }
         bind(local, 'import');
+        // Namespaces, components and the library itself are never refs.
+        if (
+          specifier.type !== 'ImportNamespaceSpecifier' &&
+          !/\.vibe$|^@usevibejs\/ui(?:\/|$)/.test(source!)
+        ) {
+          refImports.add(local.name);
+        }
         if (source === '@usevibejs/ui' && BY_VALUE.has(name)) imported.add(local.name);
       }
     } else if (type.startsWith('Export') || type === 'TSExportAssignment') {
@@ -550,6 +558,7 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
   a.scope = {
     bindings: new Map([...a.bindings].map(([name, b]) => [name, b.kind])),
     propAliases,
+    refImports,
     locals: [],
   };
   a.diagnostics.sort((x, y) => x.start.offset - y.start.offset);

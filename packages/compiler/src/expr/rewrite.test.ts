@@ -21,6 +21,22 @@ describe('rewriteExpr', () => {
   });
 
   it.each([
+    ['a read', '{{ v }}', '_unref(v)'],
+    ['a member', '{{ v.length }}', '_unref(v).length'],
+    ['a call', '{{ v(1) }}', '_unref(v)(1)'],
+    ['a shorthand property', '{{ { v } }}', '{ v: _unref(v) }'],
+    ['a constructor', '{{ new v(1) }}', 'new (_unref(v))(1)'],
+    ['an assignment', '<p @click="v = !v" />', 'v.value = !_unref(v)'],
+    ['an update', '<p @click="v++" />', 'v.value++'],
+    ['a member assignment', '<p @click="v.a = 1" />', '_unref(v).a = 1'],
+    ['a destructuring target', '<p @click="({ v } = $event)" />', '({ v: v.value } = $event)'],
+  ])('unwraps an import that can hold a ref in %s', (_, template, expected) => {
+    const { code, diagnostics } = rewrite(template, scopeOf({ v: 'import' }, [], {}, ['v']));
+    expect(diagnostics).toStrictEqual([]);
+    expect(code).toBe(expected);
+  });
+
+  it.each([
     ['$attrs', '$ctx.attrs'],
     ['$slots', '$ctx.slots'],
     ['$emit', '$ctx.emit'],
