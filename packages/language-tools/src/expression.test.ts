@@ -17,6 +17,7 @@ const names = (): Names => ({
   usedCtx: new Set(),
   unknown: false,
   writes: false,
+  refWrites: new Set(),
 });
 
 function emit(source: string, locals: string[] = []) {

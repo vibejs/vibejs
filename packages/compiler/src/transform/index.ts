@@ -143,8 +143,9 @@ function expr(
   exp: SimpleExpressionNode,
   env: Env,
   mode: 'expression' | 'handler' = 'expression',
+  plainLets = s.a.scope.plainLets,
 ): ExprIR {
-  const scope = { ...s.a.scope, locals: env.locals };
+  const scope = { ...s.a.scope, plainLets, locals: env.locals };
   const out = rewriteExpr(exp, mode, scope, s.ctx) ?? empty();
   if (out.parts.some((p) => p === '_unref(' || p === '(_unref(')) s.abi.add('unref');
   return out;
@@ -683,7 +684,8 @@ function modelTarget(s: State, p: DirectiveNode, env: Env): { get: ExprIR; set: 
       if (env.locals.some((l) => l.names.has(name))) err(s, vibeError('VIBE2503', { name }), at);
       else if (kind === 'prop' || kind === 'prop-alias') {
         err(s, vibeError('VIBE2504', { name }), at);
-      } else if (s.a.scope.refImports.has(name)) target = [`${name}.value`];
+      } else if (s.a.scope.plainLets.has(name)) err(s, vibeError('VIBE2512', { name }), at);
+      else if (s.a.scope.refImports.has(name)) target = [`${name}.value`];
       else if (kind === 'import' || kind === 'const') {
         err(s, vibeError('VIBE2505', { name }), at);
       }
@@ -754,7 +756,8 @@ function stringRef(s: State, p: AttributeNode, target: Ref, env: Env, ops: Op[])
 
 /** `:ref="fn"`: a function or a member path that holds one. */
 function fnRef(s: State, p: DirectiveNode, target: Ref, env: Env, ops: Op[]): void {
-  const e = p.exp ? expr(s, p.exp, env, 'handler') : null;
+  // `(el) => (input = el)` keeps the element for the script, so it may write a plain `let`.
+  const e = p.exp ? expr(s, p.exp, env, 'handler', new Set()) : null;
   if (!e || e.kind === 'statements') {
     return err(s, vibeError('VIBE2702'), span(p.exp?.loc ?? p.loc));
   }

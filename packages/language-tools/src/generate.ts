@@ -76,6 +76,7 @@ export function generate(fileName: string, text: string): GeneratedFile {
     usedCtx: new Set(),
     unknown: false,
     writes: false,
+    refWrites: new Set(),
   };
   const nodes = descriptor.template?.ast.children ?? [];
   const [expected, targets] = expectErrors(nodes);
@@ -127,7 +128,7 @@ export function generate(fileName: string, text: string): GeneratedFile {
   );
   if (names.unknown) b.add(`\n  const ${UNKNOWN} = {};`);
   if (names.writes) {
-    const lets = used.filter((name) => analysis.bindings.get(name)!.kind === 'let');
+    const lets = [...names.refWrites].filter((name) => analysis.bindings.get(name)?.kind === 'let');
     const letNames = lets.map((name) => `'${name}'`).join(' | ') || 'never';
     b.add(`\n  const __vibe_w = __vibe.writable<typeof __vibe_setup, ${letNames}>(__vibe_setup);`);
   }

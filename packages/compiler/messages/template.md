@@ -342,7 +342,7 @@ Props are owned by the parent component.
 
 > `{name}` cannot be assigned, because it is an import or a constant that holds no ref.
 
-Only refs, `let` bindings and properties can take the new value.
+Only refs and properties can take the new value. A `let` variable without a ref is reported as VIBE2512.
 
 ### Fix
 
@@ -411,6 +411,16 @@ Text inputs and `<textarea>` take `lazy`, `number` and `trim`; `<select>` takes 
 ### Fix
 
 - Remove `:value`.
+
+## VIBE2512: Write to a plain variable
+
+> `{name}` is a plain `let` variable, so a write to it from the template does not change the screen.
+
+The template updates when a ref or a reactive object changes, and `{name}` holds neither. A `let` variable that holds a ref can be written, and a `:ref` function can store its element in any `let` variable.
+
+### Fix
+
+- Hold the value in a `ref`, as in `const {name} = ref(…)`, and use `{name}.value` in the script.
 
 ## VIBE2601: Misplaced v-slot
 

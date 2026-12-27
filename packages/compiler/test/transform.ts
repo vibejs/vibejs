@@ -16,7 +16,8 @@ const items = ref([{ id: 1, done: false }])
 const box = useTemplateRef('box')
 const fixed = { a: 1 }
 const Local = {}
-let count = 0`;
+const count = ref(0)
+let plain = 0`;
 
 /** A file whose first line is `<template>${template}</template>`. */
 export const sfc = (template: string, style = ''): string =>

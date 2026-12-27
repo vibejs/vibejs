@@ -74,6 +74,7 @@ const MESSAGES = {
   VIBE2509: ["The `v-model` argument `{arg}` is allowed only as a static name on a component.","Remove the argument on native elements.","Write the model name statically, as in `v-model:title`."],
   VIBE2510: ["`.{modifier}` is not a `v-model` modifier for this element.","Remove `.{modifier}`."],
   VIBE2511: ["`:value` cannot be combined with `v-model` on a text input.","Remove `:value`."],
+  VIBE2512: ["`{name}` is a plain `let` variable, so a write to it from the template does not change the screen.","Hold the value in a `ref`, as in `const {name} = ref(…)`, and use `{name}.value` in the script."],
   VIBE2601: ["`v-slot` can only be used on a component or on a `<template>` that is a direct child of a component.","Move `v-slot` to the component or to a `<template>` directly inside it."],
   VIBE2602: ["`v-slot` on the component cannot be combined with `<template v-slot>` children.","Move the content of the component slot into a `<template #default>`."],
   VIBE2603: ["The slot `{name}` is passed more than once.","Merge the content of both slots.","Rename one of the slots."],
