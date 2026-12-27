@@ -56,7 +56,7 @@ A response that allows credentials must name the requesting origin; browsers ign
 
 > The static root {root} does not exist.
 
-`VibeFactory.create()` serves files from `static.root` for GET requests outside `basePath`. A relative root is resolved from the process directory. The application is not created when that directory is missing.
+`VibeFactory.create()` serves files from `static.root` for GET and HEAD requests outside `basePath`. A relative root is resolved from the process directory. The application is not created when that directory is missing.
 
 ### Fix
 
@@ -130,7 +130,7 @@ The `render` export of the server entry threw or did not return an `html` string
 
 > The render fetch to {url} leaves the app's origin.
 
-The `fetch` that `render()` receives calls the app itself and adds the page's `cookie` and `authorization` headers, so it refuses another origin. The render fails and is logged as VIBE9412.
+The `fetch` that `render()` receives calls the app itself and adds the page's `cookie` and `authorization` headers, so it refuses another origin. The refused call is logged. When the page does not handle it, the render fails too and is logged as VIBE9412.
 
 ### Fix
 

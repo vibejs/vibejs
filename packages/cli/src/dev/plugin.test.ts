@@ -138,7 +138,7 @@ describe('pageFetch', () => {
       }),
       { ip: '127.0.0.1' },
     );
-    const call = pageFetch(page, handle);
+    const call = pageFetch(page, handle, []);
     await call('/api/a', { headers: { authorization: 'Bearer own' } });
     const res = await call(
       new Request('http://localhost:5173/api/b', { method: 'POST', body: 'hi' }),
@@ -152,7 +152,7 @@ describe('pageFetch', () => {
     ]);
     expect(seen[0]).toMatchObject({ ip: '127.0.0.1' });
     await expect(call('https://elsewhere.test/')).rejects.toThrow("leaves the app's origin");
-    await pageFetch(new Request('http://localhost:5173/'), handle)('/api/c');
+    await pageFetch(new Request('http://localhost:5173/'), handle, [])('/api/c');
     expect(seen.at(-1)?.headers.has('cookie')).toBe(false);
   });
 });

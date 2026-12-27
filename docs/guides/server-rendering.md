@@ -33,7 +33,7 @@ export const render: Render = async ({ url, request, template, fetch }) => {
 
 `renderToStringAsync` waits for the router's first navigation, mounts the app into the template's `#app` element, and writes the `useHead()` records into the head. Create a new app for every request.
 
-The `fetch` resolves a relative URL such as `/api/todos` against the page's origin and adds the page's `cookie` and `authorization` headers when the call has none. It refuses another origin, so the user's credentials never leave the app. Use the global `fetch` for another service. A typed client resolves its base URL itself, against `http://localhost` when there is no `location`, so give it the page's own URL: `new URL('/api', request.url)`.
+The `fetch` resolves a relative URL such as `/api/todos` against the page's origin and adds the page's `cookie` and `authorization` headers when the call has none. It refuses another origin, so the user's credentials never leave the app. Cookies that the API sets in these calls, such as a renewed session, are sent with the page; a later call of the same render still sends the cookies of the page request. Use the global `fetch` for another service. A typed client resolves its base URL itself, against `http://localhost` when there is no `location`, so give it the page's own URL: `new URL('/api', request.url)`.
 
 ## Hydrating in the browser
 

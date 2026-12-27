@@ -335,6 +335,33 @@ describe('pages', () => {
     }, WAIT);
   });
 
+  it('sends the cookies that the API calls of a page set, also after a failed render', async () => {
+    const r = await start(
+      app((at) => {
+        writeFileSync(
+          join(at, ENTRY),
+          `export async function render({ url, fetch }) {
+  await fetch('/api/health');
+  if (url === '/boom') throw new Error('boom');
+  return { html: 'x', headers: [['set-cookie', 'own=1'], ['set-cookie', 'two=2'], ['cache-control', 'public']] };
+}
+`,
+        );
+        edit(
+          at,
+          APP_MODULE,
+          'get(): string {',
+          "get(ctx: any): string { ctx.cookies.set('sid', '2');",
+        );
+      }),
+    );
+    const sid = 'sid=2; Path=/; HttpOnly; Secure; SameSite=Lax';
+    const res = await page(r, '/');
+    expect(res.headers.getSetCookie()).toEqual(['own=1', 'two=2', sid]);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect((await page(r, '/boom')).headers.getSetCookie()).toEqual([sid]);
+  });
+
   it('fails the render while the backend is broken', async () => {
     const r = await start(
       app((at) => {

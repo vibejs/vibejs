@@ -124,11 +124,12 @@ function webRequest(req: IncomingMessage): Request {
 /**
  * The render's `fetch`, as `@usevibejs/server` builds it in production: the page's origin and
  * client address, the page's `cookie` and `authorization` when the call has none, and no other
- * origin (VIBE9413 there).
+ * origin (VIBE9413 there). The `Set-Cookie` headers of the responses are added to `cookies`.
  */
 export function pageFetch(
   page: Request,
   handle: (req: Request) => Promise<Response>,
+  cookies: string[],
 ): typeof fetch {
   const { origin } = new URL(page.url);
   return async (input, init) => {
@@ -140,7 +141,10 @@ export function pageFetch(
       const value = page.headers.get(name);
       if (value !== null && !headers.has(name)) headers.set(name, value);
     }
-    return handle(Object.assign(new Request(first, { headers }), { ip: Reflect.get(page, 'ip') }));
+    const call = Object.assign(new Request(first, { headers }), { ip: Reflect.get(page, 'ip') });
+    const res = await handle(call);
+    cookies.push(...res.headers.getSetCookie());
+    return res;
   };
 }
 
@@ -227,6 +231,12 @@ export function vibejsDev(o: {
       /** Renders a page with the UI's server entry; a failure is logged and the SPA page is served. */
       async function renderPage(req: IncomingMessage, res: ServerResponse, next: () => void) {
         const request = webRequest(req);
+        const cookies: string[] = [];
+        /** The cookies of the page's API calls are one visitor's, so no cache may keep the page. */
+        const sendCookies = () => {
+          for (const cookie of cookies) res.appendHeader('set-cookie', cookie);
+          if (cookies.length > 0) res.setHeader('cache-control', 'private, no-store');
+        };
         try {
           const html = await readFile(join(o.root, 'ui/index.html'), 'utf8');
           const template = await server.transformIndexHtml(req.url!, html);
@@ -237,7 +247,7 @@ export function vibejsDev(o: {
           const result = await render({
             url: req.url!,
             request,
-            fetch: pageFetch(request, backend),
+            fetch: pageFetch(request, backend, cookies),
             template,
           });
           // oxlint-disable-next-line typescript/no-unnecessary-condition -- the entry is untyped
@@ -246,10 +256,11 @@ export function vibejsDev(o: {
           res.statusCode = typeof result.status === 'number' ? result.status : 200;
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- passed to Headers, which validates it
           const headers = new Headers(result.headers as ConstructorParameters<typeof Headers>[0]);
-          for (const [name, value] of headers) res.setHeader(name, value);
+          for (const [name, value] of headers) res.appendHeader(name, value);
           if (!res.hasHeader('content-type'))
             res.setHeader('content-type', 'text/html; charset=utf-8');
           if (!res.hasHeader('cache-control')) res.setHeader('cache-control', 'private, no-store');
+          sendCookies();
           res.end(result.html);
         } catch (error) {
           const e = error instanceof Error ? error : new Error(String(error));
@@ -263,6 +274,7 @@ export function vibejsDev(o: {
             file: ENTRY_SERVER,
             stack: e.stack,
           });
+          sendCookies();
           next();
         }
       }
