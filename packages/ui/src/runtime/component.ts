@@ -168,30 +168,32 @@ function unmountComponent(instance: ComponentInstance): void {
 
 /**
  * Puts the owners' scope ids (see `scopeIds`) and the fallthrough attributes on the root: an
- * element, or each one-element content of a swapping root.
+ * element, or each one-element content of a swapping root, such as each branch of a `v-if`.
  */
 function decorateRoot(instance: ComponentInstance): void {
   const ids = scopeIds(instance);
   const attrs = instance.def.inheritAttrs !== false && hasFallthrough(instance);
-  const root = instance.block;
-  const apply = (nodes: Block): void => {
-    if (!(nodes instanceof Element)) return;
-    for (const id of ids) nodes.setAttribute(id, '');
-    if (attrs) renderEffect(() => setDynamicProps(nodes, [instance.attrs], true));
+  const decorate = (root: Block): void => {
+    if (root instanceof SwitchFragment) {
+      root.onSwap = decorate;
+      root.scope?.run(() => decorate(root.nodes));
+    } else if (root instanceof Element) {
+      for (const id of ids) root.setAttribute(id, '');
+      if (attrs) renderEffect(() => setDynamicProps(root, [instance.attrs], true));
+    }
+    // A component root takes the attributes as its own props (`isSingleRoot`).
+    else if (
+      __DEV__ &&
+      attrs &&
+      !(root instanceof ComponentInstance) &&
+      // A `v-if` without a branch to show has no root now.
+      !(Array.isArray(root) && root.length === 0) &&
+      Object.keys(instance.attrs).length
+    ) {
+      warn(vibeError('VIBE5201', { name: instance.name ?? 'Anonymous' }), instance);
+    }
   };
-  if (root instanceof SwitchFragment) {
-    root.onSwap = apply;
-    root.scope?.run(() => apply(root.nodes));
-  } else if (root instanceof Element) apply(root);
-  // A component root takes the attributes as its own props (`isSingleRoot`).
-  else if (
-    __DEV__ &&
-    attrs &&
-    !(root instanceof ComponentInstance) &&
-    Object.keys(instance.attrs).length
-  ) {
-    warn(vibeError('VIBE5201', { name: instance.name ?? 'Anonymous' }), instance);
-  }
+  decorate(instance.block);
 }
 
 /** The scope id of the owner, and of each further owner through single roots. */

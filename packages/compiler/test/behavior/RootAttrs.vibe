@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import Leaf from './RootLeaf.vibe';
+
+defineProps<{ kind: string }>();
+</script>
+
+<template>
+  <b v-if="kind === 'attrs'" v-bind="$attrs">attrs</b>
+  <b v-else-if="kind === 'copy'" class="own" v-bind="{ ...$attrs }">copy</b>
+  <Leaf v-else-if="kind === 'component'" v-bind="{ ...$attrs }" />
+</template>

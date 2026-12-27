@@ -229,6 +229,12 @@ const cases: [string, string, string, string][] = [
     '',
     'n0 = component Item single\nreturn n0\nABI createComponent',
   ],
+  [
+    'component roots of the branches of v-if and behind a key',
+    '<Item v-if="text" /><template v-else-if="count"><Item /><Item /></template><p v-else-if="items">x</p><Item v-else :key="text" />',
+    '',
+    't0 = <p>x</p>\nn1 = if\n  if $setup.text\n    n0 = component Item single\n    return n0\n  if $setup.count\n    n2 = component Item\n    n3 = component Item\n    return n2, n3\n  if $setup.items\n    n4 = t0\n    return n4\n  else\n    n6 = keyed $setup.text\n      n5 = component Item single\n      return n5\n    return n6\nreturn n1\nABI createComponent createIf createKeyed template',
+  ],
 ];
 
 describe('transform', () => {

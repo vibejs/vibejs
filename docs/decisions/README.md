@@ -18,6 +18,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0012](0012-stable-typescript.md)               | One stable TypeScript for the whole repository                     | Accepted |
 | [0013](0013-silent-error-rules.md)              | Silent-error rules in `vibejs check`                               | Accepted |
 | [0014](0014-template-names-and-merged-props.md) | Imported refs and props from two sources work as in Vue            | Accepted |
+| [0017](0017-attributes-on-a-chosen-root.md)     | A root chosen with `v-if` inherits attributes                      | Accepted |
 | [0020](0020-render-calls-and-the-page.md)       | What the API calls of a server render share with the page          | Accepted |
 
 ## Proposing a decision

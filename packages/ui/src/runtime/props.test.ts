@@ -131,6 +131,20 @@ describe('props', () => {
 });
 
 describe('attrs', () => {
+  test('keep an inline listener until what its getter reads changes', () => {
+    const on = ref('a');
+    const { attrs } = create(
+      {},
+      { onClick: () => () => 'inline', onInput: () => (on.value === 'a' ? () => 'a' : undefined) },
+    );
+    const { onClick } = attrs;
+    expect(onClick).toBeTypeOf('function');
+    expect({ ...attrs }.onClick).toBe(onClick);
+    expect(attrs.onInput).toBeTypeOf('function');
+    on.value = 'b';
+    expect(attrs.onInput).toBeUndefined();
+  });
+
   test('hold the keys that are neither props nor listeners of declared events', () => {
     const { attrs } = create(
       { __propKeys: ['a'], __emits: ['pick', 'pick-item', 'update:modelValue', 'Raw'] },

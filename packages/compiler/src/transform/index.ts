@@ -363,13 +363,24 @@ function forItem(s: State, el: ElementNode, d: DirectiveNode, env: Env): Item {
   });
 }
 
+/** Marks the component that is the only root: also in a branch of a `v-if`, or behind a `:key`. */
+function markSingleRoot(make: MakeIR): void {
+  if (make.k === 'component') make.singleRoot = true;
+  const blocks =
+    make.k === 'if' ? make.branches.map((b) => b.block) : make.k === 'keyed' ? [make.block] : [];
+  for (const { ops, returns } of blocks) {
+    const root = ops.find((op) => op.op === 'block' && op.id === returns[0]);
+    if (root?.op === 'block' && returns.length === 1) markSingleRoot(root.make);
+  }
+}
+
 /** The ops of a block whose roots are `list`. */
 function toBlock(s: State, list: Item[], root = false): BlockIR {
   const ops: Op[] = [];
   const returns: Ref[] = [];
   for (const item of list) {
     if (item.k === 'block') {
-      if (root && list.length === 1 && item.make.k === 'component') item.make.singleRoot = true;
+      if (root && list.length === 1) markSingleRoot(item.make);
       ops.push({ op: 'block', id: item.id, parent: null, anchor: null, make: item.make });
       ops.push(...item.after);
       returns.push(item.id);
