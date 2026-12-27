@@ -198,13 +198,16 @@ function normalizeClass(value: unknown): string {
  * Sets the class from a string, an array or an object of `name: condition`. Codegen merges the
  * static `class` and `:class` of an element into one binding, `[static, dynamic]`. With
  * `fallthrough`, `v` is the class inherited from the parent, kept apart from the own class and
- * appended to it.
+ * appended to it. A name that the own class has too, as with `v-bind="$attrs"`, counts once.
  */
 export function setClass(el: Element, v: unknown, fallthrough = false): void {
   let slots = classes.get(el);
   if (!slots) classes.set(el, (slots = [el.getAttribute('class') ?? '', '']));
   slots[+fallthrough] = normalizeClass(v);
-  const value = slots.filter(Boolean).join(' ');
+  const [own, inherited] = slots;
+  const names = own.split(/\s+/);
+  const added = inherited.split(/\s+/).filter((name) => !names.includes(name));
+  const value = [own, ...added].filter(Boolean).join(' ');
   if (el.getAttribute('class') !== value) el.setAttribute('class', value);
 }
 
@@ -343,7 +346,11 @@ function setKey(el: Element, channel: Channel, key: string, v: unknown, fallthro
     channel.listening.add(key);
     const instance = currentInstance;
     on(el, key[2] === ':' ? key.slice(3) : hyphenate(key.slice(2)), (e) => {
-      callHandlers(channel.values[key], instance, 'native event handler', [e], el);
+      const handlers = [channel.values[key]].flat(Infinity);
+      // A listener of `v-bind="$attrs"` on the root is inherited too: the own channel runs it.
+      const own = fallthrough ? [channels.get(el)![0].values[key]].flat(Infinity) : [];
+      const rest = handlers.filter((handler) => !own.includes(handler));
+      callHandlers(rest, instance, 'native event handler', [e], el);
     });
   } else if (shouldSetAsProp(el, key, v)) setProp(el, key, v);
   else setAttr(el, key, v);

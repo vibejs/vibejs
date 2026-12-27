@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import Leaf from './RootLeaf.vibe';
+
+defineProps<{ kind: string }>();
+</script>
+
+<template>
+  <b v-if="kind === 'if'">if</b>
+  <i v-else-if="kind === 'else-if'" :key="kind">else-if</i>
+  <Leaf v-else-if="kind === 'component'" />
+  <template v-else-if="kind === 'template'">
+    <u v-if="kind">template</u>
+  </template>
+  <template v-else-if="kind === 'many'">
+    <p>one</p>
+    <p>two</p>
+  </template>
+  <s v-else-if="kind === 'last'">last</s>
+</template>

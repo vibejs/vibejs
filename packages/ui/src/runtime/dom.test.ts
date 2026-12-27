@@ -679,6 +679,28 @@ describe('runtime-dom: events patching through setDynamicProps', () => {
 });
 
 describe('setDynamicProps', () => {
+  it('counts a class and a listener once that are own and inherited', () => {
+    const el = document.createElement('p');
+    const [own, shared, inherited] = [
+      vi.fn<() => void>(),
+      vi.fn<() => void>(),
+      vi.fn<() => void>(),
+    ];
+    setDynamicProps(el, [
+      { class: 'a', onClick: own },
+      { class: 'b', onClick: [shared] },
+    ]);
+    setDynamicProps(el, [{ class: 'b c', onClick: [shared, inherited] }], true);
+    expect(el.className).toBe('a b c');
+    el.click();
+    for (const fn of [own, shared, inherited]) expect(fn).toHaveBeenCalledOnce();
+    // What the own binding no longer has is inherited again.
+    setDynamicProps(el, [{ class: 'a' }]);
+    el.click();
+    expect(shared).toHaveBeenCalledTimes(2);
+    expect(el.className).toBe('a b c');
+  });
+
   test('merges sources with the last winning and routes each key', () => {
     const el = document.createElement('input');
     setDynamicProps(el, [

@@ -100,7 +100,7 @@ The compiler MUST follow these rules:
    - `v-model:x` becomes `x` plus `'onUpdate:x'` (`x` in camelCase) plus `xModifiers`.
    - `class`, `style` or a listener from two sources becomes one array.
 4. `createFor` always receives `getKey`; a numeric literal source uses `v => v`. A `:key` outside v-for compiles to `createKeyed`.
-5. Pass `isSingleRoot = true` when the component is the template's only root.
+5. Pass `isSingleRoot = true` when the component is the template's only root, also as the only root of a branch of a root `v-if` or behind a root `:key`.
 6. Template strings:
    - exactly one root, parse-stable (invalid nesting is split into its own template);
    - `data-vb-<id>` on every element when any style is scoped;
