@@ -17,6 +17,7 @@ import { inPlace } from './in-place.ts';
 import { refCondition } from './ref-condition.ts';
 import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
+import { wrongId } from './wrong-id.ts';
 
 export interface RuleContext {
   ts: typeof import('typescript/ast');
@@ -42,6 +43,7 @@ const RULES: Rule[] = [
   formSubmit,
   frozenValue,
   inPlace,
+  wrongId,
   refCondition,
   sharedState,
   unattached,

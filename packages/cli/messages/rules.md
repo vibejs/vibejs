@@ -343,6 +343,31 @@ export const finish = (id: number) => {
 };
 ```
 
+## VIBE8712: Another field where an id is expected
+
+> `{expression}` is passed as `{wanted}`, but the id of that record is `{id}`.
+
+An id and a title are both strings, so the types accept one in place of the other. The request then fails with "not found", or it reaches another record.
+
+`vibejs check` looks at arguments whose parameter is named `id` or ends in `Id`, and at the `params` of a route. It reports a field of an object that has an id of the same type. Fields that often identify a record, such as `slug`, `key`, `code` and names that end in `Id`, are allowed. It does not see a value that was copied to a variable first.
+
+### Fix
+
+- Pass the id: `{id}`.
+- When this field does identify the record, say why on the line before: `// vibe-allow VIBE8712: reason`.
+
+### Example
+
+```ts
+interface Todo {
+  id: string;
+  title: string;
+}
+declare function remove(id: string): Promise<void>;
+
+export const onRemove = (todo: Todo) => remove(todo.id);
+```
+
 ## VIBE8790: Exception without a rule or a reason
 
 > A `vibe-allow` exception needs a rule code and a reason.
