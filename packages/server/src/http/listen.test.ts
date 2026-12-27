@@ -10,6 +10,7 @@ import type { Ctx } from './context.ts';
 
 const api = defineContract('/api', {
   hello: get('/hello', { response: { kind: 'raw', contentType: 'text/plain' } }),
+  shared: get('/shared', { response: { kind: 'raw', contentType: 'text/plain' } }),
   slow: get('/slow'),
   stream: get('/stream', { response: { kind: 'raw', contentType: 'text/plain' } }),
 });
@@ -17,12 +18,17 @@ const api = defineContract('/api', {
 let log: string[] = [];
 let release: () => void = () => {};
 let fail = false;
+const shared = new Response('shared');
 
 @Controller(api)
 class ApiController implements OnModuleDestroy {
   @Handle(api.hello)
   hello(ctx: Ctx<typeof api.hello>): Response {
     return new Response(`hello ${String(ctx.ip !== undefined)}`);
+  }
+  @Handle(api.shared)
+  shared(): Response {
+    return shared;
   }
   @Handle(api.slow)
   async slow(): Promise<void> {
@@ -72,6 +78,18 @@ describe('listen', () => {
     await expect(app.listen(0)).rejects.toMatchObject({ code: 'VIBE9403', args: { url } });
     await app.close();
     await expect(fetch(new URL('api/hello', url))).rejects.toThrow('fetch failed');
+  });
+
+  it('answers a Response that was already sent with a problem, and logs it', async () => {
+    const { app, lines } = await create();
+    const { url } = await app.listen(0, '127.0.0.1');
+    expect(await (await fetch(new URL('api/shared', url))).text()).toBe('shared');
+    const res = await fetch(new URL('api/shared', url));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: 'INTERNAL_ERROR' });
+    expect(res.headers.get('x-request-id')).not.toBeNull();
+    expect(lines).toContainEqual(expect.objectContaining({ level: 'error', code: 'VIBE9503' }));
+    await app.close();
   });
 
   it('throws VIBE9403 after close started', async () => {

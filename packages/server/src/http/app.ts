@@ -211,8 +211,9 @@ export async function createApp(
     interceptors: records(interceptors),
     filters: records(filters),
   };
-  await instantiate([...graph.records, ...Object.values(globals).flat()]);
-  await init(graph);
+  const globalRecords = Object.values(globals).flat();
+  await instantiate([...graph.records, ...globalRecords]);
+  await init(graph, globalRecords);
   const pipelines = new Map(
     graph.routes.map((binding) => [
       binding,
@@ -318,15 +319,14 @@ export async function createApp(
         : dispatch(current, requestId, headers, cap);
     };
     try {
-      let res: Response;
-      try {
-        // No route takes these methods, and a Request with them cannot be made, so not limited either.
-        res = await (/^(?:CONNECT|TRACE|TRACK)$/.test(req.method)
-          ? dispatch(req, requestId, headers, cap)
-          : run(0, limitBody(req, cap)));
-      } catch (error) {
-        res = renderError(error, requestId, logger.child({ requestId }));
-      }
+      // No route takes these methods, and a Request with them cannot be made, so not limited either.
+      const res = await (/^(?:CONNECT|TRACE|TRACK)$/.test(req.method)
+        ? dispatch(req, requestId, headers, cap)
+        : run(0, limitBody(req, cap)));
+      // Throws for a Response that was sent before.
+      return finish(req, res, requestId, headers, started);
+    } catch (error) {
+      const res = renderError(error, requestId, logger.child({ requestId }));
       return finish(req, res, requestId, headers, started);
     } finally {
       if (--inFlight === 0) drained?.();
@@ -405,7 +405,7 @@ export async function createApp(
           await server?.close(true);
         }
         for (const [name, hook] of hooks) globalThis.process.off(name, hook);
-        await shutdown(graph, signal);
+        await shutdown(graph, signal, globalRecords);
       })();
       return closing;
     },

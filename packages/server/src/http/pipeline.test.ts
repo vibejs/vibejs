@@ -2,6 +2,7 @@
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 import { defineContract, get, post, raw } from '@usevibejs/contract';
 import * as v from 'valibot';
+import { z } from 'zod';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { captureLog } from '../../test/log.ts';
 import {
@@ -389,6 +390,13 @@ describe('validation', () => {
     },
     output: () => ({}),
   };
+  const Listed = v.object({
+    tags: v.optional(v.array(v.picklist(['a', 'b']))),
+    ids: v.optional(v.array(v.string())),
+    q: v.optional(v.pipe(v.string(), v.minLength(2))),
+  });
+  // zod cannot convert a date, so this schema has no JSON Schema.
+  const Dated = z.object({ tags: z.array(z.string()), since: z.coerce.date().optional() });
   const contract = defineContract('/orgs/:org/items', {
     update: post('/:id', {
       params: v.object({ id: Id }),
@@ -405,6 +413,8 @@ describe('validation', () => {
     typed: get('/typed', { query: tags(converter), response: v.unknown() }),
     untyped: get('/untyped', { query: tags(), response: v.unknown() }),
     broken: get('/broken', { query: tags(throwing), response: v.unknown() }),
+    listed: get('/listed', { query: Listed, response: v.unknown() }),
+    dated: get('/dated', { query: Dated, response: v.unknown() }),
   });
 
   class SeeIssues implements ExceptionFilter {
@@ -435,6 +445,14 @@ describe('validation', () => {
     }
     @Handle(contract.untyped)
     untyped(ctx: Ctx<typeof contract.untyped>): unknown {
+      return ctx.query;
+    }
+    @Handle(contract.listed)
+    listed(ctx: Ctx<typeof contract.listed>): unknown {
+      return ctx.query;
+    }
+    @Handle(contract.dated)
+    dated(ctx: Ctx<typeof contract.dated>): unknown {
       return ctx.query;
     }
     @Handle(contract.broken)
@@ -507,6 +525,24 @@ describe('validation', () => {
         n: ['1', '2'],
       });
     }
+  });
+
+  it('takes a single value for an array key of a schema without JSON Schema', async () => {
+    const { app } = await create(ItemsModule);
+    const query = async (search: string) => {
+      const res = await app.request(`/orgs/o/items/${search}`);
+      const body: unknown = await res.json();
+      return res.status === 200 ? body : Reflect.get(Object(body), 'errors');
+    };
+    expect(await query('listed?tags=a')).toEqual({ tags: ['a'] });
+    expect(await query('listed?tags=a&ids=7&q=xy')).toEqual({ tags: ['a'], ids: ['7'], q: 'xy' });
+    expect(await query('listed?tags=a&tags=b')).toEqual({ tags: ['a', 'b'] });
+    expect(await query('dated?tags=a')).toEqual({ tags: ['a'] });
+    // Only the real mistakes are reported, each where it is.
+    const message = expect.any(String);
+    expect(await query('listed?tags=z')).toEqual([{ in: 'query', pointer: '/tags/0', message }]);
+    expect(await query('listed?q=x')).toEqual([{ in: 'query', pointer: '/q', message }]);
+    expect(await query('listed?tags=a&q=x')).toEqual([{ in: 'query', pointer: '/q', message }]);
   });
 
   it('keeps a `__proto__` query key as an own key', async () => {
