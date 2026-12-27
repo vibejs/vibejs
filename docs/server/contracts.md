@@ -21,12 +21,22 @@ export const todos = defineContract('/todos', {
   }),
   create: post('/', {
     access: 'public',
+    invalidates: ['list'],
     body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
     response: Todo,
     status: 201,
   }),
-  toggle: patch('/:id', { access: 'public', response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
-  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
+  toggle: patch('/:id', {
+    access: 'public',
+    invalidates: ['list'],
+    response: Todo,
+    errors: { TODO_NOT_FOUND: 404 },
+  }),
+  remove: del('/:id', {
+    access: 'public',
+    invalidates: ['list'],
+    errors: { TODO_NOT_FOUND: 404 },
+  }),
 });
 ```
 
@@ -39,6 +49,7 @@ The route helpers are `get`, `post`, `put`, `patch` and `del`. Each takes a path
 | Field                    | Meaning                                                                                                                                                                             |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `access`                 | Who may call the route, required: `'public'`, or a name such as `'user'` that a guard grants. See [Access](#access).                                                                |
+| `invalidates`            | The GET routes whose data a successful call makes stale, required on every method except GET. See [Stale reads](#stale-reads).                                                      |
 | `params`                 | A schema for the path params; without one they are strings.                                                                                                                         |
 | `query`                  | A schema for the query string. A key repeated in the URL is an array. A key that occurs once is a string, or an array of one when the schema refuses the string and takes an array. |
 | `headers`                | A schema for the request headers, with lowercase names.                                                                                                                             |
@@ -69,6 +80,7 @@ import type { Ctx } from '@usevibejs/server';
 export const uploads = defineContract('/uploads', {
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: files({ maxBytes: 1_000_000, maxFiles: 4, types: ['image/png', 'image/*'] }),
   }),
 });
@@ -93,6 +105,32 @@ Every route says who may call it. `access` is required and has no default, not e
 - Any other name, such as `'user'` or `'admin'`, means that a [guard](./pipeline.md#guards) lets only those callers through. The guard class names what it grants with `static readonly access`.
 
 A route whose name no guard grants stops the application at the start, and `vibejs check` reports it ([VIBE9309](/errors/VIBE9309)). `vibejs routes` lists the access of each route.
+
+## Stale reads
+
+A route that changes data names the reads that are old after a successful call, in `invalidates`. The API client then tells every [`useAsync()`](../ui/data.md#after-a-change) that shows one of them, and it loads its data again. A page needs no code for this.
+
+```ts
+import { defineContract, get, post } from '@usevibejs/contract';
+// ---cut---
+export const projects = defineContract('/projects', {
+  get: get('/:id', { access: 'user' }),
+});
+
+export const tasks = defineContract('/tasks', {
+  list: get('/', { access: 'user' }),
+  create: post('/', { access: 'user', invalidates: ['list', projects.get] }),
+  export: post('/export', { access: 'user', invalidates: [] }),
+});
+```
+
+- `post`, `put`, `patch` and `del` need the field, so nobody forgets the decision. `[]` says that no read shows the change. A GET route has no `invalidates`.
+- A string is the key of a GET route in the same contract. A route of another contract is the route itself, such as `projects.get`.
+- Another name, or a route that is not a GET, is a type error. Code that is not type-checked gets [VIBE9006](/errors/VIBE9006) for a missing list and [VIBE9007](/errors/VIBE9007) for a wrong one when `defineContract()` runs.
+- Every call of a named route is stale, whatever its params: after a change of `/projects/1` a page that shows `/projects/2` loads again too.
+- Two contract files cannot import each other to name each other's routes, because one of them would run before the other is ready. Declare the GET routes of one resource in a contract of their own, with the same prefix, and import that one from both.
+
+`vibejs routes --json` lists the stale reads of each route.
 
 ## Errors
 
@@ -152,6 +190,7 @@ if (result.ok) {
 - A path param cannot be empty, `.` or `..`: such a value would build the URL of another route. The call rejects with [VIBE9091](/errors/VIBE9091) and sends no request.
 - The second argument takes `{ signal, headers }`. `options.headers` may be a function, called for every request, such as one that adds an authorization header.
 - A network failure resolves with `code: 'NETWORK_ERROR'` and `status: 0`, an abort with `ABORTED`, and a failed response that is not a problem, or a body that is not JSON, with `UNEXPECTED_RESPONSE`.
+- Each call has its route in `route`, and the call of a GET route has `onStale(listener)`, which [query libraries](../guides/extending.md#query-libraries) use.
 - Tests pass `fetch: app.fetch` to call an application in process; see [Testing](./testing.md).
 
 ## OpenAPI

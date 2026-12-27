@@ -22,8 +22,14 @@ const users = defineContract('/users', {
   list: get('/', { access: 'public', response: v.array(v.string()) }),
   one: get('/:id', { access: 'public', response: v.object({ id: v.string() }) }),
   me: get('/me', { access: 'public', response: v.string() }),
-  create: post('/', { access: 'public', body: v.unknown(), response: v.unknown(), status: 201 }),
-  remove: del('/:id', { access: 'public' }),
+  create: post('/', {
+    access: 'public',
+    invalidates: [],
+    body: v.unknown(),
+    response: v.unknown(),
+    status: 201,
+  }),
+  remove: del('/:id', { access: 'public', invalidates: [] }),
   old: get('/old', { access: 'public', response: raw() }),
 });
 
@@ -104,6 +110,7 @@ const inspected = (method: string, path: string, handler: string, filters = ['Fa
   path,
   handler,
   access: 'public',
+  invalidates: [],
   guards: ['Allow', 'Allow'],
   interceptors: ['Timing'],
   filters,

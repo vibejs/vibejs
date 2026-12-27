@@ -1,39 +1,49 @@
 // Usage: node node_modules/@usevibejs/cli/dist/codemods/route-access.js <access> <file...>
-// Adds `access` to every route definition that lacks it, for the update to 0.2.
+// Adds `access` to every route definition that lacks it, and an empty `invalidates` with a comment
+// to every one that is not a GET route, for the update to 0.2.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 import { parseSync, Visitor } from 'oxc-parser';
 
 const BUILDERS = new Set(['get', 'post', 'put', 'patch', 'del']);
 
-/** `text` with `access` in each route definition without one, and the number of additions. */
-function addAccess(text: string, access: string): { text: string; added: number } {
+const INVALIDATES = 'invalidates: [/* TODO: name the GET routes that this change makes stale */]';
+
+/** `text` with the missing fields in each route definition, and the number of changed routes. */
+function addFields(text: string, access: string): { text: string; added: number } {
   const { program } = parseSync('contract.ts', text);
-  const builders = new Set<string>();
+  const builders = new Map<string, string>();
   const inserts: [at: number, code: string][] = [];
-  const field = `access: '${access}'`;
   new Visitor({
     ImportDeclaration({ source, specifiers }) {
       if (source.value !== '@usevibejs/contract') return;
       for (const s of specifiers) {
         if (s.type !== 'ImportSpecifier' || s.imported.type !== 'Identifier') continue;
-        if (BUILDERS.has(s.imported.name)) builders.add(s.local.name);
+        if (BUILDERS.has(s.imported.name)) builders.set(s.local.name, s.imported.name);
       }
     },
     CallExpression({ callee, arguments: args }) {
       const path = args.at(0);
       const def = args.at(1);
       if (callee.type !== 'Identifier' || !builders.has(callee.name) || !path) return;
-      if (!def) inserts.push([path.end, `, { ${field} }`]);
-      else if (def.type === 'ObjectExpression') {
-        const has = def.properties.some(
-          (p) => p.type === 'Property' && p.key.type === 'Identifier' && p.key.name === 'access',
+      if (def && def.type !== 'ObjectExpression') return;
+      const field = (name: string) =>
+        def?.properties.find(
+          (p) => p.type === 'Property' && p.key.type === 'Identifier' && p.key.name === name,
         );
-        if (has) return;
+      const known = field('access');
+      const code = [
+        ...(known ? [] : [`access: '${access}'`]),
+        ...(builders.get(callee.name) === 'get' || field('invalidates') ? [] : [INVALIDATES]),
+      ].join(', ');
+      if (!code) return;
+      if (!def) inserts.push([path.end, `, { ${code} }`]);
+      else if (known) inserts.push([known.end, `, ${code}`]);
+      else {
         const space = /^\s*/.exec(text.slice(def.start + 1))![0];
         inserts.push([
           def.start + 1,
-          def.properties.length ? `${space || ' '}${field},` : ` ${field} `,
+          def.properties.length ? `${space || ' '}${code},` : ` ${code} `,
         ]);
       }
     },
@@ -46,7 +56,7 @@ function addAccess(text: string, access: string): { text: string; added: number 
 const [access, ...files] = process.argv.slice(2);
 if (!files.length) console.log('Usage: route-access.js <public|name> <file...>');
 for (const file of files) {
-  const { text, added } = addAccess(readFileSync(file, 'utf8'), access);
+  const { text, added } = addFields(readFileSync(file, 'utf8'), access);
   if (added) writeFileSync(file, text);
   console.log(`${file}: ${added} routes`);
 }

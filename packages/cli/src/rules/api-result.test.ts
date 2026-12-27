@@ -7,7 +7,7 @@ import { reactive, ref } from '@usevibejs/ui';
 import * as z from 'zod';
 const todos = defineContract('/todos', {
   list: get('/', { access: 'public', response: z.array(z.string()) }),
-  remove: del('/:id', { access: 'public' }),
+  remove: del('/:id', { access: 'public', invalidates: [] }),
 });
 export const api = createClient({ todos }, { baseUrl: '/api' });
 export const ids = ['a', 'b'];

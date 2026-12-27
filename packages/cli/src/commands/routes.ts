@@ -141,7 +141,7 @@ function apiText(api: NonNullable<RoutesResult['api']>): string[] {
     'API',
     ...api.flatMap((r, i) => [
       lines[i],
-      ...(['guards', 'interceptors', 'filters'] as const)
+      ...(['invalidates', 'guards', 'interceptors', 'filters'] as const)
         .filter((kind) => r[kind].length)
         .map((kind) => `    ${kind}: ${r[kind].join(', ')}`),
     ]),

@@ -22,9 +22,9 @@ const users = defineContract('/orgs/:orgId/users', {
     response: schema<{ at: number }, { at: Date }>(),
   }),
   one: get('/:id', { access: 'public', errors: { USER_NOT_FOUND: 404, GONE: 410 } }),
-  create: post('/', { access: 'public', body: schema<{ name: string }>() }),
+  create: post('/', { access: 'public', invalidates: [], body: schema<{ name: string }>() }),
   file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
-  remove: del('/:id', { access: 'public' }),
+  remove: del('/:id', { access: 'public', invalidates: [] }),
 });
 const health = defineContract('/health', {
   ping: get('/', { access: 'public', query: schema<{ verbose?: boolean }>() }),
@@ -108,6 +108,7 @@ void api.users.list({ params: { orgId: 'o' } });
 const uploads = defineContract('/uploads', {
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: files({ maxBytes: 1000, maxFiles: 2, types: ['image/png'] }),
   }),
 });
@@ -132,3 +133,9 @@ createClient(health, {});
 expectTypeOf<ClientOptions['fetch']>().toEqualTypeOf<
   ((request: Request) => Promise<Response>) | undefined
 >();
+
+// A call has its route, and the call of a GET route tells when its data is stale.
+expectTypeOf(api.users.one.route).toEqualTypeOf<typeof users.one>();
+expectTypeOf(api.users.one.onStale(() => undefined)).toEqualTypeOf<() => void>();
+// @ts-expect-error only a read can be stale
+api.users.create.onStale(() => undefined);

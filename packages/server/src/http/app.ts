@@ -86,6 +86,8 @@ export interface AppInspection {
     readonly handler: string;
     /** `public`, or the name that a guard of the route grants. */
     readonly access: string;
+    /** The routes whose data a successful call makes stale: `GET /api/users`. Empty for a GET. */
+    readonly invalidates: readonly string[];
     /** In run order, globals included. */
     readonly guards: readonly string[];
     readonly interceptors: readonly string[];
@@ -188,6 +190,7 @@ function describeApp(
       path: basePath + binding.route.path,
       handler: handlerName(binding),
       access: accessOf(binding.route),
+      invalidates: binding.route.invalidates.map((r) => `${r.method} ${basePath}${r.path}`),
       guards: names([...guards, ...binding.guards]),
       interceptors: names([...interceptors, ...binding.interceptors]),
       filters: names([...binding.filters, ...filters]),

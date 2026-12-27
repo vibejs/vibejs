@@ -20,11 +20,11 @@ Commands (always the local CLI, never a global one):
 Rules:
 
 - `.vibe` files use `<script setup lang="ts">` only; template refs use `useTemplateRef` only.
-- UI: import `RouterLink`/`RouterView` explicitly; guards return `false` or a location, never call `next()`; load data with `useAsync` and show its `error`.
+- UI: import `RouterLink`/`RouterView` explicitly; guards return `false` or a location, never call `next()`; load data with `useAsync`, pass its `signal` to the call and show its `error`.
 - UI tests: `mount()` from `@usevibejs/ui/testing` with `plugins: [router]` and `createMemoryHistory()`.
 - Services are injected into fields: `private readonly users = inject(UsersService)`. No constructor injection, no parameter decorators.
 - A handler takes one `ctx: Ctx<typeof contract.route>` and returns the route response type.
-- Contracts come first: routes live in `contracts/src/*.contract.ts` and declare `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE')`.
+- Contracts come first: routes live in `contracts/src/*.contract.ts` and declare `errors: { CODE: status }`; handlers raise them with `ctx.fail('CODE')`. Every route except GET names the GET routes that it makes stale: `invalidates: ['list', 'get']`; `useAsync` then loads them again.
 - The UI calls the API through `createClient(contracts)`. No codegen.
 - A `VIBE####` error means: read its page with `explain`; do not work around it.
 - Never add coverage-ignore comments; add tests.

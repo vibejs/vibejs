@@ -82,7 +82,7 @@ export class TodosController {
 }
 ```
 
-A route also says who may call it. NestJS protects a route only when somebody adds `@UseGuards()`; here `access: 'user'` without a guard that grants `user` is an error.
+A route also says who may call it. NestJS protects a route only when somebody adds `@UseGuards()`; here `access: 'user'` without a guard that grants `user` is an error. A route that changes data also names the reads that it makes stale, in [`invalidates`](../server/contracts.md#stale-reads).
 
 The UI calls the same route with `api.todos.findOne({ params: { id } })` and narrows the result to `TODO_NOT_FOUND` with status 404.
 

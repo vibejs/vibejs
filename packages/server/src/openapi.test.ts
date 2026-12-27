@@ -93,7 +93,7 @@ describe('generateOpenApi: mapping', () => {
   it('maps path params with and without a params schema', () => {
     const c = defineContract('/orgs/:org/users', {
       a: get('/:id', { access: 'public', params: z.object({ org: z.string(), id: z.uuid() }) }),
-      b: put('/:id', { access: 'public' }),
+      b: put('/:id', { access: 'public', invalidates: [] }),
     });
     const doc = generateOpenApi(c, { info });
     expect(op(doc, '/orgs/{org}/users/{id}', 'get')).toMatchObject({
@@ -162,6 +162,7 @@ describe('generateOpenApi: mapping', () => {
     const c = defineContract('/u', {
       create: post('/', {
         access: 'public',
+        invalidates: [],
         body: z.object({ name: z.string() }),
         response: z.object({ id: z.string() }),
         status: 201,
@@ -170,8 +171,8 @@ describe('generateOpenApi: mapping', () => {
       }),
       file: get('/file', { access: 'public', response: raw('text/csv') }),
       octet: get('/octet', { access: 'public', response: raw() }),
-      remove: del('/', { access: 'public' }),
-      accept: put('/', { access: 'public', status: 202 }),
+      remove: del('/', { access: 'public', invalidates: [] }),
+      accept: put('/', { access: 'public', invalidates: [], status: 202 }),
     });
     const doc = generateOpenApi(c, { info });
     expect(op(doc, '/u', 'post')).toEqual({
@@ -227,7 +228,12 @@ describe('generateOpenApi: mapping', () => {
   it('groups declared errors by status and adds VALIDATION_FAILED for routes with input', () => {
     const c = defineContract('/e', {
       plain: get('/', { access: 'public', errors: { NOT_MINE: 403, GONE: 404, MISSING: 404 } }),
-      input: post('/', { access: 'public', body: fake({}), errors: { BAD_NAME: 400, GONE: 404 } }),
+      input: post('/', {
+        access: 'public',
+        invalidates: [],
+        body: fake({}),
+        errors: { BAD_NAME: 400, GONE: 404 },
+      }),
       query: get('/q', { access: 'public', query: fake({}) }),
       headers: get('/h', { access: 'public', headers: fake({}) }),
       params: get('/:id', { access: 'public', params: z.object({ id: z.string() }) }),
@@ -434,7 +440,7 @@ describe('generateOpenApi: fallbacks', () => {
       '~standard': { ...fake({})['~standard'], jsonSchema: { input, output } },
     };
     const c = defineContract('/l', {
-      a: post('/', { access: 'public', body: spy, response: spy }),
+      a: post('/', { access: 'public', invalidates: [], body: spy, response: spy }),
     });
     const libraryOptions = { unrepresentable: 'any' };
     generateOpenApi(c, { info, libraryOptions });
@@ -449,7 +455,7 @@ describe('generateOpenApi: fallbacks', () => {
       format: 'date-time',
     }));
     const c = defineContract('/f', {
-      a: post('/', { access: 'public', body: bare, response: date }),
+      a: post('/', { access: 'public', invalidates: [], body: bare, response: date }),
     });
     const doc = generateOpenApi(c, { info, toJsonSchema });
     expect(toJsonSchema.mock.calls).toEqual([
@@ -478,11 +484,14 @@ describe('generateOpenApi: fallbacks', () => {
 
     const cause = new Error('fallback failed');
     const fallback = Object(
-      await run(defineContract('/f', { a: post('/', { access: 'public', body: bare }) }), {
-        toJsonSchema: () => {
-          throw cause;
+      await run(
+        defineContract('/f', { a: post('/', { access: 'public', invalidates: [], body: bare }) }),
+        {
+          toJsonSchema: () => {
+            throw cause;
+          },
         },
-      }),
+      ),
     );
     expect(fallback.code).toBe('VIBE9801');
     expect(fallback.message).toContain('The body schema of POST /f');
@@ -544,6 +553,7 @@ describe('generateOpenApi: recipe', () => {
     const uploads = defineContract('/uploads', {
       create: post('/', {
         access: 'public',
+        invalidates: [],
         body: files({ maxBytes: 1000, maxFiles: 4, types: ['image/png'] }),
       }),
     });

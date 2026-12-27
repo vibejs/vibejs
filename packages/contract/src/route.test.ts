@@ -17,9 +17,9 @@ describe('route builders', () => {
       get('/', def),
       // @ts-expect-error a route needs a def with `access`
       post('/'),
-      put('/', { access: 'public' }),
-      patch('/', { access: 'public' }),
-      del('/', { access: 'public' }),
+      put('/', { access: 'public', invalidates: [] }),
+      patch('/', { access: 'public', invalidates: [] }),
+      del('/', { access: 'public', invalidates: [] }),
     ];
     expect(specs.map((spec) => spec.method)).toEqual(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
     for (const spec of specs) {
@@ -68,7 +68,7 @@ describe('get', () => {
     expect(() => get('/search', { access: 'public', body })).toThrow(
       expect.objectContaining({ code: 'VIBE9004', args: { path: '/search' }, fixes: nonEmpty }),
     );
-    expect(post('/search', { access: 'public', body }).def.body).toBe(body);
+    expect(post('/search', { access: 'public', invalidates: [], body }).def.body).toBe(body);
   });
 
   describe('with NODE_ENV=production', () => {

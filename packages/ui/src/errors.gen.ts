@@ -62,6 +62,7 @@ const MESSAGES = {
   VIBE7207: ["The component renders {count} root elements, so its wrapper has no single element.","Query the element first, as in `get('header')`, and use that wrapper.","Use `html()` or `text()`, which read every root node."],
   VIBE7208: ["mount() could not find the attachTo element {selector}.","Check that the document has an element that matches {selector} before calling `mount()`.","Pass the element itself instead of a selector."],
   VIBE7301: ["useAsync() was called with no owner scope, so nothing could abort its runs or stop it.","Call `useAsync()` in a component's `setup`, or in a composable that `setup` calls.","Outside of a component, call it inside `effectScope().run()` and stop the scope when the data is no longer needed."],
+  VIBE7302: ["useAsync() got the result of an API call that did not get its signal, so a change never loads this data again.","Pass the signal to the call, in the options after the input.","In a test, create the real client with a fake `fetch` instead of a fake client."],
 } as const;
 
 export const vibeError: VibeErrorFactory<typeof MESSAGES> = defineErrors(() => (__DEV__ ? MESSAGES : undefined));

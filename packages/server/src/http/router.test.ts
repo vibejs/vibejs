@@ -18,6 +18,7 @@ const route = (method: HttpMethod, path: string, name = `${method} ${path}`): Ro
   path,
   def: {},
   name,
+  invalidates: [],
 });
 
 type Outcome =

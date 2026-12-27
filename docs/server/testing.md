@@ -48,7 +48,7 @@ Calling routes through `createClient` checks the contract too: a test fails to c
 import { createClient, defineContract, del } from '@usevibejs/contract';
 declare function expect(value: unknown): { toBe(expected: unknown): void };
 const todos = defineContract('/todos', {
-  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
+  remove: del('/:id', { access: 'public', invalidates: [], errors: { TODO_NOT_FOUND: 404 } }),
 });
 declare const app: { fetch(req: Request): Promise<Response> };
 // ---cut---

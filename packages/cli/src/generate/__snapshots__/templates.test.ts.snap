@@ -69,17 +69,20 @@ export const users = defineContract('/users', {
   }),
   create: post('/', {
     access: 'public',
+    invalidates: ['list'],
     body: CreateUser,
     response: User,
   }),
   update: patch('/:id', {
     access: 'public',
+    invalidates: ['list', 'get'],
     body: CreateUser,
     response: User,
     errors: { USER_NOT_FOUND: 404 },
   }),
   remove: del('/:id', {
     access: 'public',
+    invalidates: ['list', 'get'],
     errors: { USER_NOT_FOUND: 404 },
   }),
 });

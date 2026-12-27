@@ -14,7 +14,7 @@ description: Load data with useAsync, keep it in sync with the route, abort stal
 - `data`: a ref with the value that the last run resolved to, or `undefined` before the first one finished. For a call of the API client it holds the response data.
 - `error`: a ref with the failure of the last run, or `undefined`: a failed request of the API client, or what `fn` threw.
 - `loading`: a ref that is `true` while a run is in progress.
-- `refresh()`: runs `fn` again; the promise resolves once that run is over and never rejects.
+- `refresh()`: runs `fn` again on demand; the promise resolves once that run is over and never rejects.
 
 The todo page of the example app loads one todo by the id in the URL:
 
@@ -62,6 +62,41 @@ const results = useAsync(async (signal) => {
 ```
 
 Show `results.error` as well as `results.data` ([Failures](#failures)).
+
+## After a change
+
+A route that changes data names the reads that it makes stale in its contract, with [`invalidates`](../server/contracts.md#stale-reads). After a successful call of such a route, `fn` runs again when it called one of the named routes. An event handler only makes the change:
+
+```ts
+import { createClient, defineContract, get, post } from '@usevibejs/contract';
+import { ref, useAsync } from '@usevibejs/ui';
+import * as v from 'valibot';
+const Todo = v.object({ id: v.string(), title: v.string() });
+// ---cut---
+const todos = defineContract('/todos', {
+  list: get('/', { access: 'public', response: v.array(Todo) }),
+  create: post('/', {
+    access: 'public',
+    invalidates: ['list'],
+    body: v.object({ title: v.string() }),
+  }),
+});
+const api = createClient({ todos }, { baseUrl: '/api' });
+
+const { data: list, error } = useAsync((signal) => api.todos.list(undefined, { signal }));
+const failed = ref<string>();
+
+async function add(title: string) {
+  const r = await api.todos.create({ body: { title } }); // the list loads again
+  failed.value = r.ok ? undefined : r.error.code;
+}
+```
+
+- `useAsync()` learns through the `signal` which routes `fn` calls, so pass it to every call. In a development build, the result of a call without it warns [VIBE7302](/errors/VIBE7302). A signal that is made from it, such as `AbortSignal.any([signal, other])`, does not count.
+- Changes that finish together cause one run. A run in progress is aborted and starts again, because its answer may be older than the change.
+- A failed call makes nothing stale.
+- The change and the read must use the same client. A change that another tab, another user or a plain `fetch` makes is not seen: call `refresh()` for it.
+- Code that calls `refresh()` right after the change still works and does not load the data twice.
 
 ## Aborting
 

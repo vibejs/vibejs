@@ -28,7 +28,7 @@ import { Controller, Handle, Module } from '@usevibejs/server';
 const any = { '~standard': { version: 1, vendor: 'fixture', validate: (value) => ({ value }) } };
 const items = defineContract('/items', {
   list: get('/', { access: 'public', response: any }),
-  create: post('/', { access: 'public', body: any, response: any, status: 201 }),
+  create: post('/', { access: 'public', invalidates: ['list'], body: any, response: any, status: 201 }),
   big: get('/big', { access: 'public', response: any }),
 });
 

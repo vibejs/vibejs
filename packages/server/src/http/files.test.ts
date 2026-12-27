@@ -12,6 +12,7 @@ const spec = files({ maxBytes: 1000, maxFiles: 2, types: ['image/png', 'image/*'
 const uploads = defineContract('/uploads', {
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: spec,
     response: v.array(
       v.object({

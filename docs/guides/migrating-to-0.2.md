@@ -44,14 +44,14 @@ The calls of the client itself are the same: `await api.todos.create(…)` still
 
 A route definition has a new required field, `access`. It says who may call the route: `'public'`, or a name such as `'user'` that a guard grants. Without it, TypeScript reports the route and the server does not start ([VIBE9308](/errors/VIBE9308)).
 
-1. Decide for each contract who may call its routes. The CLI package has a script that adds the field to every route without one. Its first argument is the access, then come the files:
+1. Decide for each contract who may call its routes. The CLI package has a script that adds the field to every route without one, and the field [`invalidates`](#every-change-names-the-reads-that-it-makes-stale). Its first argument is the access, then come the files:
 
    ```sh
    node node_modules/@usevibejs/cli/dist/codemods/route-access.js public contracts/src/health.contract.ts
    node node_modules/@usevibejs/cli/dist/codemods/route-access.js user contracts/src/todos.contract.ts contracts/src/users.contract.ts
    ```
 
-   It changes calls of `get`, `post`, `put`, `patch` and `del` from `@usevibejs/contract`, also in tests, and never a route that has the field. Correct single routes by hand, and format the files afterwards. TypeScript reports what it could not change, such as a definition in a variable.
+   It changes calls of `get`, `post`, `put`, `patch` and `del` from `@usevibejs/contract`, also in tests, and never a field that is there. Correct single routes by hand, and format the files afterwards. TypeScript reports what it could not change, such as a definition in a variable.
 
 2. Add the name to the guard that protects those routes:
 
@@ -76,6 +76,26 @@ A test that builds single modules needs the guards of the app too. Pass `...appO
 `vibejs generate resource` needs `--access` as well, for example `vibejs g resource users --access user`.
 
 See [Access](../server/contracts.md#access) for the rules.
+
+## Every change names the reads that it makes stale
+
+A `post`, `put`, `patch` or `del` route has a new required field, `invalidates`. It lists the GET routes whose data is old after a successful call: `['list', 'get']` for routes of the same contract, `[projects.get]` for a route of another one, `[]` when no read shows the change. Without it, TypeScript reports the route, and `defineContract()` throws ([VIBE9006](/errors/VIBE9006)).
+
+1. Run the script of the [last section](#every-route-declares-its-access). It adds an empty list with a comment to each of these routes. For routes that already have `access`, its first argument changes nothing:
+
+   ```sh
+   node node_modules/@usevibejs/cli/dist/codemods/route-access.js user contracts/src/todos.contract.ts
+   ```
+
+2. Decide for each list and remove the comment. `git grep "TODO: name the GET routes"` finds what is left. An empty list is valid, so nothing else reports it.
+
+3. Remove `refresh()` calls that load data after a change. `useAsync()` now does this itself when its function passes the `signal` to the call. A call that stays does no harm: the data loads once.
+
+4. Pass the `signal` in every `useAsync()`. A call without it warns [VIBE7302](/errors/VIBE7302) in development and is not loaded again.
+
+The calls of the client have two new properties, `route` and `onStale`, so an object that a test builds by hand no longer has the type of the client. Create the real client with a fake `fetch` instead.
+
+See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 
 ## New rules in vibejs check
 

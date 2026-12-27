@@ -88,6 +88,7 @@ describe('run order', () => {
   const contract = defineContract('/order', {
     run: post('/', {
       access: 'public',
+      invalidates: [],
       body: stub((value) => {
         order.push('validate');
         return pass(value);
@@ -195,7 +196,12 @@ describe('run order', () => {
 describe('guards', () => {
   const Roles = createMetadata<string>('roles');
   const contract = defineContract('/admin', {
-    panel: post('/', { access: 'public', body: v.unknown(), response: v.string() }),
+    panel: post('/', {
+      access: 'public',
+      invalidates: [],
+      body: v.unknown(),
+      response: v.string(),
+    }),
     other: get('/other', { access: 'public', response: v.string() }),
   });
 
@@ -286,6 +292,7 @@ describe('interceptors', () => {
     rescued: get('/rescued', { access: 'public', response: v.string() }),
     retried: post('/retried', {
       access: 'public',
+      invalidates: [],
       body: v.object({ n: v.number() }),
       response: v.number(),
     }),
@@ -405,6 +412,7 @@ describe('validation', () => {
   const contract = defineContract('/orgs/:org/items', {
     update: post('/:id', {
       access: 'public',
+      invalidates: [],
       params: v.object({ id: Id }),
       query: asyncQuery,
       headers: v.object({ 'x-tenant': v.string() }),
@@ -414,6 +422,7 @@ describe('validation', () => {
     raw: get('/:id/raw', { access: 'public', response: v.unknown() }),
     root: post('/root', {
       access: 'public',
+      invalidates: [],
       body: v.object({}),
       headers: stub(() => ({ issues: [{ message: 'No' }] })),
     }),
@@ -563,9 +572,14 @@ describe('response building', () => {
   const Count = v.object({ n: v.pipe(v.string(), v.transform(Number)) });
   const contract = defineContract('/out', {
     schema: get('/schema', { access: 'public', response: v.string() }),
-    created: post('/created', { access: 'public', response: v.string(), status: 201 }),
-    empty: post('/empty', { access: 'public' }),
-    accepted: post('/accepted', { access: 'public', status: 202 }),
+    created: post('/created', {
+      access: 'public',
+      invalidates: [],
+      response: v.string(),
+      status: 201,
+    }),
+    empty: post('/empty', { access: 'public', invalidates: [] }),
+    accepted: post('/accepted', { access: 'public', invalidates: [], status: 202 }),
     text: get('/text', { access: 'public', response: raw('text/plain') }),
     stream: get('/stream', { access: 'public', response: raw('text/event-stream') }),
     bytes: get('/bytes', { access: 'public', response: raw() }),

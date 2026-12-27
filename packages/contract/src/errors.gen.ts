@@ -7,6 +7,8 @@ const MESSAGES = {
   VIBE9003: ["The contract entry \"{key}\" is not a route built with get, post, put, patch or del.","Build \"{key}\" with `get`, `post`, `put`, `patch` or `del`, from a path and a definition with `access`.","Pass the route builders' results to `defineContract`, not the routes of another contract."],
   VIBE9004: ["The GET route \"{path}\" declares a body.","Move the inputs of \"{path}\" into `query`, or declare the route with `post` if it needs a body."],
   VIBE9005: ["files() was called with {reason}.","Pass a positive integer for `maxBytes` and for `maxFiles`, and a non-empty `types` list."],
+  VIBE9006: ["The {method} route \"{key}\" does not say which reads it makes stale.","Add `invalidates` to \"{key}\" with the names of the GET routes of this contract that it changes, such as `['list', 'get']`.","Name a route of another contract as the object, such as `[projects.get]`.","Write `invalidates: []` when no GET route shows what \"{key}\" changes."],
+  VIBE9007: ["The `invalidates` of the route \"{key}\" is wrong: {reason}.","Correct the entry of \"{key}\": use the key of a GET route in this contract, or a route object such as `projects.get`.","Remove `invalidates` from \"{key}\" when it is a GET route."],
   VIBE9091: ["The call to \"{path}\" has no usable value for the path param \"{param}\".","Pass `params.{param}` in the call input, with a value other than an empty string, `.` or `..`.","Do not make the call while the value is still empty, such as an id that has not loaded.","Check that the route path \"{path}\" is the one you meant to call."],
   VIBE9092: ["The call to \"{path}\" needs a FormData body.","Pass a `FormData` value as `body`, with one entry per file."],
 } as const;

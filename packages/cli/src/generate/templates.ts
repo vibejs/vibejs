@@ -36,17 +36,20 @@ export const ${name} = defineContract('/${hyphenate(name)}', {
   }),
   create: post('/', {
     ${who}
+    invalidates: ['list'],
     body: Create${One},
     response: ${One},
   }),
   update: patch('/:id', {
     ${who}
+    invalidates: ['list', 'get'],
     body: Create${One},
     response: ${One},
     errors: { ${code}: 404 },
   }),
   remove: del('/:id', {
     ${who}
+    invalidates: ['list', 'get'],
     errors: { ${code}: 404 },
   }),
 });

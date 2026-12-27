@@ -19,13 +19,13 @@ async function add() {
   const r = await api.todos.create({ body: { title: title.value } });
   error.value = r.ok ? undefined : r.error.code;
   if (r.ok) title.value = '';
-  await refresh();
 }
 
 async function toggle(id: string) {
   const r = await api.todos.toggle({ params: { id } });
   error.value = r.ok ? undefined : r.error.code;
-  await refresh();
+  // A failed change makes nothing stale, but the checkbox already shows it.
+  if (!r.ok) await refresh();
 }
 
 async function removeDone(todos: readonly { id: string; done: boolean }[]) {
@@ -34,7 +34,6 @@ async function removeDone(todos: readonly { id: string; done: boolean }[]) {
     done.map((todo) => api.todos.remove({ params: { id: todo.id } })),
   );
   error.value = results.find((r) => !r.ok)?.error.code;
-  await refresh();
 }
 </script>
 

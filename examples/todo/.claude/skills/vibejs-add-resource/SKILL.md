@@ -12,7 +12,7 @@ The example adds `users`; use the plural, camelCase name of your resource.
 
 ## 1. Plan the contract first
 
-The contract is the single source of the API: the routes, their params, bodies and responses, the error codes each route can answer with, and who may call it (`access`). Decide them before writing code. The UI and the server both import it, so there is no codegen step.
+The contract is the single source of the API: the routes, their params, bodies and responses, the error codes each route can answer with, who may call it (`access`), and which reads a change makes stale (`invalidates`). Decide them before writing code. The UI and the server both import it, so there is no codegen step.
 
 ## 2. Preview the generated files
 
@@ -33,7 +33,7 @@ Run `vibejs g resource users --access user --json`. Running it again is a no-op.
 
 ## 4. Shape the contract
 
-Edit `contracts/src/users.contract.ts` to match the plan: the fields of the schemas, the routes, and each route's `errors: { CODE: status }`, such as `errors: { USER_NOT_FOUND: 404 }`. Set `access` route by route, for example `public` to read and `admin` to delete.
+Edit `contracts/src/users.contract.ts` to match the plan: the fields of the schemas, the routes, and each route's `errors: { CODE: status }`, such as `errors: { USER_NOT_FOUND: 404 }`. Set `access` route by route, for example `public` to read and `admin` to delete. Every route except GET has `invalidates`: the names of the GET routes that show what it changes, such as `['list', 'get']`, or `[projects.get]` for a route of another contract. Write `[]` only when no read shows the change.
 
 ## 5. Fill in the server
 
@@ -55,7 +55,7 @@ const api = inject(API)!;
 const { data: users, error } = useAsync((signal) => api.users.list(undefined, { signal }));
 ```
 
-`users` holds the response data and `error` the failed request. Show both: `<p v-if="error">{{ error.code }}</p>` and `<ul v-else-if="users">`. A call in an event handler is a value, never thrown: narrow `r.ok` before reading `r.data`, and show `r.error.code` otherwise.
+`users` holds the response data and `error` the failed request. After a successful change `useAsync` loads the routes in its `invalidates` again, so do not call `refresh()` for that; it works only for calls that get the `signal`. Show both: `<p v-if="error">{{ error.code }}</p>` and `<ul v-else-if="users">`. A call in an event handler is a value, never thrown: narrow `r.ok` before reading `r.data`, and show `r.error.code` otherwise.
 
 ## 7. Test and finish
 

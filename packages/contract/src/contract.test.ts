@@ -8,8 +8,8 @@ describe('defineContract', () => {
   it('binds full paths, names and methods', () => {
     const users = defineContract('/users', {
       list: get('/', { access: 'public' }),
-      create: post('/', { access: 'public' }),
-      remove: del('/:id', { access: 'public' }),
+      create: post('/', { access: 'public', invalidates: [] }),
+      remove: del('/:id', { access: 'public', invalidates: [] }),
     });
     expect(users.list).toMatchObject({ method: 'GET', path: '/users', name: 'list' });
     expect(users.create).toMatchObject({ method: 'POST', path: '/users', name: 'create' });
@@ -61,6 +61,60 @@ describe('defineContract', () => {
         code: 'VIBE9002',
         args: { path: full, param: 'id' },
         fixes: nonEmpty,
+      }),
+    );
+  });
+
+  it('binds the routes that invalidates names, also one that is declared later', () => {
+    const projects = defineContract('/projects', { get: get('/:id', { access: 'public' }) });
+    const todos = defineContract('/todos', {
+      add: post('/', { access: 'public', invalidates: ['list', projects.get] }),
+      ping: post('/ping', { access: 'public', invalidates: [] }),
+      list: get('/', { access: 'public' }),
+    });
+    expect(todos.add.invalidates).toEqual([todos.list, projects.get]);
+    expect(todos.add.invalidates[0]).toBe(todos.list);
+    expect(Object.isFrozen(todos.add.invalidates)).toBe(true);
+    expect(todos.ping.invalidates).toEqual([]);
+    expect(todos.list.invalidates).toEqual([]);
+  });
+
+  it.each([undefined, null, 'list', {}])('rejects invalidates: %j with VIBE9006', (invalidates) => {
+    const def = { access: 'public', invalidates };
+    // Called the way untyped JavaScript would call it.
+    const add: unknown = Reflect.apply(post, undefined, ['/', def]);
+    expect(() => Reflect.apply(defineContract, undefined, ['/a', { add }])).toThrow(
+      expect.objectContaining({
+        code: 'VIBE9006',
+        args: { key: 'add', method: 'POST' },
+        fixes: nonEmpty,
+      }),
+    );
+  });
+
+  it.each([
+    ['lst', '"lst" is not a route of this contract'],
+    ['toString', '"toString" is not a route of this contract'],
+    [undefined, '"undefined" is not a route of this contract'],
+    ['add', '"add" is not a GET route'],
+  ])('rejects the entry %j with VIBE9007', (entry, reason) => {
+    const list = get('/', { access: 'public' });
+    const add: unknown = Reflect.apply(post, undefined, [
+      '/',
+      { access: 'public', invalidates: [entry] },
+    ]);
+    expect(() => Reflect.apply(defineContract, undefined, ['/a', { list, add }])).toThrow(
+      expect.objectContaining({ code: 'VIBE9007', args: { key: 'add', reason }, fixes: nonEmpty }),
+    );
+  });
+
+  it('rejects invalidates on a GET route with VIBE9007', () => {
+    // @ts-expect-error a GET route takes no invalidates
+    const list = get('/', { access: 'public', invalidates: [] });
+    expect(() => defineContract('/a', { list })).toThrow(
+      expect.objectContaining({
+        code: 'VIBE9007',
+        args: { key: 'list', reason: 'a GET route changes nothing' },
       }),
     );
   });

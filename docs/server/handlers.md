@@ -17,11 +17,12 @@ const todos = defineContract('/todos', {
   list: get('/', { access: 'public', response: v.array(Todo) }),
   create: post('/', {
     access: 'public',
+    invalidates: ['list'],
     body: v.object({ title: v.string() }),
     response: Todo,
     status: 201,
   }),
-  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
+  remove: del('/:id', { access: 'public', invalidates: ['list'], errors: { TODO_NOT_FOUND: 404 } }),
 });
 class TodosService {
   list(): Todo[] {

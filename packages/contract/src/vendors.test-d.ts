@@ -31,6 +31,7 @@ const zod = defineContract('/orgs/:orgId/users', {
   }),
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: z.object({ name: z.string().default('anon'), at: z.date() }),
   }),
   file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
@@ -66,6 +67,7 @@ const valibot = defineContract('/orgs/:orgId/users', {
   }),
   create: post('/', {
     access: 'public',
+    invalidates: [],
     body: v.object({ name: v.optional(v.string(), 'anon'), at: v.date() }),
   }),
   file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
@@ -102,7 +104,11 @@ const arktype = defineContract('/orgs/:orgId/users', {
     response: type({ name: 'string = "anon"', at: 'Date' }),
     errors: { USER_NOT_FOUND: 404 },
   }),
-  create: post('/', { access: 'public', body: type({ name: 'string = "anon"', at: 'Date' }) }),
+  create: post('/', {
+    access: 'public',
+    invalidates: [],
+    body: type({ name: 'string = "anon"', at: 'Date' }),
+  }),
   file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
 });
 expectTypeOf<RouteParams<typeof arktype.one>>().toEqualTypeOf<{

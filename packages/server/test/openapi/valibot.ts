@@ -22,6 +22,7 @@ export const contracts: object = {
     }),
     create: post('/', {
       access: 'public',
+      invalidates: [],
       body: json(v.object({ email: v.pipe(v.string(), v.email()), name: v.string() })),
       response: json(User),
       status: 201,
@@ -29,7 +30,7 @@ export const contracts: object = {
       summary: 'Create a user',
       description: 'Creates a user and returns it.',
     }),
-    remove: del('/:id', { access: 'public', errors: { USER_NOT_FOUND: 404 } }),
+    remove: del('/:id', { access: 'public', invalidates: [], errors: { USER_NOT_FOUND: 404 } }),
     avatar: get('/:id/avatar', { access: 'public', response: raw('image/png') }),
   }),
   health: defineContract('/health', {

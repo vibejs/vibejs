@@ -61,6 +61,7 @@ const API = [
     path: '/api/health',
     handler: 'HealthController.get',
     access: 'public',
+    invalidates: [],
     guards: ['Allow'],
     interceptors: ['Timing'],
     filters: ['Fallback'],
