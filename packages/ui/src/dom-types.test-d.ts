@@ -22,7 +22,7 @@ expectTypeOf<HTMLAttributes['class']>().toEqualTypeOf<ClassValue | undefined>();
 
 // style: a string and a csstype object; an unknown CSS property fails.
 el(tags.div)({ style: 'color: red' });
-el(tags.div)({ style: { color: 'red', marginTop: 4, 'font-size': '1rem', '--gap': 2 } });
+el(tags.div)({ style: { color: 'red', marginTop: '4px', 'font-size': '1rem', '--gap': 2 } });
 el(tags.div)({ style: [{ color: 'red' }, false, 'top: 0'] });
 el(tags.div)({
   style: {

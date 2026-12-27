@@ -71,7 +71,9 @@ type Item =
   | { k: 'block'; id: Ref; make: MakeIR; after: Op[] };
 
 /** Attributes that are set as DOM properties. */
-const PROPS = new Set(['value', 'checked', 'selected', 'muted', 'indeterminate']);
+const PROPS = new Set(
+  'value checked selected muted indeterminate innerHTML textContent'.split(' '),
+);
 const MODIFIERS = new Set(
   'stop prevent self exact ctrl alt shift meta left middle right'.split(' '),
 );
@@ -544,6 +546,9 @@ function elementProps(
         }
         const name = mods.has('camel') ? camelize(arg.content) : arg.content;
         const value = bound(s, p, env);
+        if (/^(innerHTML|textContent)$/.test(name) && el.children.length > 0) {
+          err(s, vibeError('VIBE2704', { directive: p.rawName! }), span(p.loc));
+        }
         if (fold) add(name, merged(name, value));
         else if (name === 'class' || name === 'style') dynamic[name] = [value, loc];
         else {

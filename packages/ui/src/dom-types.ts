@@ -6,12 +6,12 @@
 // Edits: this header; the upstream prose comments removed (attribute JSDoc kept); `data-*` and
 // `textContent` (v-text) on HTMLAttributes; exports limited to the public names and the event map
 // (`Events`, `EventHandlers`); ReservedProps follows the runtime `setRef` (no `ref_for` or
-// `ref_key`); NativeElements removed.
+// `ref_key`); NativeElements removed; a CSS length is not a number other than 0, which the browser
+// drops.
 // oxlint-disable typescript/no-explicit-any -- upstream attribute types bind any value on purpose
 import type * as CSS from 'csstype';
 
-export interface CSSProperties
-  extends CSS.Properties<string | number>, CSS.PropertiesHyphen<string | number> {
+export interface CSSProperties extends CSS.Properties, CSS.PropertiesHyphen {
   /**
    * The index signature was removed to enable closed typing for style
    * using CSSType. You're able to use type assertion or module augmentation
@@ -236,6 +236,7 @@ export type ClassValue =
 
 export interface HTMLAttributes extends AriaAttributes, EventHandlers<Events> {
   [k: `data-${string}`]: unknown;
+  /** Sets the inner HTML, like `v-html`: the string runs as HTML, so only pass content you trust. */
   innerHTML?: string | undefined;
   textContent?: string | undefined;
 
@@ -857,6 +858,7 @@ interface WebViewHTMLAttributes extends HTMLAttributes {
 }
 
 interface SVGAttributes extends AriaAttributes, EventHandlers<Events> {
+  /** Sets the inner HTML, like `v-html`: the string runs as HTML, so only pass content you trust. */
   innerHTML?: string | undefined;
 
   /**

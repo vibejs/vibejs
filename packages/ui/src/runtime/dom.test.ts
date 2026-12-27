@@ -315,6 +315,16 @@ describe('runtime-dom: attrs patching', () => {
     expect(el.getAttribute('readonly')).toBe(null);
   });
 
+  test('hidden is a boolean attribute that keeps until-found', () => {
+    const el = document.createElement('p');
+    setAttr(el, 'hidden', true);
+    expect(el.getAttribute('hidden')).toBe('');
+    setAttr(el, 'hidden', 'until-found');
+    expect(el.getAttribute('hidden')).toBe('until-found');
+    setAttr(el, 'hidden', false);
+    expect(el.getAttribute('hidden')).toBe(null);
+  });
+
   test('playsinline boolean attribute', () => {
     const el = document.createElement('video');
     setAttr(el, 'playsinline', true);
