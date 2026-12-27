@@ -162,5 +162,6 @@ A warning of the runtime used to be printed while the test passed. Now it fails 
 | [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                |
 | [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
 | [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
+| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.

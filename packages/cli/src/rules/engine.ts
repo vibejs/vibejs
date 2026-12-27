@@ -17,6 +17,7 @@ import { inPlace } from './in-place.ts';
 import { refCondition } from './ref-condition.ts';
 import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
+import { wrongId } from './wrong-id.ts';
 
 export interface RuleContext {
   ts: typeof import('typescript/ast');
@@ -42,13 +43,14 @@ const RULES: Rule[] = [
   formSubmit,
   frozenValue,
   inPlace,
+  wrongId,
   refCondition,
   sharedState,
   unattached,
 ];
 
 /** Rules check the app: a test that ignores something fails by itself. */
-const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
+const TEST_FILE = /\.(?:test|spec)(?:-d)?\.[cm]?tsx?$/;
 
 /** A line `// vibe-allow VIBE####: reason`, or the same in an HTML comment. */
 const ALLOW =
