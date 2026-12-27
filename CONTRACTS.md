@@ -204,6 +204,7 @@ isAllowedGlobal(name); isSimpleHandler(expr); resolveComponentTag(tag, analysis,
 - **Routes file.** `routes.ts` is `export const routes = defineRoutes([...])` with a static array literal. Typing is enabled with `declare module '@usevibejs/ui/router' { interface Register { router: typeof router } }`.
 - **`mount`** is `createApp(host)`, where `host.render` calls `createComponent(C, getters over a shallowReactive bag, slots)`. `emitted()` injects `on*` recorders built from `__emits`.
 - **`useAsync`** is `useAsync(fn: (signal) => Promise<T>) → { data, error, loading, refresh }`. When `fn` resolves to an `ApiResult<R>`, `data` holds the response data and `error` the `ApiError<R>`; a failure clears `data`. Other functions put what they resolve to in `data` and what they throw in `error` ([ADR 0023](docs/decisions/0023-use-async-opens-api-results.md)). Its `signal` has a function under `Symbol.for('vibejs.call')` that subscribes with `onStale` to each call, so a change runs `fn` again; the ui package knows nothing else about the client ([ADR 0038](docs/decisions/0038-stale-reads.md)).
+- **Warnings in tests.** `ui/testing` takes what `warn()` reports, and VIBE5102, instead of the console. A warning fails the running test unless `expectWarning(code)` names it; outside of a test it is an unhandled rejection ([ADR 0034](docs/decisions/0034-warnings-fail-tests.md)).
 
 ## C9 CLI ↔ agents
 ```ts

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { warnedCodes } from '../../test/codes.ts';
 import { handlers, page } from '../../test/router/components.ts';
+import { expectWarning } from '../testing/expect-warning.ts';
 import { flushPromises, mount } from '../testing/mount.ts';
 import { RouterView } from './components.ts';
 import { createMemoryHistory, createWebHistory } from './history.ts';
@@ -88,6 +89,7 @@ describe('the default scroll behavior', () => {
   });
 
   it('scrolls the hash element into view, and warns VIBE7116 when it is missing', async () => {
+    expectWarning('VIBE7116');
     const warnHandler = vi.fn<(msg: string) => void>();
     const router = await setup({}, warnHandler);
     const target = document.createElement('h2');

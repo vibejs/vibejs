@@ -2,7 +2,7 @@
 // Bindings that a plain attribute cannot hold, on output of the built vibe().
 import { createApp } from '@usevibejs/ui';
 import { renderToString } from '@usevibejs/ui/server';
-import { mount } from '@usevibejs/ui/testing';
+import { expectWarning, mount } from '@usevibejs/ui/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import Properties from '../test/behavior/Properties.vibe';
 import PropertyNames from '../test/behavior/PropertyNames.vibe';
@@ -77,8 +77,6 @@ it('does not clamp a range to the bounds before :min and :max are set', async ()
 });
 
 it('warns when the attributes of a component meet a component in its root slot', () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const w = mount(SlotRootUse);
-  expect(w.html()).toContain('leaf');
-  expect(warn.mock.calls.flat().join(' ')).toContain('VIBE5201');
+  expectWarning('VIBE5201');
+  expect(mount(SlotRootUse).html()).toContain('leaf');
 });

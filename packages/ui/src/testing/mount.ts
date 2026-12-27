@@ -12,6 +12,7 @@ import type { RawProps } from '../runtime/props.ts';
 import { nextTick } from '../runtime/scheduler.ts';
 import type { RawSlots } from '../runtime/slots.ts';
 import { camelize, capitalize, isFunction } from '../shared.ts';
+import { watchWarnings } from './expect-warning.ts';
 import { serializeAll, Wrapper, type ComponentWrapper } from './wrapper.ts';
 
 export interface MountOptions<C extends Component<any>> {
@@ -90,6 +91,8 @@ function mountHost(root: ComponentDef, options: MountOptions<any>, name?: string
   }
   const { provide = {}, plugins = [], attachTo = document.body } = options;
   const target = typeof attachTo === 'string' ? query(attachTo) : attachTo;
+  const test = TestRunner.getCurrentTest();
+  if (test) watchWarnings(test);
   const app = createApp(root);
   for (const key of Reflect.ownKeys(provide)) app.provide(key, provide[key]);
   for (const plugin of plugins) app.use(plugin);
@@ -106,7 +109,7 @@ function mountHost(root: ComponentDef, options: MountOptions<any>, name?: string
       el.remove();
     },
   };
-  if (TestRunner.getCurrentTest()) {
+  if (test) {
     onTestFinished((ctx) => {
       if (name !== undefined) appendRenderedHtml(ctx, name, serializeAll(el.childNodes));
       host.unmount();

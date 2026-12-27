@@ -2,7 +2,7 @@
 // A small app of compiled `.vibe` files with the router, a guard, a lazy page and useAsync.
 import { compile } from '@usevibejs/compiler';
 import { createMemoryHistory, createRouter, defineRoutes } from '@usevibejs/ui/router';
-import { flushPromises, mount } from '@usevibejs/ui/testing';
+import { expectWarning, flushPromises, mount } from '@usevibejs/ui/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { API, api, calls } from '../../test/router/app/api.ts';
 import App from '../../test/router/app/App.vibe';
@@ -55,6 +55,8 @@ describe('compiled app', () => {
   });
 
   it('loads the lazy page once, reruns useAsync on a param change and shows the data', async () => {
+    // `api` is a fake client.
+    expectWarning('VIBE7302');
     const { go, router, wrapper } = await setup();
     await go('/users/1');
     expect(wrapper.get('.loading').exists()).toBe(true);
@@ -79,6 +81,8 @@ describe('compiled app', () => {
   });
 
   it('blocks leaving with unsaved text and aborts the pending call on navigation away', async () => {
+    // `api` is a fake client.
+    expectWarning('VIBE7302');
     const { go, router, wrapper } = await setup();
     await go('/users/4');
     calls[0].respond({ ok: true, data: { id: 4, name: 'Grace' }, response: new Response() });

@@ -56,6 +56,11 @@
   },
   "overrides": [
     {
+      // The setup file of the tests is imported for its effect.
+      "files": ["examples/*/ui/test-setup.ts"],
+      "rules": { "import/no-unassigned-import": "off" }
+    },
+    {
       // Placeholder entries (shebang-only bins, `export {}` modules). Drop a file from this list
       // when it gets its first implementation.
       "files": [

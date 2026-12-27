@@ -37,6 +37,7 @@ export default {
         'server/src/app.module.ts',
         'server/src/main.ts',
         'ui/src/main.ts',
+        'ui/test-setup.ts',
         'ui/vite.config.ts',
         'vitest.config.ts',
       ],

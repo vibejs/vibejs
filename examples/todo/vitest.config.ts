@@ -9,6 +9,7 @@ export default defineConfig({
         test: {
           name: 'ui',
           environment: 'jsdom',
+          setupFiles: ['ui/test-setup.ts'],
           include: ['ui/src/**/*.test.ts', 'test/*.test.ts'],
           // Run from the repo's integration project, after the build.
           exclude: ['**/*.integration.test.ts'],

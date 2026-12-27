@@ -1,8 +1,8 @@
 import { isVibeError } from '@usevibejs/errors';
 import { describe, expect, it, vi } from 'vitest';
-import { warnedCodes } from '../../test/codes.ts';
 import { effectScope } from '../reactivity/effectScope.ts';
 import { ref } from '../reactivity/ref.ts';
+import { expectWarning } from '../testing/expect-warning.ts';
 import { flushPromises, mountComposable } from '../testing/mount.ts';
 import { useAsync } from './async.ts';
 import { nextTick } from './scheduler.ts';
@@ -133,6 +133,8 @@ describe('useAsync', () => {
     type Result =
       | { ok: true; data: string | undefined; response: Response }
       | { ok: false; error: { code: string }; response: Response | undefined };
+    // These results come from no call of the client, so none of them got the signal.
+    expectWarning('VIBE7302');
     const { runs, fn } = deferredRuns<Result>();
     const { result } = mountComposable(() => useAsync(fn));
     runs[0].resolve({ ok: true, data: 'one', response: new Response() });
@@ -387,15 +389,16 @@ describe('useAsync and stale API calls', () => {
     expect(calls()).toBe(1);
   });
 
-  it('warns with VIBE7302 when the API call did not get the signal, in dev builds', async () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { read } = apiRead();
-    const { result } = mountComposable(() => useAsync(() => read()));
-    await flushPromises();
-    expect(result.data.value).toBe(1);
-    expect(warnedCodes(spy)).toEqual(['VIBE7302']);
-    vi.stubGlobal('__DEV__', false);
-    await result.refresh();
-    expect(spy).toHaveBeenCalledTimes(1);
-  });
+  it.each([true, false])(
+    'warns with VIBE7302 only in dev builds when the call has no signal (dev: %s)',
+    async (dev) => {
+      vi.stubGlobal('__DEV__', dev);
+      // Without this line a warning fails the test.
+      if (dev) expectWarning('VIBE7302');
+      const { read } = apiRead();
+      const { result } = mountComposable(() => useAsync(() => read()));
+      await flushPromises();
+      expect(result.data.value).toBe(1);
+    },
+  );
 });

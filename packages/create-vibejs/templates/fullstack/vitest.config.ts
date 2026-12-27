@@ -6,7 +6,12 @@ export default defineConfig({
     projects: [
       {
         plugins: [vibe()],
-        test: { name: 'ui', environment: 'jsdom', include: ['ui/src/**/*.test.ts'] },
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          include: ['ui/src/**/*.test.ts'],
+          setupFiles: ['ui/test-setup.ts'],
+        },
       },
       {
         test: {
