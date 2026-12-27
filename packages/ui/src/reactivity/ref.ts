@@ -37,6 +37,7 @@ export declare const RawSymbol: unique symbol;
  * member keeps it out of `keyof`, indexed access and plain object assignments.
  */
 declare class ShallowReactiveBrandClass {
+  // oxlint-disable-next-line no-unused-private-class-members -- only the type is used
   private __shallowReactiveBrand?: never;
 }
 export type ShallowReactiveBrand = ShallowReactiveBrandClass;
