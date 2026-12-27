@@ -29,7 +29,7 @@ export interface RoutesResult extends JsonEnvelope {
   ui?: UiRoute[];
 }
 
-const ROUTES = 'ui/src/routes.ts';
+export const ROUTES = 'ui/src/routes.ts';
 const KINDS = ['api', 'ui'];
 
 /** The string value of a literal, else undefined. */

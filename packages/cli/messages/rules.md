@@ -59,6 +59,40 @@ const { data: todos, error } = useAsync((signal) => api.todos.list(undefined, { 
 </template>
 ```
 
+## VIBE8703: Link to a page that does not exist
+
+> `{link}` matches no route of the app, so it leads to an empty or a not-found page.
+
+The router accepts every string as a path. A path that no route matches shows nothing, or the page of a catch-all route such as `/:pathMatch(.*)*`, so a misspelled link looks right until someone follows it.
+
+`vibejs check` compares the links with the routes in `ui/src/routes.ts`. It reads the `to` of a `RouterLink`, `router.push()`, `replace()` and `resolve()`, the location that a guard returns, `redirect`, and every other value whose type is a location of the router. It follows constants, `computed()`, lists of links and types that are a union of literals. A part that the code does not tell, such as `id` in `` `/todos/${id}` ``, matches everything. In a `redirect`, where the types accept any name, it also checks the route name and its params.
+
+It checks the `href` of an `<a>` too, except for a path that the router does not serve: a file (its last part has a `.`), a path in `ui/public`, a path under `basePath`, a path that the code in `server/src` names, and a link with `download`. When `createWebHistory()` has a base, it does not check `<a>`.
+
+A catch-all route counts as the not-found page when its param is `pathMatch`, `catchAll` or `notFound`, when its name or component says so, or when it redirects. Another catch-all route, such as `/:slug(.*)*` for pages from a CMS, makes every link valid, and so does a route whose path is not a literal. When `createRouter()` gets more than the `routes` of the file, no link is checked.
+
+### Fix
+
+- Correct the path. `vibejs routes --kind ui` lists the routes.
+- Add the route with `vibejs g page <name>`.
+- Link by name instead of by path, so that the types check the link.
+- When something else serves the path, say what on the line before: `// vibe-allow VIBE8703: reason`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { RouterLink } from '@usevibejs/ui/router';
+
+defineProps<{ id: string }>();
+</script>
+
+<template>
+  <RouterLink to="/">Todos</RouterLink>
+  <RouterLink :to="{ name: 'todo', params: { id } }">Open</RouterLink>
+</template>
+```
+
 ## VIBE8707: Form that reloads the page
 
 > Nothing prevents the submit after `@{event}`, so the browser loads the page again and the input is lost.

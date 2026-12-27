@@ -8,12 +8,15 @@ import { rel } from '../check/parse.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
 import { apiResult } from './api-result.ts';
+import { deadLink } from './dead-link.ts';
 import { formSubmit } from './form-submit.ts';
 import { refCondition } from './ref-condition.ts';
 
 export interface RuleContext {
   ts: typeof import('typescript/ast');
   checker: Checker;
+  /** The directory of the project. */
+  root: string;
   /** Whether `node` is in a source file of the project, not in a package or a library file. */
   own: (node: Node) => boolean;
   report: (node: Node, error: VibeError) => void;
@@ -22,7 +25,7 @@ export interface RuleContext {
 /** Called once per tsconfig project; the visitor it returns gets each node of each file once. */
 export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
-const RULES: Rule[] = [apiResult, formSubmit, refCondition];
+const RULES: Rule[] = [apiResult, deadLink, formSubmit, refCondition];
 
 /** Rules check the app: a test that ignores something fails by itself. */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
@@ -106,6 +109,7 @@ export async function runRules(
         rule({
           ts,
           checker,
+          root,
           own: (node) => own(node.getSourceFile().fileName),
           report(node, error) {
             const file = node.getSourceFile();
