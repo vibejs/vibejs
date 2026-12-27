@@ -21,6 +21,7 @@ import {
   type ExceptionFilter,
   type Interceptor,
 } from './context.ts';
+import { corsMiddleware } from './cors.ts';
 import { HttpError, problem, renderError } from './errors.ts';
 import { uploadCap } from './files.ts';
 import { createPipeline } from './pipeline.ts';
@@ -312,18 +313,25 @@ export async function createApp(
     const header = req.headers.get('x-request-id') ?? '';
     const requestId = REQUEST_ID.test(header) ? header : crypto.randomUUID();
     const headers = new Headers();
+    const failed = (error: unknown) => renderError(error, requestId, logger.child({ requestId }));
     if (closing) {
-      const res = problem(new HttpError(503, 'SERVICE_UNAVAILABLE'), requestId);
-      return finish(req, res, requestId, headers, started);
+      // A browser hides a response without CORS headers from the page. No other middleware runs.
+      const refuse = () =>
+        Promise.resolve(problem(new HttpError(503, 'SERVICE_UNAVAILABLE'), requestId));
+      const respond = middleware
+        .filter((item) => corsMiddleware.has(item))
+        .reduceRight<() => Promise<Response>>((next, item) => () => item(req, next), refuse);
+      return finish(req, await respond().catch(failed), requestId, headers, started);
     }
     inFlight++;
     // Middleware has the default too; dispatch() sets the cap of the route.
     const cap: BodyCap = { ...defaultCap };
-    const run = (i: number, current: Request): Promise<Response> => {
+    const run = async (i: number, current: Request): Promise<Response> => {
       const next = middleware.at(i);
       return next
         ? next(current, (sent = current) =>
-            run(i + 1, sent === current ? sent : replace(current, sent)),
+            // An error is a response here, so that outer middleware such as cors() can add to it.
+            run(i + 1, sent === current ? sent : replace(current, sent)).catch(failed),
           )
         : dispatch(current, requestId, headers, cap);
     };
