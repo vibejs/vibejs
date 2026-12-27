@@ -91,15 +91,33 @@ function resolve(inputs: readonly HeadInput[]): HeadTag[] {
   return tags;
 }
 
+/**
+ * Makes `text` the only title of `head`, or without a text brings back the title of the page. The
+ * mark holds that title, so it also comes back after a server render replaced it.
+ */
+export function setTitle(head: Element, text: string | undefined): void {
+  let title = head.querySelector('title');
+  const original = title?.getAttribute(MARK);
+  if (text !== undefined) {
+    if (!title) head.append((title = head.ownerDocument.createElement('title')));
+    if (original == null) title.setAttribute(MARK, title.textContent);
+    title.textContent = text;
+  } else if (original) {
+    title!.textContent = original;
+    title!.removeAttribute(MARK);
+  } else if (original === '') title!.remove();
+}
+
 /** Writes `tags` into `document.head`, replacing the tags this head wrote before. */
 function apply(tags: readonly HeadTag[]): void {
   const parent = document.head;
-  for (const node of parent.querySelectorAll(`[${MARK}]`)) node.remove();
+  setTitle(parent, tags.find((tag) => tag.tag === 'title')?.text);
+  for (const node of parent.querySelectorAll(`[${MARK}]:not(title)`)) node.remove();
   for (const tag of tags) {
+    if (tag.tag === 'title') continue;
     const el = document.createElement(tag.tag);
     el.setAttribute(MARK, '');
     for (const [key, value] of Object.entries(tag.props)) el.setAttribute(key, value);
-    if (tag.text !== undefined) el.textContent = tag.text;
     parent.append(el);
   }
 }

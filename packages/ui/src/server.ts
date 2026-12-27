@@ -5,7 +5,7 @@
 import { parseHTML } from 'linkedom';
 import { vibeError } from './errors.gen.ts';
 import { isAppMounted, type App } from './runtime/app.ts';
-import { isolateHead } from './runtime/head.ts';
+import { isolateHead, setTitle } from './runtime/head.ts';
 import { waitForInstalledRouter } from './router/router.ts';
 import { markRanges } from './runtime/hydrateState.ts';
 import { SERVER_STATE_ID } from './runtime/serverState.ts';
@@ -103,13 +103,14 @@ function openHere(template: string | undefined): Session {
   const doc =
     template === undefined ? document : new DOMParser().parseFromString(template, 'text/html');
   const root = template === undefined ? document.createElement('div') : doc.body;
-  const head = document.head.innerHTML;
+  const head = [...document.head.childNodes];
+  document.head.replaceChildren();
   return {
     root,
     doc,
     close() {
       root.remove();
-      document.head.innerHTML = head;
+      document.head.replaceChildren(...head);
     },
   };
 }
@@ -215,8 +216,12 @@ function containerOf(doc: Document, selector: string): Element {
 /** The template document with the head records and the state script in its head. */
 function documentHtml(doc: Document, state: unknown): string {
   // A page that already has a document wrote the records into that document's head.
-  for (const node of document.head.querySelectorAll(`[${HEAD_ATTR}]`))
-    if (node.ownerDocument !== doc) doc.head.append(doc.importNode(node, true));
+  if (document !== doc) {
+    for (const node of document.head.querySelectorAll(`[${HEAD_ATTR}]`)) {
+      if (node.localName === 'title') setTitle(doc.head, node.textContent);
+      else doc.head.append(doc.importNode(node, true));
+    }
+  }
   if (state !== undefined) {
     const script = doc.createElement('script');
     script.setAttribute('type', 'application/json');
