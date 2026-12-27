@@ -51,6 +51,13 @@ export interface AppOptions {
   readonly bodyLimit?: number;
   /** How long `close()` waits for running requests, in ms; default 10 000. */
   readonly shutdownTimeout?: number;
+  /**
+   * Which peers of `listen()` may name the client in `X-Forwarded-For`, `-Proto` and `-Host`;
+   * default `false`, none. `'loopback'` or a list of exact addresses takes the last address that is
+   * not one of them. `true` trusts everyone and takes the first address, which a client can forge
+   * unless the proxy overwrites the header.
+   */
+  readonly trustProxy?: boolean | 'loopback' | readonly string[];
   /** Validates handler results against the route's response schema; default `true`. */
   readonly validateResponses?: boolean;
   /**
@@ -196,6 +203,7 @@ export async function createApp(
     logger = new JsonLogger(),
     bodyLimit = 1_048_576,
     shutdownTimeout = 10_000,
+    trustProxy = false,
     validateResponses = true,
     static: staticFiles,
   } = options;
@@ -355,7 +363,14 @@ export async function createApp(
         const { serve } = await import('srvx');
         // oxlint-disable-next-line typescript/no-unnecessary-condition -- close() may have started while srvx loaded
         if (closing) throw vibeError('VIBE9403', { url: 'none' });
-        const started = serve({ fetch, port, hostname, gracefulShutdown: false, silent: true });
+        const started = serve({
+          fetch,
+          port,
+          hostname,
+          trustProxy: typeof trustProxy === 'object' ? [...trustProxy] : trustProxy,
+          gracefulShutdown: false,
+          silent: true,
+        });
         server = started;
         await started.ready();
         url = String(started.url);
