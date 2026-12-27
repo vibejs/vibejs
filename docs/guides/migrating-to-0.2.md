@@ -112,5 +112,6 @@ See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 | [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                |
 | [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                       |
 | [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                |
+| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.
