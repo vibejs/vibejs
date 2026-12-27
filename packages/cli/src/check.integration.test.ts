@@ -114,6 +114,37 @@ const api = createClient(defineContract('/drafts', { save: post('/') }), { baseU
   expect(status).toBe(1);
 });
 
+it('checks the module graph of the server without a tsconfig or a UI', { timeout: 60_000 }, () => {
+  const dir = copy('app');
+  const file = join(dir, 'server/src/app.module.ts');
+  const text = readFileSync(file, 'utf8');
+  expect(check(dir, '--only', 'app')).toMatchObject({
+    status: 0,
+    r: { steps: { app: { status: 'passed', errors: 0 }, types: { status: 'skipped' } } },
+  });
+  writeFileSync(file, text.replace('  @Handle(health.get)\n', ''));
+  const missing = check(dir, '--only', 'app');
+  expect(missing.status).toBe(1);
+  expect(missing.r.diagnostics.map((d) => [d.code, d.loc])).toEqual([
+    ['VIBE9303', 'server/src/app.module.ts:5:7'],
+  ]);
+  // Output of the app stays out of the JSON, an open handle does not keep the check running, and
+  // the stack of a load error leads to the source line.
+  const lines = `interface Unused {
+  a: string;
+}
+console.log('loading');
+setInterval(() => {}, 1000);
+if (!process.env.NO_SUCH_VARIABLE) throw new Error('empty');
+`;
+  writeFileSync(file, text + lines);
+  const failed = check(dir, '--only', 'app');
+  const line = (text + lines).split('\n').findIndex((l) => l.startsWith('if (!process')) + 1;
+  expect(failed.r.diagnostics.map((d) => [d.code, d.loc])).toEqual([
+    ['VIBE8501', `server/src/app.module.ts:${line}:42`],
+  ]);
+});
+
 it(
   'keeps coverage below 100% a warning with the thresholds opt-in on',
   {

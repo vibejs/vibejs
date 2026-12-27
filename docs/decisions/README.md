@@ -21,6 +21,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0017](0017-attributes-on-a-chosen-root.md)     | A root chosen with `v-if` inherits attributes                      | Accepted |
 | [0020](0020-render-calls-and-the-page.md)       | What the API calls of a server render share with the page          | Accepted |
 | [0023](0023-use-async-opens-api-results.md)     | `useAsync` opens API results                                       | Accepted |
+| [0026](0026-module-graph-in-check.md)           | The module graph in `vibejs check`                                 | Accepted |
 
 ## Proposing a decision
 

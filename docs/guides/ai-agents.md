@@ -76,6 +76,12 @@ void api.todos.list();
 
 A comment without a reason ([VIBE8790](/errors/VIBE8790)) and one that turns nothing off ([VIBE8791](/errors/VIBE8791)) are errors too. `steps.rules.exceptions` is the number of comments in use.
 
+### Module graph
+
+The `app` step loads `server/src/app.module.ts` and checks the modules, controllers and providers as the server does when it starts. A route without a handler ([VIBE9303](/errors/VIBE9303)), a provider that no module registers ([VIBE9102](/errors/VIBE9102)) or a wrong export ([VIBE9203](/errors/VIBE9203)) fails the check at the line that causes it, before any test or request runs into it. The step also reports a controller or module that is not part of the app ([VIBE8505](/errors/VIBE8505)). It reports the first graph error only, so run the check again after a fix.
+
+The step constructs no provider, but it runs the top-level code of the server files. Code that reads an environment variable there, such as a `forRoot()` that rejects an empty key, fails the check on a machine without that variable ([VIBE8501](/errors/VIBE8501)). Pass such settings [as a function](./extending.md#configurable-modules). Without `server/src/app.module.ts` the step is `skipped`.
+
 ## AGENTS.md
 
 A new app has an `AGENTS.md` with a block of vibe.js rules between two marker lines, and a `CLAUDE.md` that imports it with `@AGENTS.md`. The block holds:

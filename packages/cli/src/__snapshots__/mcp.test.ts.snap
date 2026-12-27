@@ -136,7 +136,7 @@ Call it before using or changing a component, to see its props, models and types
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Type-check, apply the framework rules, lint, format-check and test the project with coverage, concurrently.
+    "description": "Type-check, apply the framework rules, check the module graph of the server, lint, format-check and test the project with coverage, concurrently.
 Call it after every change; it reports diagnostics with docs links and fixes.",
     "execution": undefined,
     "icons": undefined,
@@ -153,6 +153,7 @@ Call it after every change; it reports diagnostics with docs links and fixes.",
             "enum": [
               "types",
               "rules",
+              "app",
               "lint",
               "format",
               "test",

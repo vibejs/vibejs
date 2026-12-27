@@ -25,7 +25,7 @@ The app has three parts: `contracts/` for the API contracts, `server/` for the s
 pnpm vibejs check
 ```
 
-`vibejs check` runs the type checker on the TypeScript and the `.vibe` templates, the framework rules, the linter, the format check and the tests with coverage. A new app passes with every file fully covered.
+`vibejs check` runs the type checker on the TypeScript and the `.vibe` templates, the framework rules, a check of the server modules, the linter, the format check and the tests with coverage. A new app passes with every file fully covered.
 
 ## 3. Generate a resource, a page and a component
 

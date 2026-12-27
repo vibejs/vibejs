@@ -19,7 +19,7 @@ vibejs check [--only types,rules,lint,format,test] [--fix] [--max N]
 
 | Option | Type | Description |
 | --- | --- | --- |
-| \`--only\` | string | Run only these steps: types, rules, lint, format, test. |
+| \`--only\` | string | Run only these steps: types, rules, app, lint, format, test. |
 | \`--fix\` | boolean | Apply lint fixes and format the files first. |
 | \`--max\` | string | Show at most N diagnostics (default 20). |
 
