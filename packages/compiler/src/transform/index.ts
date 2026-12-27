@@ -606,18 +606,23 @@ function elementProps(
         const ev = event(s, p, env);
         if (!ev) break;
         const listener = handler(ev.expr);
+        let { name } = ev;
         for (const m of p.modifiers) {
           const c = m.content;
           if (c === 'once' || c === 'capture' || c === 'passive') listener.options[c] = true;
           else if (KEY_EVENTS.has(ev.name) && (c === 'left' || c === 'right'))
             listener.keys.push(c);
-          else if (MODIFIERS.has(c)) listener.mods.push(c);
-          else if (KEY_EVENTS.has(ev.name)) listener.keys.push(hyphenate(c));
+          else if (MODIFIERS.has(c)) {
+            listener.mods.push(c);
+            // A browser fires `click` for the primary button only.
+            if (ev.name === 'click' && c === 'right') name = 'contextmenu';
+            if (ev.name === 'click' && c === 'middle') name = 'mouseup';
+          } else if (KEY_EVENTS.has(ev.name)) listener.keys.push(hyphenate(c));
           else err(s, vibeError('VIBE2304', { modifier: c }), span(m.loc));
         }
         body.push({
           op: 'once',
-          call: { fn: 'on', args: [{ ref: ref() }, { value: ev.name }, { handler: listener }] },
+          call: { fn: 'on', args: [{ ref: ref() }, { value: name }, { handler: listener }] },
         });
         break;
       }
@@ -674,7 +679,7 @@ function elementProps(
             '{ ',
             ...source.flatMap(([key, value], i) => [
               i ? ', ' : '',
-              typeof key === 'string' ? JSON.stringify(key) : join('[', key, ']'),
+              typeof key === 'string' ? JSON.stringify(key) : join('[(', key, ') || ""]'),
               ': (',
               value,
               ')',
@@ -886,7 +891,7 @@ function propList(s: State, env: Env) {
     if (!p.exp) err(s, vibeError('VIBE2401', { name: p.rawName! }), span(p.loc));
     else if (arg) {
       const key = expr(s, dynamicArg(s, arg), env);
-      groups.push(join('{ [', key, ']: (', expr(s, p.exp, env), ') }'));
+      groups.push(join('{ [(', key, ') || ""]: (', expr(s, p.exp, env), ') }'));
     } else groups.push(expr(s, p.exp, env));
   };
   const result = () => (spread ? { props: [], spread: groups } : { props, spread: null });

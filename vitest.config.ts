@@ -84,6 +84,7 @@ export default defineConfig({
           testTimeout: 60_000,
           include: [
             'packages/*/src/**/*.integration.test.ts',
+            'packages/ui/test/conformance/*.integration.test.ts',
             'packages/create-vibejs/*.integration.test.ts',
             'docs/scripts/**/*.integration.test.ts',
             'examples/*/test/**/*.integration.test.ts',

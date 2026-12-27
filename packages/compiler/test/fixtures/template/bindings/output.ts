@@ -23,7 +23,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   _renderEffect(() => _setAttr(_n4, "viewBox", '0 0 10 10'))
   _renderEffect(() => _setAttr(_n4, "data-color", $setup.color))
   _renderEffect(() => _setStyle(_n5, (["margin: 0", ({ color: $setup.color })])))
-  _renderEffect(() => _setDynamicProps(_n6, ([{ "class": ("box") }, ($setup.attrs), { [$setup.name]: ($setup.color), "title": ("static") }])))
+  _renderEffect(() => _setDynamicProps(_n6, ([{ "class": ("box") }, ($setup.attrs), { [($setup.name) || ""]: ($setup.color), "title": ("static") }])))
   _enter(_n7, _n8)
   const _n3 = _createKeyed(() => $setup.version, () => {
     const _n2 = _t0()

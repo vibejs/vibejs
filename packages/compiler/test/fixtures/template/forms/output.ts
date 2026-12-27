@@ -23,7 +23,7 @@ function _render($setup: any, $props: any, $ctx: any) {
   const _n10 = _next(_n8)
   const _n11 = _next(_n10)
   const _n12 = _next(_n11)
-  _on(_n0, "submit", _withModifiers((...args) => $setup.submit(...args), ["prevent"]))
+  _on(_n0, "submit", _withModifiers((...args) => $setup.submit?.(...args), ["prevent"]))
   _setRef(_n4, "field", false)
   _applyTextModel(_n4, () => $setup.form.name, ($event) => { $setup.form.name = $event }, { lazy: true })
   _applyTextModel(_n5, () => $setup.form.name, ($event) => { $setup.form.name = $event }, { trim: true })

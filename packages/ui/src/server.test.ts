@@ -98,7 +98,7 @@ test('a server render writes properties as attributes', () => {
   });
   expect(/<body>(.*)<\/body>/.exec(renderToString(app))?.[1]).toBe(
     '<input checked=""><input><input><input><label for="a"></label><button value="1"></button>' +
-      '<option value="[object Object]"></option><textarea>&lt;b></textarea><textarea></textarea>' +
+      '<option></option><textarea>&lt;b></textarea><textarea></textarea>' +
       '<p>&lt;b></p><p><b>x</b></p>',
   );
 });
