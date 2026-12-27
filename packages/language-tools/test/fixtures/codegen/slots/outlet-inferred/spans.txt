@@ -28,4 +28,4 @@
 #27 Verbatim EXPR o[439,441) "-1" → v[631,633) "-1"
 #28 Atom BOUND o[491,492) "p" → v[714,715) "p"
 #29 Verbatim BOUND o[511,516) "title" → v[730,735) "title"
-#30 Atom ANCHOR o[0,0) "" → v[1179,1287) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"
+#30 Atom ANCHOR o[0,0) "" → v[1359,1467) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"

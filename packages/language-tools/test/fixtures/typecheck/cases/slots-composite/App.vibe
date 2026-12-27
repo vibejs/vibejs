@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import Card from './Card.vibe';
+</script>
+
+<template>
+  <Card title="Items">
+    <template #header="{ title }">{{ title.toUpperCase() }}</template>
+    <template #item="{ item }">{{ item.label.toUpperCase() }}</template>
+    <p>Content</p>
+  </Card>
+</template>
