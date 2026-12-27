@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,6 +14,7 @@ import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
 import { frozenValue } from './frozen-value.ts';
 import { refCondition } from './ref-condition.ts';
+import { unattached } from './unattached.ts';
 
 export interface RuleContext {
   ts: typeof import('typescript/ast');
@@ -23,13 +25,23 @@ export interface RuleContext {
   own: (node: Node) => boolean;
   /** The files of the tsconfig project that the rules check. */
   files: () => SourceFile[];
+  /** The files that the rules check in all tsconfig projects, and the text of a file. */
+  sources: { names: () => string[]; read: (file: string) => string };
   report: (node: Node, error: VibeError) => void;
 }
 
 /** Called once per tsconfig project; the visitor it returns gets each node of each file once. */
 export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
-const RULES: Rule[] = [apiResult, deadLink, declaredErrors, formSubmit, frozenValue, refCondition];
+const RULES: Rule[] = [
+  apiResult,
+  deadLink,
+  declaredErrors,
+  formSubmit,
+  frozenValue,
+  refCondition,
+  unattached,
+];
 
 /** Rules check the app: a test that ignores something fails by itself. */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?tsx?$/;
@@ -139,15 +151,30 @@ export async function runRules(
     }
     const snapshot = api.createSnapshot({ openProjects: configs });
     const seen = new Set<string>();
+    const isChecked = (name: string) => own(name) && !TEST_FILE.test(name);
+    let all: string[] | undefined;
+    const texts = new Map<string, string>();
+    const sources: RuleContext['sources'] = {
+      names: () =>
+        (all ??= [
+          ...new Set(snapshot.getProjects().flatMap((p) => p.program.getRootFileNames())),
+        ].filter(isChecked)),
+      read(file) {
+        let text = texts.get(file);
+        if (text === undefined) texts.set(file, (text = readFileSync(file, 'utf8')));
+        return text;
+      },
+    };
     for (const { program, checker } of snapshot.getProjects()) {
       let findings: Finding[] = [];
-      const names = program.getRootFileNames().filter((name) => own(name) && !TEST_FILE.test(name));
+      const names = program.getRootFileNames().filter(isChecked);
       const visitors = RULES.map((rule) =>
         rule({
           ts,
           checker,
           root,
           own: (node) => own(node.getSourceFile().fileName),
+          sources,
           files: () => names.map((name) => program.getSourceFile(name)!),
           report(node, error) {
             const file = node.getSourceFile();

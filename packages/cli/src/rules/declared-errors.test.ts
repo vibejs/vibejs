@@ -241,7 +241,9 @@ export class ItemsController {
 }`,
   });
 const messages = async (options: string, body = 'throw new GoneError()', file?: string) =>
-  (await app(options, body, file)).diagnostics.map((d) => d.message);
+  (await app(options, body, file)).diagnostics
+    .filter((d) => d.code === 'VIBE8705')
+    .map((d) => d.message);
 const never =
   'The route of ItemsController.remove declares the error `GONE`, but the handler never answers with it.';
 

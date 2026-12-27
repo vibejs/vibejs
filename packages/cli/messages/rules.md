@@ -154,6 +154,38 @@ remove(ctx: Ctx<typeof todos.remove>): void {
 }
 ```
 
+## VIBE8706: Plugin, guard or module that nothing uses
+
+> The {kind} `{name}` is created but never attached, so the app runs without it.
+
+A plugin works only after `app.use()`, a middleware only in the options of the server, a guard only on a route or for the whole app, and a module only in the `imports` of another one. Without that step the code is complete, its own tests pass, and the app has no login check, no CORS headers or no routes of that module.
+
+`vibejs check` knows these things by their types: plugins, server middleware, navigation guards, guards, interceptors, exception filters and modules. It reports
+
+- a call whose result is one of them and that nothing takes, such as `cors({ origin });` on a line of its own, also `UseGuards(AuthGuard);` without the `@`,
+- a variable, a function or a class that nothing uses,
+- an export that no other file of the project names, not counting test files. A function that returns such a thing counts too,
+- a guard, an interceptor or a filter that is only in `providers` or `exports`: a module can then inject it, but it checks no request.
+
+It reports nothing when the package of the file has `exports` in its `package.json`, because another package can use it, when some file imports the whole module as `* as name` or with `import()`, for a default export, and for a call that also gets the app or keeps its result by itself.
+
+### Fix
+
+- Attach it: {attach}.
+- Remove `{name}` when the app does not need it.
+- When something outside of the project uses it, say what on the line before: `// vibe-allow VIBE8706: reason`.
+
+### Example
+
+```ts
+import { cors, type AppOptions } from '@usevibejs/server';
+
+export const appOptions: AppOptions = {
+  basePath: '/api',
+  middleware: [cors({ origin: 'https://example.com' })],
+};
+```
+
 ## VIBE8707: Form that reloads the page
 
 > Nothing prevents the submit after `@{event}`, so the browser loads the page again and the input is lost.

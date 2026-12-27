@@ -14,6 +14,6 @@ it('reports nothing in an app without silent errors', async () => {
   const app = Object.fromEntries(
     files.map((file) => [file, readFileSync(join(APP, file), 'utf8')]),
   );
-  app['tsconfig.json'] = '{ "extends": "./tsconfig.options.json", "include": ["ui"] }';
+  app['tsconfig.json'] = '{ "extends": "./tsconfig.options.json", "include": ["ui", "server"] }';
   expect(await runOn(app)).toEqual({ diagnostics: [], exceptions: 1 });
 }, 60_000);
