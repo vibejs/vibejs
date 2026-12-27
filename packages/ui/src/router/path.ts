@@ -162,6 +162,8 @@ export function buildPath(
     if (values.some((item) => item === '.' || item === '..')) {
       throw invalid('a value other than "." or ".."');
     }
+    // `/a//b` does not match again, and a leading `//` is another origin.
+    if (values.includes('')) throw invalid('an array without empty items');
     if (!values.length && !param.optional) {
       throw list
         ? invalid('a non-empty array')

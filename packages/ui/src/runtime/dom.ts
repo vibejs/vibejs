@@ -110,6 +110,7 @@ export function setAttr(el: Element, key: string, v: unknown): void {
   const isBoolean = booleanAttrs.has(key);
   if (v == null || (isBoolean && !includeBooleanAttr(v))) el.removeAttribute(key);
   else el.setAttribute(key, isBoolean && v !== 'until-found' ? '' : toText(v));
+  if (key === 'min' || key === 'max' || key === 'step') syncValue(el);
 }
 
 /** The last value of each key written by `setProp`; `value` keeps the raw (unstringified) value. */
@@ -175,6 +176,14 @@ export function setProp(el: Element, key: string, v: unknown): void {
     if (!remove) throw err;
   }
   if (remove) el.removeAttribute(key);
+  if (key === 'min' || key === 'max' || key === 'step') syncValue(el);
+}
+
+/** Writes the bound value or the model of `el` again: a range input clamps its value to its bounds. */
+function syncValue(el: Element): void {
+  const props = written.get(el);
+  if (props && 'value' in props) setProp(el, 'value', props.value);
+  else modelSync.get(el)?.();
 }
 
 /** Sets `innerHTML` (`v-html`); `null` and `undefined` clear it, an equal value is not written. */

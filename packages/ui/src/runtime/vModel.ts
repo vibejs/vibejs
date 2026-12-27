@@ -100,8 +100,7 @@ export function applyTextModel(
     // Some browsers fire `change` instead of `compositionend` when the focus moves.
     on(el, 'change', end);
   }
-  renderEffect(() => {
-    const value = get();
+  const show = (value: unknown): void => {
     if (isMarkingRanges()) {
       if (el.tagName === 'TEXTAREA') setText(el, toText(value ?? ''));
       else setAttr(el, 'value', value);
@@ -118,7 +117,10 @@ export function applyTextModel(
     // A focused, trimmed input keeps the spaces being typed.
     if (focused && trim && el.value.trim() === next) return;
     el.value = toText(next);
-  });
+  };
+  let model: unknown;
+  if (el.type === 'range') modelSync.set(el, () => show(model));
+  renderEffect(() => show((model = get())));
 }
 
 /**

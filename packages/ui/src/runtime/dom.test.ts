@@ -678,6 +678,19 @@ describe('runtime-dom: events patching through setDynamicProps', () => {
   });
 });
 
+describe('the bounds of a range input', () => {
+  it.each(['min', 'max', 'step'])('write the value again after %s', (key) => {
+    for (const set of [setAttr, setProp]) {
+      const input = document.createElement('input');
+      set(input, key, '5');
+      setProp(input, 'value', '50');
+      input.value = '7';
+      set(input, key, '10');
+      expect(input.value).toBe('50');
+    }
+  });
+});
+
 describe('setDynamicProps', () => {
   it('counts a class and a listener once that are own and inherited', () => {
     const el = document.createElement('p');

@@ -45,6 +45,8 @@ const link = { href: 'https://vibejs.org', target: '_blank', rel: 'noopener' };
 </template>
 ```
 
+A name that is a DOM property, such as `:srcObject`, `:readOnly` or `:scrollTop`, sets that property. On a custom element, `:name` sets the property when the element has one of that name, and the attribute otherwise.
+
 The `.prop` modifier always sets a DOM property and `.attr` always an attribute; `.camel` camelizes the name.
 
 ## Class and style

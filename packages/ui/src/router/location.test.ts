@@ -3,6 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { parseLocation, stringifyQuery } from './location.ts';
 
 describe('parseLocation', () => {
+  it.each(['/.//evil.com/a', '/..//evil.com/a', '/.\\\\evil.com/a'])(
+    'keeps %s on the site',
+    (raw) => {
+      expect(parseLocation(raw, '/')).toMatchObject({
+        path: '/evil.com/a',
+        fullPath: '/evil.com/a',
+      });
+    },
+  );
+
   it('resolves a relative string against the current path', () => {
     expect(parseLocation('c', '/a/b').path).toBe('/a/c');
     expect(parseLocation('../c', '/a/b/d').path).toBe('/a/c');

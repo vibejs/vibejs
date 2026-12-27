@@ -59,6 +59,7 @@ const rows: [string, string, string][] = [
   ['VIBE2703', '<div v-html></div>', '1:16-1:22'],
   ['VIBE2704', '<div v-text="text">x</div>', '1:16-1:29'],
   ['VIBE2704', '<div :innerHTML="text">x</div>', '1:16-1:33'],
+  ['VIBE2704', '<div innerHTML="text">x</div>', '1:16-1:32'],
   ['VIBE2705', '<div v-show></div>', '1:16-1:22'],
   ['VIBE2706', '<Item v-show="text" />', '1:17-1:30'],
   ['VIBE2901', '<Teleport />', '1:12-1:20'],

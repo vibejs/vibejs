@@ -329,6 +329,19 @@ describe('fallthrough', () => {
     unmount();
   });
 
+  test('warns VIBE5201 when the root slot of a component holds a component', () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const Leaf: ComponentDef = { render: () => document.createElement('i') };
+    const Outlet: ComponentDef = { name: 'Outlet', render: () => createSlot('default') };
+    const root = document.createElement('div');
+    createApp({
+      render: () =>
+        createComponent(Outlet, { id: () => 'a' }, { default: () => createComponent(Leaf) }),
+    }).mount(root);
+    expect(root.innerHTML).toBe('<i></i><!---->');
+    expect(warnedCodes(spy)).toEqual(['VIBE5201']);
+  });
+
   test('warns VIBE5201 for attributes on a component without a single root element', () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const multi: ComponentDef = {

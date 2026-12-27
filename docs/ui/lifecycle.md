@@ -13,13 +13,14 @@ import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from '@use
 
 const box = useTemplateRef<HTMLDivElement>('box');
 const width = ref(0);
-const observer = new ResizeObserver(([entry]) => (width.value = entry?.contentRect.width ?? 0));
+let observer: ResizeObserver | undefined;
 
 onMounted(() => {
+  observer = new ResizeObserver(([entry]) => (width.value = entry?.contentRect.width ?? 0));
   if (box.value) observer.observe(box.value);
 });
 onUpdated(() => console.log('rendered', width.value));
-onBeforeUnmount(() => observer.disconnect());
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>

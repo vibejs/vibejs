@@ -21,9 +21,21 @@ const cases: [string, string, string, string][] = [
   ['static text root', 'hi', '', 't0 = hi\nn0 = t0\nreturn n0\nABI template'],
   [
     'attribute and property bindings, .attr .prop .camel',
-    '<a :href="text" :title.attr="text" .foo="text" :value="text" :view-box.camel="text"></a>',
+    '<a :href="text" :title.attr="text" .foo="text" :value="text"></a>',
     '',
-    't0 = <a></a>\nn0 = t0\neffect setAttr(n0, "href", $setup.text)\neffect setAttr(n0, "title", $setup.text)\neffect setProp(n0, "foo", $setup.text)\neffect setProp(n0, "value", $setup.text)\neffect setAttr(n0, "viewBox", $setup.text)\nreturn n0\nABI renderEffect setAttr setProp template',
+    't0 = <a></a>\nn0 = t0\neffect setAttr(n0, "href", $setup.text)\neffect setAttr(n0, "title", $setup.text)\neffect setProp(n0, "foo", $setup.text)\neffect setProp(n0, "value", $setup.text)\nreturn n0\nABI renderEffect setAttr setProp template',
+  ],
+  [
+    'the camelized name of an SVG attribute',
+    '<svg :view-box.camel="text"></svg>',
+    '',
+    't0 (svg) = <svg></svg>\nn0 = t0\neffect setAttr(n0, "viewBox", $setup.text)\nreturn n0\nABI renderEffect setAttr template',
+  ],
+  [
+    'a name that is a property, beside a forced one and a static one',
+    '<a :read-only.camel="text" title="a" .foo="text" innerHTML="b" textContent></a>',
+    '',
+    't0 = <a></a>\nn0 = t0\neffect setProp(n0, "foo", $setup.text)\nsetProp(n0, "innerHTML", "b")\nsetProp(n0, "textContent", "")\neffect setDynamicProps(n0, [{ "readOnly": ($setup.text), "title": ("a") }])\nreturn n0\nABI renderEffect setDynamicProps setProp template',
   ],
   [
     'static class and style merged into the setters',
