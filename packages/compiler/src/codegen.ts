@@ -222,13 +222,14 @@ export function generate(
       out.push(`\n${inner}$: [`);
       for (const slot of conditional) {
         const test = slot.test!;
+        // The function is made once: a new one per evaluation would rebuild the content.
+        const fn = `_slot${slots++}`;
         const entry: Code = [
           ...paren(test.parts),
-          ` ? { name: ${JSON.stringify(slot.name)}, fn: `,
-          ...slotFn(slot, `${inner}  `),
-          ' } : null',
+          ` ? { name: ${JSON.stringify(slot.name)}, fn: ${fn} } : null`,
         ];
-        out.push(`\n${inner}  `, ...closure('()', test.scopes, entry), ',');
+        out.push(`\n${inner}  ((${fn}) => `, ...closure('()', test.scopes, entry));
+        out.push(')(', ...slotFn(slot, `${inner}  `), '),');
       }
       out.push(`\n${inner}],`);
     }

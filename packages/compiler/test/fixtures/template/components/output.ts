@@ -41,14 +41,14 @@ function _render($setup: any, $props: any, $ctx: any) {
       return _n6
     },
     $: [
-      () => ($setup.expanded ? { name: "summary", fn: () => {
+      ((_slot0) => () => ($setup.expanded ? { name: "summary", fn: _slot0 } : null))(() => {
         const _n3 = _t0()
         return _n3
-      } } : null),
-      () => (!($setup.expanded) ? { name: "summary", fn: () => {
+      }),
+      ((_slot1) => () => (!($setup.expanded) ? { name: "summary", fn: _slot1 } : null))(() => {
         const _n4 = _t1()
         return _n4
-      } } : null),
+      }),
     ],
   })
   _insert(_n2, _n7, _n10)
