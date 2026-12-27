@@ -74,7 +74,7 @@ describe('the components command', () => {
     const card: ComponentInfo = {
       name: 'Card',
       file: 'ui/src/components/Card.vibe',
-      props: ['title', 'count', 'open', 'openModifiers', 'modelValue', 'modelValueModifiers'],
+      props: ['title', 'count', 'open', 'openModifiers', 'modelValue', 'modelModifiers'],
       models: ['open', 'modelValue'],
       types: {
         props: '{ title: string; count?: number }',

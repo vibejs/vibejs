@@ -20,7 +20,7 @@ exports[`output > prints one block per component for people 1`] = `
 "Broken (ui/src/Broken.vibe)
 Plain (ui/src/Plain.vibe)
 Card (ui/src/components/Card.vibe)
-  props: title, count, open, openModifiers, modelValue, modelValueModifiers
+  props: title, count, open, openModifiers, modelValue, modelModifiers
   models: open, modelValue
   emits: { save: [id: number] }
   slots: { default(props: { heading: string }): unknown }
@@ -62,7 +62,7 @@ exports[`the components command > lists every component in path order without ru
       "open",
       "openModifiers",
       "modelValue",
-      "modelValueModifiers",
+      "modelModifiers",
     ],
     "types": {
       "emits": "{ save: [id: number] }",

@@ -144,7 +144,7 @@ describe('compileScript', () => {
       `defineProps<{ a: string }>()\ndefineEmits<{ pick: [id: string] }>()\nconst m = defineModel()\ndefineOptions({ name: 'X', inheritAttrs: false })`,
     );
     expect(out).toMatchObject({
-      propKeys: ['a', 'modelValue', 'modelValueModifiers'],
+      propKeys: ['a', 'modelValue', 'modelModifiers'],
       emits: ['pick', 'update:modelValue'],
       defaults: null,
       options: { name: 'X', inheritAttrs: false },

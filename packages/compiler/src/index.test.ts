@@ -126,7 +126,7 @@ describe('@usevibejs/compiler', () => {
       ['query', "'query'"],
       ['queryModifiers', "'query'"],
       ['modelValue', 'defineModel'],
-      ['modelValueModifiers', 'defineModel'],
+      ['modelModifiers', 'defineModel'],
     ]);
     const { props, emits, slots, models, expose } = a.macros;
     expect([props, emits, slots].map((m) => at(m!.typeArg))).toStrictEqual([

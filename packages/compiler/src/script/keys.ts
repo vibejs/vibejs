@@ -9,6 +9,10 @@ export interface Key {
 /** The type declarations of the script by name: the parts of a merged interface, or one alias. */
 export type TypeDecls = ReadonlyMap<string, Node[]>;
 
+/** The prop that holds the modifiers of the model `name`, as in Vue. */
+export const modifiersKey = (name: string): string =>
+  `${name === 'modelValue' ? 'model' : name}Modifiers`;
+
 export const first = (node: Node, key: string): Node | undefined => children(node, key)[0];
 
 /** A string field of a node, by default its name. */

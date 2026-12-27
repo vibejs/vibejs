@@ -5,8 +5,9 @@
 // The model kind is chosen at compile time from the element and its static `type`.
 import { toRaw } from '../reactivity/dep.ts';
 import { isObject, looseToNumber, toText } from '../shared.ts';
-import { getValue, shown } from './dom.ts';
+import { getValue, modelSync, setAttr, setText, shown } from './dom.ts';
 import { on } from './events.ts';
+import { isMarkingRanges } from './hydrateState.ts';
 import { renderEffect } from './renderEffect.ts';
 import { queuePostFlushCb } from './scheduler.ts';
 
@@ -37,6 +38,16 @@ function looseEqual(a: unknown, b: unknown): boolean {
 
 const looseIndexOf = (array: unknown[], value: unknown): number =>
   array.findIndex((item) => looseEqual(item, value));
+
+/** Whether an array or `Set` model holds `value`. */
+const holds = (model: unknown[] | Set<unknown>, value: unknown): boolean =>
+  model instanceof Set ? model.has(value) : looseIndexOf(model, value) >= 0;
+
+/** Checks `el`. A server render writes the attribute: the HTML does not hold DOM properties. */
+function setChecked(el: HTMLInputElement, checked: boolean): void {
+  if (isMarkingRanges()) setAttr(el, 'checked', checked);
+  else if (el.checked !== checked) el.checked = checked;
+}
 
 /** Inputs in an IME composition: their value is not assigned until it ends. */
 const composing = new WeakSet<EventTarget>();
@@ -91,6 +102,11 @@ export function applyTextModel(
   }
   renderEffect(() => {
     const value = get();
+    if (isMarkingRanges()) {
+      if (el.tagName === 'TEXTAREA') setText(el, toText(value ?? ''));
+      else setAttr(el, 'value', value);
+      return;
+    }
     // Unresolved text of a composition stays.
     if (composing.has(el)) return;
     const shownValue = number && !/^0\d/.test(el.value) ? looseToNumber(el.value) : el.value;
@@ -108,8 +124,7 @@ export function applyTextModel(
 /**
  * `v-model` on a checkbox. A boolean model takes `values.true()` / `values.false()` (the
  * `true-value` and `false-value` bindings, default `true` and `false`); an array or `Set` model
- * holds the values (`getValue`) of the checked boxes. Codegen emits it after the element's
- * `value` binding.
+ * holds the values (`getValue`) of the checked boxes.
  */
 export function applyCheckboxModel(
   el: HTMLInputElement,
@@ -118,6 +133,7 @@ export function applyCheckboxModel(
   values: { true?: () => unknown; false?: () => unknown } = {},
 ): void {
   let model: unknown;
+  let trueValue: unknown;
   const valueOf = (checked: boolean): unknown => {
     const fn = checked ? values.true : values.false;
     return fn ? fn() : checked;
@@ -138,14 +154,18 @@ export function applyCheckboxModel(
       set(valueOf(checked));
     }
   });
+  const sync = () => {
+    const checked =
+      Array.isArray(model) || model instanceof Set
+        ? holds(model, getValue(el))
+        : looseEqual(model, trueValue);
+    setChecked(el, checked);
+  };
+  modelSync.set(el, sync);
   renderEffect(() => {
     model = get();
-    const checked = Array.isArray(model)
-      ? looseIndexOf(model, getValue(el)) >= 0
-      : model instanceof Set
-        ? model.has(getValue(el))
-        : looseEqual(model, valueOf(true));
-    if (el.checked !== checked) el.checked = checked;
+    trueValue = valueOf(true);
+    sync();
   });
 }
 
@@ -155,21 +175,42 @@ export function applyRadioModel(
   get: () => unknown,
   set: (v: unknown) => void,
 ): void {
+  let model: unknown;
   on(el, 'change', () => set(getValue(el)));
+  const sync = () => setChecked(el, looseEqual(model, getValue(el)));
+  modelSync.set(el, sync);
   renderEffect(() => {
-    el.checked = looseEqual(get(), getValue(el));
+    model = get();
+    sync();
   });
+}
+
+/** Writes the `selected` attributes of a server render, whose DOM has no `selectedIndex`. */
+function markSelected(el: HTMLSelectElement, value: unknown): void {
+  let found = false;
+  for (const option of el.querySelectorAll('option')) {
+    // The server's DOM does not fall back to the text of an option without a value.
+    const optionValue = option.hasAttribute('value')
+      ? getValue(option)
+      : option.textContent.trim().replaceAll(/\s+/g, ' ');
+    const selected: boolean =
+      Array.isArray(value) || value instanceof Set
+        ? holds(value, optionValue)
+        : !found && looseEqual(optionValue, value);
+    found ||= selected;
+    setAttr(option, 'selected', selected);
+  }
 }
 
 /** Selects the options whose values match `value` (an array or a `Set` for `multiple`). */
 function setSelected(el: HTMLSelectElement, value: unknown): void {
+  if (isMarkingRanges()) return markSelected(el, value);
   const multiple = el.multiple;
   if (multiple && !Array.isArray(value) && !(value instanceof Set)) return;
   for (let i = 0; i < el.options.length; i++) {
     const option = el.options[i];
     const optionValue = getValue(option);
-    if (Array.isArray(value)) option.selected = looseIndexOf(value, optionValue) >= 0;
-    else if (value instanceof Set) option.selected = value.has(optionValue);
+    if (Array.isArray(value) || value instanceof Set) option.selected = holds(value, optionValue);
     else if (looseEqual(optionValue, value)) {
       el.selectedIndex = i;
       return;
@@ -182,7 +223,8 @@ function setSelected(el: HTMLSelectElement, value: unknown): void {
  * `v-model` on a `<select>`: the value (`getValue`, cast by `number`) of the selected option, or
  * for `multiple` an array (a `Set` while the model is a `Set`) of the selected values. Options
  * render after the select, so the selection is synced in the post-flush queue, after mount and
- * after each model change; a value just assigned from the element is not synced back.
+ * after each model change; a value just assigned from the element is not synced back. It is also
+ * synced when the options change.
  */
 export function applySelectModel(
   el: HTMLSelectElement,
@@ -214,5 +256,12 @@ export function applySelectModel(
     // Track the items of an array or Set model.
     if (Array.isArray(model) || model instanceof Set) model.forEach(() => {});
     queuePostFlushCb(sync);
+  });
+  if (isMarkingRanges()) return;
+  new MutationObserver(() => setSelected(el, toRaw(model))).observe(el, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributeFilter: ['value'],
   });
 }

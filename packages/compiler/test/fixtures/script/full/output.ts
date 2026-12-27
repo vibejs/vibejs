@@ -54,5 +54,5 @@ function _render($setup: any, $props: any, $ctx: any) {
   _insert(_n3, _n0, _n4)
   return _n0
 }
-const _sfc = { name: "ItemList", __propKeys: ["title", "items", "size", "query", "queryModifiers", "modelValue", "modelValueModifiers"], __emits: ["pick", "close", "update:query", "update:modelValue"], __defaults: _defaults, inheritAttrs: false, setup: _setup, render: _render }
+const _sfc = { name: "ItemList", __propKeys: ["title", "items", "size", "query", "queryModifiers", "modelValue", "modelModifiers"], __emits: ["pick", "close", "update:query", "update:modelValue"], __defaults: _defaults, inheritAttrs: false, setup: _setup, render: _render }
 export default _sfc

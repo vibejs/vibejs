@@ -206,7 +206,7 @@ describe('analyzeScript', () => {
     ['VIBE3009', 'const { a: b } = defineProps<{ a: string; b: number }>()', 'b'],
     [
       'VIBE3322',
-      'const m = defineModel()\nconst { modelValueModifiers } = defineProps<{ modelValueModifiers?: any }>()',
+      'const m = defineModel()\nconst { modelModifiers } = defineProps<{ modelModifiers?: any }>()',
       'defineModel',
     ],
     ['VIBE3001', `type T = 1\nexport { type T, a }\nconst a = 1`, 'export'],

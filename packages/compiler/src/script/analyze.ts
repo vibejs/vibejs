@@ -14,7 +14,7 @@ import {
   type Node,
 } from '../expr/walk.ts';
 import type { SFCDescriptor } from '../sfc/parse.ts';
-import { emitKeys, first, keyName, propKeys, str, type Key } from './keys.ts';
+import { emitKeys, first, keyName, modifiersKey, propKeys, str, type Key } from './keys.ts';
 
 /** The binding kinds of `analyzeScript` (C5). */
 export type BindingKind = 'prop' | 'prop-alias' | 'const' | 'maybe-ref' | 'let' | 'import';
@@ -499,7 +499,7 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
   for (const key of defineKeys) if (!keys.has(key.name)) keys.set(key.name, key);
   for (const [name, decl] of modelDecls) {
     if (keys.has(name)) at(vibeError('VIBE3322', { name }), decl);
-    const modifiers = `${name}Modifiers`;
+    const modifiers = modifiersKey(name);
     if (keys.has(modifiers)) at(vibeError('VIBE3322', { name: modifiers }), decl);
   }
   for (const [name, binding] of bindings) {
@@ -516,7 +516,7 @@ export function analyze(d: SFCDescriptor): InternalAnalysis {
   }
   for (const [name, decl] of modelDecls) {
     keys.set(name, { name, decl });
-    keys.set(`${name}Modifiers`, { name: `${name}Modifiers`, decl });
+    keys.set(modifiersKey(name), { name: modifiersKey(name), decl });
     if (!a.emits.includes(`update:${name}`)) a.emits.push(`update:${name}`);
   }
   a.propKeys = [...keys.values()];
