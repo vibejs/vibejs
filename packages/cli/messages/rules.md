@@ -23,6 +23,41 @@ async function toggle(id: string) {
 }
 ```
 
+## VIBE8707: Form that reloads the page
+
+> Nothing prevents the submit after `@{event}`, so the browser loads the page again and the input is lost.
+
+The browser answers the submit of a form by loading the address in `action`, or the same page when there is none. In an app with a client router that restarts the app: the state and the input are gone, often before the request of the handler is sent. The `.prevent` modifier stops it.
+
+`vibejs check` reports a `<form>` with a `@submit` handler that does not take the event, and a `<button>` with a `@click` handler in a form without a `@submit` handler, because a button without `type="button"` submits its form. It reports neither when a handler takes the event, as `submit` of `@usevibejs/form` does, because the handler can prevent the submit itself. A form with an `action` or with `method="dialog"` is not reported.
+
+### Fix
+
+- Add the modifier: `@{event}.prevent`.
+- Give a button that must not submit the form `type="button"`.
+- When the handler prevents the submit itself, give it the event, as in `@{event}="save($event)"`.
+- When the browser must send the form, set its `action`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui';
+
+const title = ref('');
+function add() {
+  title.value = '';
+}
+</script>
+
+<template>
+  <form @submit.prevent="add">
+    <input v-model="title" />
+    <button>Add</button>
+  </form>
+</template>
+```
+
 ## VIBE8708: Ref object in a condition
 
 > `{expression}` is a ref object, not its value, so a condition on it always has the same result.
