@@ -70,6 +70,18 @@ function arrayKeys(schema: StandardSchemaV1): ReadonlySet<string> {
   }
 }
 
+const isBodyInit = (value: unknown): value is BodyInit =>
+  typeof value === 'string' ||
+  value instanceof Blob ||
+  value instanceof ArrayBuffer ||
+  ArrayBuffer.isView(value) ||
+  value instanceof ReadableStream ||
+  value instanceof URLSearchParams ||
+  value instanceof FormData;
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- instantiate() built every record
+const values = <T>(records: readonly ProviderRecord[]) => records.map((r) => recordValue(r) as T);
+
 /** `body`, with a failure logged: its status is already sent, so no error response can follow. */
 function watched(
   body: ReadableStream<Uint8Array>,
@@ -96,18 +108,6 @@ function watched(
     { highWaterMark: 0 },
   );
 }
-
-const isBodyInit = (value: unknown): value is BodyInit =>
-  typeof value === 'string' ||
-  value instanceof Blob ||
-  value instanceof ArrayBuffer ||
-  ArrayBuffer.isView(value) ||
-  value instanceof ReadableStream ||
-  value instanceof URLSearchParams ||
-  value instanceof FormData;
-
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- instantiate() built every record
-const values = <T>(records: readonly ProviderRecord[]) => records.map((r) => recordValue(r) as T);
 
 /**
  * The request handling of one route after routing: guards, interceptors, validation, the handler,
