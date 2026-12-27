@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it, test, vi } from 'vitest';
 import { computed } from '../reactivity/computed.ts';
 import { reactive } from '../reactivity/reactive.ts';
 import { ref } from '../reactivity/ref.ts';
+import { createApp } from './app.ts';
 import { renderEffect } from './renderEffect.ts';
 import { nextTick } from './scheduler.ts';
 import {
@@ -130,6 +131,32 @@ describe('runtime-dom: class patching', () => {
     const write = vi.spyOn(el, 'setAttribute');
     setClass(el, ['static', 'own']);
     expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('a number in a style that needs a unit', () => {
+  it('warns with VIBE5404 for a value that the browser ignores', () => {
+    const warned = vi.fn<(message: string) => void>();
+    const Styled = {
+      render() {
+        const el = document.createElement('p');
+        // As a value of type `any`, which the types cannot reject.
+        const width: unknown = 100;
+        setStyle(el, { width, height: 0, opacity: 0.5, zIndex: 3, '--gap': 4, scale: 2 });
+        setStyle(el, { transitionDuration: 2, marginTop: [1, '2px'] });
+        return el;
+      },
+    };
+    const app = createApp(Styled);
+    app.config.warnHandler = warned;
+    app.mount(document.createElement('div'));
+    expect(
+      warned.mock.calls.map(([message]) => /^\[(\w+)\] .*? `(.+?)`/.exec(message)?.slice(1)),
+    ).toEqual([
+      ['VIBE5404', 'width: 100'],
+      ['VIBE5404', 'transition-duration: 2'],
+      ['VIBE5404', 'margin-top: 1'],
+    ]);
   });
 });
 

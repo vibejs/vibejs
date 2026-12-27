@@ -12,6 +12,7 @@ const rows: [string, string, string][] = [
   ['VIBE2009', '<div is="x"></div>', '1:16-1:22'],
   ['VIBE2011', '<div><style></style></div>', '1:17-1:22'],
   ['VIBE2012', '<template v-if="text" @click="count++"></template>', '1:33-1:49'],
+  ['VIBE2013', '<p><div></div></p>', '1:15-1:18'],
   ['VIBE2101', '<p v-if></p>', '1:14-1:18'],
   ['VIBE2102', '<p v-else></p>', '1:14-1:20'],
   ['VIBE2103', '<p v-if="text" v-for="i in items" :key="i.id"></p>', '1:26-1:44'],

@@ -132,8 +132,7 @@ describe('node paths', () => {
 describe('nesting split', () => {
   it.each([
     ['<table><tr></tr></table>', ['<tr></tr>', '<table><!----></table>']],
-    ['<p><div></div></p>', ['<div></div>', '<p><!----></p>']],
-    ['<a><a></a></a>', ['<a></a>', '<a><!----></a>']],
+    ['<b><dt></dt></b>', ['<dt></dt>', '<b><!----></b>']],
     // The HTML parser keeps a <div> in a <ul>, so it is not split.
     ['<ul><div></div></ul>', ['<ul><div></div></ul>']],
   ])('%s', (template, html) => {

@@ -1,3 +1,4 @@
+import { vibeError } from '../errors.gen.ts';
 import type { LocationQuery, LocationQueryRaw } from './types.ts';
 
 export interface ParsedLocation {
@@ -8,9 +9,15 @@ export interface ParsedLocation {
   fullPath: string;
 }
 
-/** Parses `raw` relative to `currentPath`. */
+const ORIGIN = 'http://vibe.invalid';
+
+/** Parses `raw` relative to `currentPath`; VIBE7114 for an address that a browser reads as another site. */
 export function parseLocation(raw: string, currentPath: string): ParsedLocation {
-  const url = new URL(raw, 'http://x' + currentPath);
+  let url: URL | undefined;
+  try {
+    url = new URL(raw, ORIGIN + currentPath);
+  } catch {}
+  if (url?.origin !== ORIGIN) throw vibeError('VIBE7114', { to: raw });
   // `/.//host` normalizes to `//host`, which a browser reads as another origin.
   const path = url.pathname.replace(/^\/+/, '/');
   const entries = new Map<string, string | string[]>();

@@ -304,6 +304,17 @@ describe('renderToStringAsync', () => {
     expect(document.querySelector('#app')).toBeNull();
   });
 
+  test('turns the meta of the template off that a record replaces', async () => {
+    const html = await renderToStringAsync(createApp(page()).use(createHead()), {
+      template:
+        '<html><head><meta name="description" content="Page"></head><body><div id="app"></div></body></html>',
+    });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const metas = [...doc.querySelectorAll('meta[name="description"]')];
+    expect(metas.map((el) => el.getAttribute('content'))).toEqual(['Hi & you']);
+    expect(html).toContain('<meta content="Page" data-vibe-head-name="description">');
+  });
+
   test('throws VIBE5311 and VIBE5312 for a container that is missing or not unique', async () => {
     const missing = renderToStringAsync(createApp(page()), { template: '<body></body>' });
     await expect(missing).rejects.toMatchObject({ code: 'VIBE5311' });

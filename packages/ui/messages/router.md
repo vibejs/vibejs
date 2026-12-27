@@ -157,15 +157,16 @@ A guard of a page runs while the route record that its RouterView shows is leavi
 - Call `useRoute()` without a name in a component that several routes render, and narrow with `route.name === '{name}'`.
 - Pass the name of the route that renders this component.
 
-## VIBE7114: External link in RouterLink
+## VIBE7114: Address outside the app
 
-> RouterLink cannot navigate to the external URL {to}.
+> The router cannot navigate to {to}, which is outside the app.
 
-A RouterLink navigates inside the app. A URL with a scheme, such as `https:` or `mailto:`, or one that starts with `//`, leaves it.
+A `RouterLink`, `router.push()`, `router.replace()`, `router.resolve()` and a redirect stay inside the app. A URL with a scheme, such as `https:` or `mailto:`, or one that starts with `//`, leaves it. This also holds for the full URL of a page of the app. A path that a visitor can choose, such as `?redirect=//example.com`, therefore never leads to another site.
 
 ### Fix
 
 - Use `<a href="{to}">` for a link that leaves the app.
+- Set `location.href` in code that leaves the app, only with an address that you trust.
 - Pass a path inside the app, such as `/about`, or a named location.
 
 ## VIBE7115: RouterView with slot content

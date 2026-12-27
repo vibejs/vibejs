@@ -7,7 +7,7 @@ const on = ref(true)
   <table>
     <tr v-for="row in rows" :key="row"><td>{{ row }}</td></tr>
   </table>
-  <p><div>split</div></p>
+  <section><dt>split</dt></section>
   <svg viewBox="0 0 10 10"><circle v-if="on" r="5" /></svg>
   <math><mi>x</mi></math>
   <pre v-pre>{{ raw }}</pre>

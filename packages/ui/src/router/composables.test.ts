@@ -48,6 +48,19 @@ describe('install', () => {
     expect(router.currentRoute.value.fullPath).toBe('/');
   });
 
+  it.each(['//a', '/\\a'])('opens a page whose path is %s, and goes back to it', async (path) => {
+    const { history, router } = setup();
+    history.replace(path);
+    mountComposable(() => useRouter(), { plugins: [router] });
+    await router.isReady();
+    expect(router.currentRoute.value.fullPath).toBe('/a');
+    history.replace(path);
+    await router.push('/');
+    history.go(-1);
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/a');
+  });
+
   it('stops listening when the last app unmounts and listens again on a later install', async () => {
     const { history, router } = setup();
     const first = mountComposable(() => {}, { plugins: [router] });

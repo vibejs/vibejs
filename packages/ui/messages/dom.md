@@ -46,3 +46,14 @@ const { website } = defineProps<{ website: string }>();
   <a v-if="/^https?:/.test(website)" :href="website">Website</a>
 </template>
 ```
+
+## VIBE5404: Number without a unit in a style
+
+> The browser ignored `{name}: {value}`, because the number needs a unit.
+
+A length, a time or an angle in CSS needs its unit. The type of `:style` rejects such a number, but a value of type `any`, such as one from `JSON.parse()`, reaches the page, and the browser then ignores the declaration. This is a warning, printed in development builds only.
+
+### Fix
+
+- Write the unit, such as `{value}{unit}`.
+- Give the value its type, so that the type check finds the mistake.

@@ -206,10 +206,10 @@ const cases: [string, string, string, string][] = [
     't0 = <tr><td> </td></tr>\nt1 = <table><!----></table>\nn2 = t1\nn3 = n2.child\nn1 = t0\nn0 = n1.child.txt\neffect setText(n0, _toDisplayString($setup.text))\ninsert n1 into n2 before n3\nreturn n2\nABI child enter insert renderEffect setText template toDisplayString txt',
   ],
   [
-    'p and a nesting splits',
-    '<p><div></div></p><a><a></a></a>',
+    'splits in two roots',
+    '<b><dt></dt></b><i><dd></dd></i>',
     '',
-    't0 = <div></div>\nt1 = <p><!----></p>\nt2 = <a></a>\nt3 = <a><!----></a>\nn1 = t1\nn2 = n1.child\nn0 = t0\ninsert n0 into n1 before n2\nn4 = t3\nn5 = n4.child\nn3 = t2\ninsert n3 into n4 before n5\nreturn n1, n4\nABI child enter insert template',
+    't0 = <dt></dt>\nt1 = <b><!----></b>\nt2 = <dd></dd>\nt3 = <i><!----></i>\nn1 = t1\nn2 = n1.child\nn0 = t0\ninsert n0 into n1 before n2\nn4 = t3\nn5 = n4.child\nn3 = t2\ninsert n3 into n4 before n5\nreturn n1, n4\nABI child enter insert template',
   ],
   [
     'multiple roots',

@@ -10,6 +10,7 @@
 // their state in WeakMaps, never on the element, and touch no global DOM object at module level.
 import { vibeError } from '../errors.gen.ts';
 import { isRef, toRaw } from '../reactivity/dep.ts';
+import { warn } from '../warn.ts';
 import { hyphenate, isFunction, isMergedKey, isObject, toText } from '../shared.ts';
 import { callHandlers } from './errorHandling.ts';
 import { on } from './events.ts';
@@ -305,6 +306,16 @@ function setStyleValue(style: CSSStyleDeclaration, name: string, value: unknown)
     important ? text.replace(importantRE, '') : text,
     important ? 'important' : '',
   );
+  if (__DEV__ && typeof value === 'number') {
+    // The type of a style takes no such number, but a value of type `any` still brings one here.
+    const accepts = (css: string) => {
+      const probe = document.createElement('i').style;
+      probe.setProperty(name, css);
+      return probe.length > 0;
+    };
+    const unit = accepts(text) ? undefined : ['px', 's', 'deg'].find((u) => accepts(text + u));
+    if (unit) warn(vibeError('VIBE5404', { name, value: text, unit }), currentInstance);
+  }
 }
 
 /**

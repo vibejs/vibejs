@@ -7,14 +7,14 @@ const SCOPED = '<style scoped>p {}</style>';
 
 describe('static HTML', () => {
   it('puts the scope attribute on every element, split and SVG templates included, iff a style is scoped', () => {
-    const template = '<div><p><div></div></p><Item /><svg><circle /></svg></div>';
+    const template = '<div><b><dt></dt></b><Item /><svg><circle /></svg></div>';
     expect(html(template, SCOPED)).toStrictEqual([
-      '<div data-vb-0a1b2c3d></div>',
-      '<div data-vb-0a1b2c3d><p data-vb-0a1b2c3d><!----></p><!----><svg data-vb-0a1b2c3d><circle data-vb-0a1b2c3d></circle></svg></div>',
+      '<dt data-vb-0a1b2c3d></dt>',
+      '<div data-vb-0a1b2c3d><b data-vb-0a1b2c3d><!----></b><!----><svg data-vb-0a1b2c3d><circle data-vb-0a1b2c3d></circle></svg></div>',
     ]);
     expect(html(template, '<style>p {}</style>')).toStrictEqual([
-      '<div></div>',
-      '<div><p><!----></p><!----><svg><circle></circle></svg></div>',
+      '<dt></dt>',
+      '<div><b><!----></b><!----><svg><circle></circle></svg></div>',
     ]);
   });
 

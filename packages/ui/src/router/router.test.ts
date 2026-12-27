@@ -450,6 +450,31 @@ describe('errors', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it.each([
+    'https://evil.com/a',
+    '//evil.com/a',
+    '/\\evil.com/a',
+    ' \t//evil.com/a',
+    'javascript:alert(1)',
+    'mailto:a@example.com',
+    '//',
+  ])('rejects the address %j outside the app with VIBE7114', async (to) => {
+    const { history, router } = setup(routes);
+    await router.push('/b');
+    const outside = code('VIBE7114');
+    expect(() => router.resolve(to)).toThrow(expect.objectContaining({ args: { to } }));
+    for (const raw of [to, { path: to }]) {
+      await expect(router.push(raw)).rejects.toEqual(outside);
+      expect(() => router.resolve(raw)).toThrow(outside);
+    }
+    const remove = router.beforeEach(() => to);
+    router.onError(() => {});
+    await expect(router.replace('/a')).rejects.toEqual(outside);
+    remove();
+    expect(history.location).toBe('/b');
+    expect(router.currentRoute.value.path).toBe('/b');
+  });
+
   it('prints only the code and the docs URL in prod', () => {
     vi.stubGlobal('__DEV__', false);
     const { router } = setup(routes);

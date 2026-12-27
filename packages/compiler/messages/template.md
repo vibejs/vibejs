@@ -138,6 +138,31 @@ A `<template>` with `v-if`, `v-else-if`, `v-else`, `v-for` or `v-slot` renders o
 - Move `{name}` onto an element inside the `<template>`.
 - Replace the `<template>` with an element such as `<div>` that carries `{name}`.
 
+## VIBE2013: Element that the HTML parser moves
+
+> `<{tag}>` cannot be inside `<{parent}>`: the HTML parser puts it elsewhere.
+
+Some elements end or skip others when a browser reads HTML. A block such as `<div>` ends an open `<p>`, a link or a button ends an open one of its kind, a `<form>` in a form is skipped, and a table takes only its own parts: a `<div>` in a `<table>` is put before it, and a `<tr>` outside a table is skipped. A `<tr>` directly in `<table>` is fine. A page rendered on the server then has another structure than the template, and hydration fails.
+
+Only the elements of one template are compared. What a component renders is not checked.
+
+### Fix
+
+- Use `<div>` or `<span>` in place of the `<{parent}>` or the `<{tag}>`.
+- Put other content of a table into a `<td>`, `<th>` or `<caption>`, a `<td>` or `<th>` into a `<tr>`, and a `<tr>` into a table.
+- Move a link, a button or a form out of the one around it.
+
+### Example
+
+```vue
+<template>
+  <!-- <p><div>…</div></p> would end the paragraph before the block. -->
+  <div class="note">
+    <div>A block in a paragraph</div>
+  </div>
+</template>
+```
+
 ## VIBE2101: Condition without expression
 
 > `{directive}` needs a condition.

@@ -43,6 +43,7 @@ import type {
   SpreadIR,
 } from './ir.ts';
 import { isValidHTMLNesting } from './nesting.ts';
+import { checkPlacement } from './placement.ts';
 import { resolveComponentTag } from './resolve.ts';
 
 interface State {
@@ -209,6 +210,9 @@ export function transform(
   };
   const env: Env = { locals: [], inFor: false };
   const block = toBlock(s, items(s, d.template?.ast.children ?? [], env, null, false), true);
+  checkPlacement(d.template?.ast.children ?? [], (el, parent) =>
+    err(s, vibeError('VIBE2013', { tag: el.tag, parent }), tagSpan(el)),
+  );
   diagnostics.sort((x, y) => x.start.offset - y.start.offset);
   if (diagnostics.length > 0) return { ir: null, diagnostics };
   collectAbi(block, s.abi);
