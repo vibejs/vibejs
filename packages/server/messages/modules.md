@@ -41,3 +41,24 @@ Every `onModuleDestroy` and `onApplicationShutdown` hook runs even when an earli
 ### Fix
 
 - Read `cause.errors` of this error and fix each hook that is listed.
+
+## VIBE9311: Module imported without its settings
+
+> {importer} imports {module} without `forRoot()`, so {module} has no settings.
+
+A module that needs settings has a static `forRoot()` that adds its providers. Importing the class alone leaves them out. The module says that it needs the settings with `static readonly requiresForRoot = true`. A module that declares no imports, providers, controllers, exports or lifecycle hooks of its own needs `forRoot()` too, because importing the class alone does nothing; `static readonly requiresForRoot = false` allows it.
+
+### Fix
+
+- Import `{module}.forRoot(options)` in {importer}.
+
+## VIBE9312: Global token provided twice
+
+> The global modules {modules} both export {token}, and only the first one is used.
+
+Every module sees the exports of a global module without an import. When two global modules export the same token, the one that is imported first wins, and the other provider is built but never injected. Calling `forRoot()` of a global module twice does this too, because each call makes a module of its own. A global module that provides `Logger` is not reported, because it replaces the logger of the framework.
+
+### Fix
+
+- Remove {token} from one of the modules, or import the module once.
+- When both providers are needed, give one of them its own token, or drop `global` and import each module where it is used.

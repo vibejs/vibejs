@@ -63,6 +63,17 @@ A contract belongs to exactly one controller, so each route has a single handler
 - Merge the controllers {controllers} into one.
 - Split the contract into one contract per controller.
 
+## VIBE9310: Handler named after another route
+
+> The method {controller}.{method} handles the route `{route}`, but `{method}` is another route of the contract.
+
+A handler belongs to the route in its `@Handle()`, not to the route with its name. When a method has the name of one route and the decorator names another, two handlers were most likely swapped or a decorator was copied. If both routes return the same type, nothing else notices it: a request to one route runs the code of the other.
+
+### Fix
+
+- Change the decorator of {method} to `@Handle(contract.{method})`, and give `{route}` its own handler.
+- When the decorator is right, rename the method to `{route}`.
+
 ## VIBE9307: Static method
 
 > {decorator} is on the static method {controller}.{method}, but it needs an instance method.

@@ -24,13 +24,17 @@ interface Registered {
 /** The class names that a graph error is about, the most specific first, and the method. */
 function subjects({ args }: VibeError): { classes: string[]; method: string } {
   const arg = (key: string) => String(args[key] ?? '');
+  /** `AppModule > UsersModule`: the module, then its importer, for a module that a package declares. */
+  const path = (key: string) => arg(key).split(', ').at(-1)!.split(' > ').toReversed();
   const classes = [
+    arg('importer'),
     arg('controller'),
     arg('controllers').split(', ').at(-1)!,
     // `A -> B -> Missing`: B asks for it.
     arg('chain').split(' -> ').at(-2) ?? '',
     arg('cycle').split(/ -> | > /)[0],
-    arg('module').split(' > ').at(-1)!,
+    ...path('modules'),
+    ...path('module'),
     arg('token'),
   ];
   return { classes, method: arg('method') || arg('methods').split(', ').at(-1)! };

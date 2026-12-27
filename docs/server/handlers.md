@@ -51,7 +51,7 @@ export class TodosController {
 }
 ```
 
-Register the controller in the `controllers` of a module. At startup the application checks that every route has one handler ([VIBE9303](/errors/VIBE9303), [VIBE9304](/errors/VIBE9304)), that each handler belongs to the controller's contract ([VIBE9305](/errors/VIBE9305)) and that each contract has one controller ([VIBE9306](/errors/VIBE9306)).
+Register the controller in the `controllers` of a module. At startup the application checks that every route has one handler ([VIBE9303](/errors/VIBE9303), [VIBE9304](/errors/VIBE9304)), that each handler belongs to the controller's contract ([VIBE9305](/errors/VIBE9305)) and that each contract has one controller ([VIBE9306](/errors/VIBE9306)). A handler may have any name except the name of another route of the contract ([VIBE9310](/errors/VIBE9310)), because then two handlers are most likely swapped. `vibejs check` runs the same checks.
 
 ## The context
 

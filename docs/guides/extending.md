@@ -33,6 +33,8 @@ export class Mailer {
 
 @Module({ providers: [Mailer], exports: [Mailer] })
 export class MailModule {
+  static readonly requiresForRoot = true;
+
   static forRoot(options: MailOptions | (() => MailOptions)): DynamicModule {
     return {
       module: MailModule,
@@ -50,7 +52,7 @@ export class MailModule {
 
 An application imports `MailModule.forRoot({ ... })`, or `MailModule.forRoot(() => ({ ... }))` when the options come from the environment. The function runs when the provider is built, so `vibejs check`, `vibejs routes` and `vibejs di`, which load the modules without building providers, need no environment variables. For the same reason, check the options in the factory and not in `forRoot()` itself, which runs while the files load.
 
-The providers, controllers, imports and exports of the returned object are added to those of `@Module()`. Each `forRoot()` call returns a new object, which is a separate module instance; import the result once and export it, or make it `global`, to share one instance. For options that come from other providers, provide them with `useFactory` and `inject` instead of `useValue`.
+`requiresForRoot` makes a bare `imports: [MailModule]` an error ([VIBE9311](/errors/VIBE9311)). The providers, controllers, imports and exports of the returned object are added to those of `@Module()`. Each `forRoot()` call returns a new object, which is a separate module instance; import the result once and export it, or make it `global`, to share one instance. Importing two results of a global module is an error ([VIBE9312](/errors/VIBE9312)). For options that come from other providers, provide them with `useFactory` and `inject` instead of `useValue`.
 
 ### Middleware packages
 
