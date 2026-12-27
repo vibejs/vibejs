@@ -49,6 +49,8 @@ declare module '@usevibejs/server' {
 }
 // ---cut---
 export class SessionGuard implements CanActivate {
+  static readonly access = 'user';
+
   canActivate(ctx: RequestContext): boolean {
     const id = ctx.cookies.get('session');
     if (id) ctx.state.user = { id };
@@ -58,6 +60,22 @@ export class SessionGuard implements CanActivate {
 ```
 
 Apply it with `@UseGuards(SessionGuard)` on a controller or a handler, or globally with `AppOptions.guards`. To answer something other than 403, throw an `HttpError`, such as `new HttpError(401, 'UNAUTHORIZED')`.
+
+`static readonly access` names the [access](./contracts.md#access) that the guard grants, or a list of them. A route with `access: 'user'` needs a guard that grants `user`, on the method, on the controller or in `AppOptions.guards` ([VIBE9309](/errors/VIBE9309)). Leave the field out in a guard that does not decide who the caller is, such as a rate limit. The server checks only that the guard is there; what it lets through is up to `canActivate()`.
+
+A global guard also runs for public routes. Let them pass by the access of the route:
+
+```ts
+import type { CanActivate, RequestContext } from '@usevibejs/server';
+// ---cut---
+export class SignedInGuard implements CanActivate {
+  static readonly access = 'user';
+
+  canActivate(ctx: RequestContext): boolean {
+    return ctx.route.def.access === 'public' || ctx.cookies.get('session') !== undefined;
+  }
+}
+```
 
 `ctx.state` carries values from guards and interceptors to handlers. Type its fields by augmenting `RequestState`:
 
@@ -120,7 +138,7 @@ import {
   type RequestContext,
 } from '@usevibejs/server';
 import { defineContract, get } from '@usevibejs/contract';
-const admin = defineContract('/admin', { stats: get('/stats') });
+const admin = defineContract('/admin', { stats: get('/stats', { access: 'admin' }) });
 declare module '@usevibejs/server' {
   interface RequestState {
     roles?: readonly string[];
@@ -130,6 +148,8 @@ declare module '@usevibejs/server' {
 export const Roles = createMetadata<readonly string[]>('roles');
 
 class RolesGuard implements CanActivate {
+  static readonly access = 'admin';
+
   canActivate(ctx: RequestContext): boolean {
     const needed = ctx.getMetadata(Roles) ?? [];
     if (!needed.every((role) => ctx.state.roles?.includes(role))) {

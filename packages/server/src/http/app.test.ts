@@ -19,12 +19,12 @@ vi.mock('srvx', () => {
 });
 
 const users = defineContract('/users', {
-  list: get('/', { response: v.array(v.string()) }),
-  one: get('/:id', { response: v.object({ id: v.string() }) }),
-  me: get('/me', { response: v.string() }),
-  create: post('/', { body: v.unknown(), response: v.unknown(), status: 201 }),
-  remove: del('/:id'),
-  old: get('/old', { response: raw() }),
+  list: get('/', { access: 'public', response: v.array(v.string()) }),
+  one: get('/:id', { access: 'public', response: v.object({ id: v.string() }) }),
+  me: get('/me', { access: 'public', response: v.string() }),
+  create: post('/', { access: 'public', body: v.unknown(), response: v.unknown(), status: 201 }),
+  remove: del('/:id', { access: 'public' }),
+  old: get('/old', { access: 'public', response: raw() }),
 });
 
 class Allow implements CanActivate {
@@ -103,6 +103,7 @@ const inspected = (method: string, path: string, handler: string, filters = ['Fa
   method,
   path,
   handler,
+  access: 'public',
   guards: ['Allow', 'Allow'],
   interceptors: ['Timing'],
   filters,
@@ -150,7 +151,9 @@ describe('app.fetch status matrix', () => {
       new ReadableStream({ cancel }),
       new ReadableStream({ start: (controller) => controller.error(new Error('broken')) }),
     ];
-    const files = defineContract('/files', { one: get('/one', { response: raw() }) });
+    const files = defineContract('/files', {
+      one: get('/one', { access: 'public', response: raw() }),
+    });
     @Controller(files)
     class FilesController {
       @Handle(files.one)
@@ -432,8 +435,11 @@ describe('VibeFactory.create', () => {
   );
 
   it('throws VIBE9401 for two contracts that serve the same route shape', async () => {
-    const a = defineContract('/users', { one: get('/:id') });
-    const b = defineContract('/users', { byId: get('/:userId'), me: get('/me') });
+    const a = defineContract('/users', { one: get('/:id', { access: 'public' }) });
+    const b = defineContract('/users', {
+      byId: get('/:userId', { access: 'public' }),
+      me: get('/me', { access: 'public' }),
+    });
     @Controller(a)
     class AController {
       @Handle(a.one)

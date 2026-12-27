@@ -1,7 +1,7 @@
 import type { Route, RouteReply } from '@usevibejs/contract';
 import type { Class } from '../di/token.ts';
 import { vibeError } from '../errors.gen.ts';
-import type { CanActivate, Ctx, ExceptionFilter, Interceptor } from '../http/context.ts';
+import type { Ctx, ExceptionFilter, GuardClass, Interceptor } from '../http/context.ts';
 import type { ModuleOptions } from './graph.ts';
 
 /** A decorator for a class or for one of its methods. */
@@ -171,7 +171,7 @@ const listDecorator = (decorator: string, list: List, classes: readonly Class[])
   });
 
 /** Adds guards to a controller or a handler; they run in source order, class before method. */
-export function UseGuards(...guards: readonly (new () => CanActivate)[]): EnhancerDecorator {
+export function UseGuards(...guards: readonly GuardClass[]): EnhancerDecorator {
   return listDecorator('@UseGuards', 'guards', guards);
 }
 

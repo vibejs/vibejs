@@ -30,7 +30,7 @@ pnpm vibejs check
 ## 3. Generate a resource, a page and a component
 
 ```sh
-pnpm vibejs g resource users
+pnpm vibejs g resource users --access public
 pnpm vibejs g page Users
 pnpm vibejs g component UserCard
 pnpm vibejs check
@@ -38,7 +38,7 @@ pnpm vibejs check
 
 Each generator writes its files with tests, and registers them where they belong:
 
-- `g resource users` writes the contract `contracts/src/users.contract.ts` with routes to list, get, create, update and remove users, and a server module with a controller, an in-memory service and a test. It adds the module to `server/src/app.module.ts` and the contract to the UI's API client in `ui/src/api.ts`.
+- `g resource users --access public` writes the contract `contracts/src/users.contract.ts` with routes to list, get, create, update and remove users, and a server module with a controller, an in-memory service and a test. It adds the module to `server/src/app.module.ts` and the contract to the UI's API client in `ui/src/api.ts`. `--access` says who may call the routes: `public` for this tutorial, or a name such as `user` that a [guard](../server/pipeline.md#guards) grants.
 - `g page Users` writes `ui/src/pages/UsersPage.vibe` with a test, and adds the route `/users` to `ui/src/routes.ts`.
 - `g component UserCard` writes `ui/src/components/UserCard.vibe`, a component with a `title` prop, and its test.
 

@@ -14,17 +14,18 @@ import { HttpError } from './errors.ts';
 const LIMIT = 256 * 1024;
 const text = { kind: 'raw', contentType: 'text/plain' } as const;
 const api = defineContract('/api', {
-  json: post('/json', { body: v.unknown(), response: text }),
-  raw: post('/raw', { response: text }),
+  json: post('/json', { access: 'public', body: v.unknown(), response: text }),
+  raw: post('/raw', { access: 'public', response: text }),
   upload: post('/upload', {
+    access: 'public',
     body: files({ maxBytes: 4 * LIMIT, maxFiles: 1, types: ['text/plain'] }),
     response: text,
   }),
-  secret: post('/secret', { response: text }),
-  who: get('/who', { response: text }),
-  copy: get('/copy', { response: text }),
-  wait: get('/wait', { response: text }),
-  feed: post('/feed', { response: text }),
+  secret: post('/secret', { access: 'public', response: text }),
+  who: get('/who', { access: 'public', response: text }),
+  copy: get('/copy', { access: 'public', response: text }),
+  wait: get('/wait', { access: 'public', response: text }),
+  feed: post('/feed', { access: 'public', response: text }),
 });
 
 class Deny implements CanActivate {

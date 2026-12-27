@@ -11,15 +11,19 @@ const User = v.object({ id: v.string(), name: v.string() });
 type User = v.InferOutput<typeof User>;
 
 const users = defineContract('/orgs/:orgId/users', {
-  get: get('/:id', { response: User, errors: { USER_NOT_FOUND: 404 } }),
-  create: post('/', { body: v.object({ name: v.string() }), response: User }),
+  get: get('/:id', { access: 'public', response: User, errors: { USER_NOT_FOUND: 404 } }),
+  create: post('/', { access: 'public', body: v.object({ name: v.string() }), response: User }),
   search: get('/search', {
+    access: 'public',
     query: v.object({ q: v.string() }),
     headers: v.object({ 'x-tenant': v.string() }),
   }),
-  typed: get('/:id/typed', { params: v.object({ id: v.pipe(v.string(), v.transform(Number)) }) }),
+  typed: get('/:id/typed', {
+    access: 'public',
+    params: v.object({ id: v.pipe(v.string(), v.transform(Number)) }),
+  }),
 });
-const orgs = defineContract('/orgs', { get: get('/:slug', { response: User }) });
+const orgs = defineContract('/orgs', { get: get('/:slug', { access: 'public', response: User }) });
 
 const user = (id: string): User => ({ id, name: 'a' });
 
@@ -91,7 +95,10 @@ expectTypeOf(search.body);
 declare const create: Ctx<typeof users.create>;
 expectTypeOf(create.body).toEqualTypeOf<{ name: string }>();
 const uploads = defineContract('/uploads', {
-  create: post('/', { body: files({ maxBytes: 10, maxFiles: 1, types: ['image/png'] }) }),
+  create: post('/', {
+    access: 'public',
+    body: files({ maxBytes: 10, maxFiles: 1, types: ['image/png'] }),
+  }),
 });
 declare const uploaded: Ctx<typeof uploads.create>;
 expectTypeOf(uploaded.files).toEqualTypeOf<readonly UploadedFile[]>();

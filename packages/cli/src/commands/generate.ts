@@ -31,15 +31,20 @@ export const generate: CommandDef<GenerateResult> = {
   summary:
     'Add a resource, a component or a page with its tests and register it, or render the UI on the server (ssr).',
   usage:
-    'vibejs generate <resource|component|page> <name> [--dry-run] [--force] [--singular <word>] | vibejs generate ssr [--dry-run] [--force]',
+    'vibejs generate resource <name> --access <public|name> [--singular <word>] [--dry-run] [--force] | vibejs generate <component|page> <name> [--dry-run] [--force] | vibejs generate ssr [--dry-run] [--force]',
   examples: [
-    'vibejs generate resource users --dry-run',
-    'vibejs g resource people --singular person --dry-run',
+    'vibejs generate resource users --access user --dry-run',
+    'vibejs g resource people --access public --singular person --dry-run',
     'vibejs g component UserCard --dry-run',
     'vibejs g page Users --dry-run',
     'vibejs g ssr --dry-run',
   ],
   options: {
+    access: {
+      type: 'string',
+      description:
+        'Who may call the routes of a resource, which needs it: `public`, or a name such as `user` that a guard grants.',
+    },
     'dry-run': {
       type: 'boolean',
       description: 'Write nothing; list every change with its content.',
@@ -58,10 +63,10 @@ export const generate: CommandDef<GenerateResult> = {
       name: 'kind',
       required: true,
       values: [...KINDS],
-      example: 'vibejs generate resource users',
+      example: 'vibejs generate resource users --access user',
     },
     // Every kind but ssr needs it; run() checks.
-    { name: 'name', required: false, example: 'vibejs generate resource users' },
+    { name: 'name', required: false, example: 'vibejs generate resource users --access user' },
   ],
   async run({ values, positionals: [kind, name = ''] }, ctx) {
     const dryRun = values['dry-run'] === true;
@@ -86,21 +91,33 @@ export const generate: CommandDef<GenerateResult> = {
     if (!k) return failed(vibeError('VIBE8004', { name: kind }), ['vibejs generate --help']);
     const root = findRoot(ctx.cwd);
     if (!root) return failed(vibeError('VIBE8001', { cwd: ctx.cwd }));
-    if (k !== 'ssr' && name === '') {
-      const example = `vibejs generate ${k} ${fixName(k, '')}`;
-      const e = vibeError('VIBE8003', { name: 'name', command: 'generate' });
-      return { ...failed(e, [example]), error: envelopeError(e, [{ name: 'name', example }]) };
-    }
     const singular = typeof values.singular === 'string' ? values.singular : undefined;
+    const access = k === 'resource' ? values.access : undefined;
+    // A suggested command never makes a resource public by itself.
+    const suggested = typeof access === 'string' && /^[\w:.-]+$/.test(access) ? access : 'user';
+    const flags = k === 'resource' ? ` --access ${suggested}` : '';
     let n: Names = { name: 'ssr', singular: 'ssr' };
     if (k !== 'ssr') {
+      const needed = [
+        ...(name === '' ? [{ name: 'name' }] : []),
+        ...(flags && access === undefined ? [{ name: 'access', flag: '--access' }] : []),
+      ];
+      const command = `vibejs generate ${k} ${fixName(k, name)}${flags}`;
+      if (needed.length) {
+        const e = vibeError('VIBE8003', { name: needed[0].name, command: 'generate' });
+        const missing = needed.map((m) => ({ ...m, example: command }));
+        return { ...failed(e, [command]), error: envelopeError(e, missing) };
+      }
       try {
-        n = names(k, name, singular);
+        n = { ...names(k, name, singular), access: suggested };
+        if (flags && access !== suggested) {
+          const expected = '`public` or a name such as `user`';
+          throw vibeError('VIBE8403', { name: String(access), kind: 'access', expected });
+        }
       } catch (error) {
         if (!isVibeError(error)) throw error;
-        const fixed = [`vibejs generate ${k} ${fixName(k, name)}`];
-        if (singular && k === 'resource') fixed[0] += ` --singular ${fixName(k, singular)}`;
-        return failed(error, fixed);
+        const word = singular && k === 'resource' ? ` --singular ${fixName(k, singular)}` : '';
+        return failed(error, [command + word]);
       }
     }
     let ops = plan(k, n, (path) => readOrUndefined(join(root, path)));
@@ -113,12 +130,12 @@ export const generate: CommandDef<GenerateResult> = {
       if (values.force !== true) {
         const args = { count: conflicts.length, kind, name, paths: conflicts.join(', ') };
         return failed(vibeError('VIBE8401', args), [
-          `vibejs generate ${kind} ${name} --dry-run --json`,
+          `vibejs generate ${kind} ${name}${flags} --dry-run --json`,
         ]);
       }
       if (ctx.agent.active && !ctx.consent) {
         return failed(vibeError('VIBE8010', { count: conflicts.length }), [
-          `VIBEJS_USER_CONSENT='<their words>' vibejs generate ${kind} ${name} --force`,
+          `VIBEJS_USER_CONSENT='<their words>' vibejs generate ${kind} ${name}${flags} --force`,
         ]);
       }
       const content = files(k, n);

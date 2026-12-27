@@ -22,14 +22,18 @@ type UserData = { name: string; at: string };
 
 const zod = defineContract('/orgs/:orgId/users', {
   one: get('/:id', {
+    access: 'public',
     params: z.object({ id: z.coerce.number<string>() }),
     query: z.object({ page: z.string().transform(Number) }),
     headers: z.object({ 'x-tenant': z.string().default('main') }),
     response: z.object({ name: z.string().default('anon'), at: z.date() }),
     errors: { USER_NOT_FOUND: 404 },
   }),
-  create: post('/', { body: z.object({ name: z.string().default('anon'), at: z.date() }) }),
-  file: get('/:id/file', { response: raw('text/csv') }),
+  create: post('/', {
+    access: 'public',
+    body: z.object({ name: z.string().default('anon'), at: z.date() }),
+  }),
+  file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
 });
 expectTypeOf<RouteParams<typeof zod.one>>().toEqualTypeOf<{ readonly orgId: string; id: number }>();
 expectTypeOf<RouteQuery<typeof zod.one>>().toEqualTypeOf<{ page: number }>();
@@ -47,20 +51,24 @@ expectTypeOf<RouteData<typeof zod.create>>().toEqualTypeOf<undefined>();
 expectTypeOf<RouteReply<typeof zod.file>>().toEqualTypeOf<Response | BodyInit>();
 expectTypeOf<RouteData<typeof zod.file>>().toEqualTypeOf<Response>();
 // @ts-expect-error the params schema misses the path param id
-get('/users/:id', { params: z.object({ userId: z.string() }) });
+get('/users/:id', { access: 'public', params: z.object({ userId: z.string() }) });
 // @ts-expect-error a route without path params takes no params schema
-get('/users', { params: z.object({ id: z.string() }) });
+get('/users', { access: 'public', params: z.object({ id: z.string() }) });
 
 const valibot = defineContract('/orgs/:orgId/users', {
   one: get('/:id', {
+    access: 'public',
     params: v.object({ id: v.pipe(v.string(), v.transform(Number)) }),
     query: v.object({ page: v.pipe(v.string(), v.transform(Number)) }),
     headers: v.object({ 'x-tenant': v.optional(v.string(), 'main') }),
     response: v.object({ name: v.optional(v.string(), 'anon'), at: v.date() }),
     errors: { USER_NOT_FOUND: 404 },
   }),
-  create: post('/', { body: v.object({ name: v.optional(v.string(), 'anon'), at: v.date() }) }),
-  file: get('/:id/file', { response: raw('text/csv') }),
+  create: post('/', {
+    access: 'public',
+    body: v.object({ name: v.optional(v.string(), 'anon'), at: v.date() }),
+  }),
+  file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
 });
 expectTypeOf<RouteParams<typeof valibot.one>>().toEqualTypeOf<{
   readonly orgId: string;
@@ -81,20 +89,21 @@ expectTypeOf<RouteData<typeof valibot.create>>().toEqualTypeOf<undefined>();
 expectTypeOf<RouteReply<typeof valibot.file>>().toEqualTypeOf<Response | BodyInit>();
 expectTypeOf<RouteData<typeof valibot.file>>().toEqualTypeOf<Response>();
 // @ts-expect-error the params schema misses the path param id
-get('/users/:id', { params: v.object({ userId: v.string() }) });
+get('/users/:id', { access: 'public', params: v.object({ userId: v.string() }) });
 // @ts-expect-error a route without path params takes no params schema
-get('/users', { params: v.object({ id: v.string() }) });
+get('/users', { access: 'public', params: v.object({ id: v.string() }) });
 
 const arktype = defineContract('/orgs/:orgId/users', {
   one: get('/:id', {
+    access: 'public',
     params: type({ id: 'string.numeric.parse' }),
     query: type({ page: 'string.numeric.parse' }),
     headers: type({ 'x-tenant': 'string = "main"' }),
     response: type({ name: 'string = "anon"', at: 'Date' }),
     errors: { USER_NOT_FOUND: 404 },
   }),
-  create: post('/', { body: type({ name: 'string = "anon"', at: 'Date' }) }),
-  file: get('/:id/file', { response: raw('text/csv') }),
+  create: post('/', { access: 'public', body: type({ name: 'string = "anon"', at: 'Date' }) }),
+  file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
 });
 expectTypeOf<RouteParams<typeof arktype.one>>().toEqualTypeOf<{
   readonly orgId: string;
@@ -115,6 +124,6 @@ expectTypeOf<RouteData<typeof arktype.create>>().toEqualTypeOf<undefined>();
 expectTypeOf<RouteReply<typeof arktype.file>>().toEqualTypeOf<Response | BodyInit>();
 expectTypeOf<RouteData<typeof arktype.file>>().toEqualTypeOf<Response>();
 // @ts-expect-error the params schema misses the path param id
-get('/users/:id', { params: type({ userId: 'string' }) });
+get('/users/:id', { access: 'public', params: type({ userId: 'string' }) });
 // @ts-expect-error a route without path params takes no params schema
-get('/users', { params: type({ id: 'string' }) });
+get('/users', { access: 'public', params: type({ id: 'string' }) });

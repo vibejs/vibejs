@@ -18,7 +18,7 @@ Global options:
 
 exports[`output > prints an API and a UI table for people 1`] = `
 "API
-  GET  /api/health  → HealthController.get
+  GET  /api/health  public  → HealthController.get
     guards: Allow
     interceptors: Timing
     filters: Fallback

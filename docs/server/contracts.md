@@ -14,14 +14,19 @@ import * as v from 'valibot';
 export const Todo = v.object({ id: v.string(), title: v.string(), done: v.boolean() });
 
 export const todos = defineContract('/todos', {
-  list: get('/', { query: v.object({ done: v.optional(v.string()) }), response: v.array(Todo) }),
+  list: get('/', {
+    access: 'public',
+    query: v.object({ done: v.optional(v.string()) }),
+    response: v.array(Todo),
+  }),
   create: post('/', {
+    access: 'public',
     body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
     response: Todo,
     status: 201,
   }),
-  toggle: patch('/:id', { response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
-  remove: del('/:id', { errors: { TODO_NOT_FOUND: 404 } }),
+  toggle: patch('/:id', { access: 'public', response: Todo, errors: { TODO_NOT_FOUND: 404 } }),
+  remove: del('/:id', { access: 'public', errors: { TODO_NOT_FOUND: 404 } }),
 });
 ```
 
@@ -29,10 +34,11 @@ Contract files (`*.contract.ts`) import only `@usevibejs/contract` and a schema 
 
 ## Routes
 
-The route helpers are `get`, `post`, `put`, `patch` and `del`. Each takes a path and an optional definition:
+The route helpers are `get`, `post`, `put`, `patch` and `del`. Each takes a path and a definition:
 
 | Field                    | Meaning                                                                                                                                                                             |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `access`                 | Who may call the route, required: `'public'`, or a name such as `'user'` that a guard grants. See [Access](#access).                                                                |
 | `params`                 | A schema for the path params; without one they are strings.                                                                                                                         |
 | `query`                  | A schema for the query string. A key repeated in the URL is an array. A key that occurs once is a string, or an array of one when the schema refuses the string and takes an array. |
 | `headers`                | A schema for the request headers, with lowercase names.                                                                                                                             |
@@ -50,7 +56,7 @@ Paths are `/` or segments such as `/users/:id/posts`; params start with `:` ([VI
 import { defineContract, get, raw } from '@usevibejs/contract';
 // ---cut---
 export const reports = defineContract('/reports', {
-  csv: get('/:year', { response: raw('text/csv') }),
+  csv: get('/:year', { access: 'public', response: raw('text/csv') }),
 });
 ```
 
@@ -62,6 +68,7 @@ import type { Ctx } from '@usevibejs/server';
 // ---cut---
 export const uploads = defineContract('/uploads', {
   create: post('/', {
+    access: 'public',
     body: files({ maxBytes: 1_000_000, maxFiles: 4, types: ['image/png', 'image/*'] }),
   }),
 });
@@ -77,6 +84,15 @@ The client chooses `filename` and `type`:
 - `type` is the media type the client sent. The server compares it with `types`, but does not check that the bytes match it. Check the bytes yourself before you trust the type.
 
 An upload past `maxBytes` is 413 [VIBE9506](/errors/VIBE9506). More than `maxFiles` files is 400 [VIBE9507](/errors/VIBE9507). A file of another type is 415 [VIBE9508](/errors/VIBE9508). Each is an `application/problem+json` body. Invalid `files()` options throw [VIBE9005](/errors/VIBE9005). A call whose body is not `FormData` throws [VIBE9092](/errors/VIBE9092) before the request is sent.
+
+## Access
+
+Every route says who may call it. `access` is required and has no default, not even one for the whole contract, so a route that is added later is never open by accident.
+
+- `access: 'public'` means that everyone may call the route.
+- Any other name, such as `'user'` or `'admin'`, means that a [guard](./pipeline.md#guards) lets only those callers through. The guard class names what it grants with `static readonly access`.
+
+A route whose name no guard grants stops the application at the start, and `vibejs check` reports it ([VIBE9309](/errors/VIBE9309)). `vibejs routes` lists the access of each route.
 
 ## Errors
 
@@ -112,7 +128,11 @@ Schemas run on the server. It validates the request parts before the handler run
 import { createClient, defineContract, get } from '@usevibejs/contract';
 import * as v from 'valibot';
 const todos = defineContract('/todos', {
-  one: get('/:id', { response: v.object({ title: v.string() }), errors: { TODO_NOT_FOUND: 404 } }),
+  one: get('/:id', {
+    access: 'public',
+    response: v.object({ title: v.string() }),
+    errors: { TODO_NOT_FOUND: 404 },
+  }),
 });
 // ---cut---
 const api = createClient({ todos }, { baseUrl: '/api' });
@@ -142,7 +162,7 @@ if (result.ok) {
 import { defineContract, get } from '@usevibejs/contract';
 import type { Middleware } from '@usevibejs/server';
 import { generateOpenApi } from '@usevibejs/server/openapi';
-const todos = defineContract('/todos', { list: get('/') });
+const todos = defineContract('/todos', { list: get('/', { access: 'public' }) });
 // ---cut---
 const doc = generateOpenApi(
   { todos },

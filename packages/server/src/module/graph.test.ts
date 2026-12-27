@@ -333,7 +333,7 @@ describe('graph errors', () => {
 });
 
 describe('construction order', () => {
-  const contract = defineContract('/items', { list: route('/') });
+  const contract = defineContract('/items', { list: route('/', { access: 'public' }) });
 
   function app(log: string[]) {
     const logged = (name: string) =>
@@ -444,7 +444,10 @@ describe('construction order', () => {
 });
 
 describe('mistakes that the types do not show', () => {
-  const things = defineContract('/things', { list: route('/'), first: route('/first') });
+  const things = defineContract('/things', {
+    list: route('/', { access: 'public' }),
+    first: route('/first', { access: 'public' }),
+  });
 
   it('throws VIBE9310 for a handler with the name of another route', () => {
     @Controller(things)

@@ -3,21 +3,26 @@ import { defineContract, isRoute, type Route } from './contract.ts';
 import { del, get, post } from './route.ts';
 
 const users = defineContract('/orgs/:orgId/users', {
-  list: get('/'),
-  create: post('/', { status: 201 }),
-  remove: del('/:id'),
+  list: get('/', { access: 'public' }),
+  create: post('/', { access: 'public', status: 201 }),
+  remove: del('/:id', { access: 'public' }),
 });
 
-expectTypeOf(users.list).toEqualTypeOf<Route<'GET', '/orgs/:orgId/users', {}>>();
+type Public = { readonly access: 'public' };
+expectTypeOf(users.list).toEqualTypeOf<Route<'GET', '/orgs/:orgId/users', Public>>();
 expectTypeOf(users.create).toEqualTypeOf<
-  Route<'POST', '/orgs/:orgId/users', { readonly status: 201 }>
+  Route<'POST', '/orgs/:orgId/users', { readonly access: 'public'; readonly status: 201 }>
 >();
 expectTypeOf(users.remove.path).toEqualTypeOf<'/orgs/:orgId/users/:id'>();
 expectTypeOf(users.remove.method).toEqualTypeOf<'DELETE'>();
 expectTypeOf(users).toEqualTypeOf<{
-  readonly list: Route<'GET', '/orgs/:orgId/users', {}>;
-  readonly create: Route<'POST', '/orgs/:orgId/users', { readonly status: 201 }>;
-  readonly remove: Route<'DELETE', '/orgs/:orgId/users/:id', {}>;
+  readonly list: Route<'GET', '/orgs/:orgId/users', Public>;
+  readonly create: Route<
+    'POST',
+    '/orgs/:orgId/users',
+    { readonly access: 'public'; readonly status: 201 }
+  >;
+  readonly remove: Route<'DELETE', '/orgs/:orgId/users/:id', Public>;
 }>();
 
 const value: unknown = users.list;

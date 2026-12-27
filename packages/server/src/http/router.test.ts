@@ -115,10 +115,10 @@ describe('router fuzz', () => {
 
 describe('router', () => {
   const users = defineContract('/users', {
-    one: get('/:id'),
-    me: get('/me'),
-    file: get('/me/files/:file'),
-    post: get('/:id/posts/:post'),
+    one: get('/:id', { access: 'public' }),
+    me: get('/me', { access: 'public' }),
+    file: get('/me/files/:file', { access: 'public' }),
+    post: get('/:id/posts/:post', { access: 'public' }),
   });
   const routes = Object.values(users);
 

@@ -13,18 +13,24 @@ const schema = <T>(): StandardSchemaV1<T> => ({
 
 const users = defineContract('/orgs/:orgId/users', {
   list: get('/', {
+    access: 'public',
     query: schema<{ a?: string; tag: string[]; at: Date; n: number; b: boolean }>(),
     response: schema<unknown>(),
   }),
-  one: get('/:id', { response: schema<unknown>(), errors: { USER_NOT_FOUND: 404 } }),
+  one: get('/:id', {
+    access: 'public',
+    response: schema<unknown>(),
+    errors: { USER_NOT_FOUND: 404 },
+  }),
   create: post('/', {
+    access: 'public',
     body: schema<{ name: string }>(),
     headers: schema<{ b: string; c: string }>(),
   }),
-  file: get('/:id/file', { response: raw('text/csv') }),
-  remove: del('/:id'),
+  file: get('/:id/file', { access: 'public', response: raw('text/csv') }),
+  remove: del('/:id', { access: 'public' }),
 });
-const health = defineContract('/health', { ping: get('/') });
+const health = defineContract('/health', { ping: get('/', { access: 'public' }) });
 
 /** A `fetch` stub that records each request and answers with `response()`. */
 function stub(
@@ -185,10 +191,13 @@ describe('createClient: requests', () => {
 
   it('reads only own params, so a param named like a prototype member is still required', async () => {
     const { fetch } = stub();
-    const api = createClient(defineContract('/z', { one: get('/:constructor') }), {
-      baseUrl: '/',
-      fetch,
-    });
+    const api = createClient(
+      defineContract('/z', { one: get('/:constructor', { access: 'public' }) }),
+      {
+        baseUrl: '/',
+        fetch,
+      },
+    );
     // @ts-expect-error the types require every path param
     const error: unknown = await api.one({ params: {} }).catch((e: unknown) => e);
     expect(isVibeError(error, 'VIBE9091')).toBe(true);
@@ -327,7 +336,10 @@ describe('createClient: results', () => {
 
 describe('createClient: files', () => {
   const uploads = defineContract('/uploads', {
-    create: post('/', { body: files({ maxBytes: 1000, maxFiles: 2, types: ['image/png'] }) }),
+    create: post('/', {
+      access: 'public',
+      body: files({ maxBytes: 1000, maxFiles: 2, types: ['image/png'] }),
+    }),
   });
 
   it('sends FormData and does not force a JSON content type', async () => {

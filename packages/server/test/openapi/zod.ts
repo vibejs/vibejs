@@ -7,16 +7,19 @@ const User = z.object({ id: z.string(), email: z.email(), name: z.string() }).me
 export const contracts: object = {
   users: defineContract('/users', {
     list: get('/', {
+      access: 'public',
       query: z.object({ q: z.string().optional(), limit: z.string().optional() }),
       response: z.array(User),
     }),
     findOne: get('/:id', {
+      access: 'public',
       params: z.object({ id: z.uuid() }),
       headers: z.object({ 'x-tenant': z.string() }),
       response: User,
       errors: { USER_NOT_FOUND: 404 },
     }),
     create: post('/', {
+      access: 'public',
       body: z.object({ email: z.email(), name: z.string() }),
       response: User,
       status: 201,
@@ -24,11 +27,11 @@ export const contracts: object = {
       summary: 'Create a user',
       description: 'Creates a user and returns it.',
     }),
-    remove: del('/:id', { errors: { USER_NOT_FOUND: 404 } }),
-    avatar: get('/:id/avatar', { response: raw('image/png') }),
+    remove: del('/:id', { access: 'public', errors: { USER_NOT_FOUND: 404 } }),
+    avatar: get('/:id/avatar', { access: 'public', response: raw('image/png') }),
   }),
   health: defineContract('/health', {
-    check: get('/', { response: z.object({ ok: z.boolean() }) }),
+    check: get('/', { access: 'public', response: z.object({ ok: z.boolean() }) }),
   }),
 };
 

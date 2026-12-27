@@ -7,9 +7,9 @@ const nonEmpty = expect.arrayContaining([expect.any(String)]);
 describe('defineContract', () => {
   it('binds full paths, names and methods', () => {
     const users = defineContract('/users', {
-      list: get('/'),
-      create: post('/'),
-      remove: del('/:id'),
+      list: get('/', { access: 'public' }),
+      create: post('/', { access: 'public' }),
+      remove: del('/:id', { access: 'public' }),
     });
     expect(users.list).toMatchObject({ method: 'GET', path: '/users', name: 'list' });
     expect(users.create).toMatchObject({ method: 'POST', path: '/users', name: 'create' });
@@ -17,7 +17,7 @@ describe('defineContract', () => {
   });
 
   it('freezes the record and the routes, and keeps def by identity', () => {
-    const def = { summary: 'One user' };
+    const def = { access: 'public', summary: 'One user' };
     const spec = get('/:id', def);
     const a = defineContract('/orgs/:orgId/users', { one: spec });
     const b = defineContract('/orgs/:orgId/users', { one: spec });
@@ -32,7 +32,7 @@ describe('defineContract', () => {
 
   it('keeps a __proto__ key as an own route', () => {
     // A computed key defines an own `__proto__` property instead of setting the prototype.
-    const contract = defineContract('/a', { ['__proto__']: get('/x') });
+    const contract = defineContract('/a', { ['__proto__']: get('/x', { access: 'public' }) });
     expect(Object.keys(contract)).toEqual(['__proto__']);
     expect(Object.getPrototypeOf(contract)).toBe(Object.prototype);
   });
@@ -56,7 +56,7 @@ describe('defineContract', () => {
     ['/a', '/:id/x/:id', '/a/:id/x/:id'],
     ['/orgs/:id', '/:id', '/orgs/:id/:id'],
   ])('rejects %j + %j with VIBE9002', (prefix, path, full) => {
-    expect(() => defineContract(prefix, { r: get(path) })).toThrow(
+    expect(() => defineContract(prefix, { r: get(path, { access: 'public' }) })).toThrow(
       expect.objectContaining({
         code: 'VIBE9002',
         args: { path: full, param: 'id' },
@@ -66,7 +66,7 @@ describe('defineContract', () => {
   });
 
   it('rejects values that are not route specs with VIBE9003', () => {
-    const bound = defineContract('/a', { one: get('/') }).one;
+    const bound = defineContract('/a', { one: get('/', { access: 'public' }) }).one;
     for (const value of [{ method: 'GET', path: '/', def: {} }, undefined, bound]) {
       // Called the way untyped JavaScript would call it.
       expect(() => Reflect.apply(defineContract, undefined, ['/a', { bad: value }])).toThrow(
@@ -78,7 +78,7 @@ describe('defineContract', () => {
 
 describe('isRoute', () => {
   it('is true only for bound routes', () => {
-    const spec = get('/');
+    const spec = get('/', { access: 'public' });
     const bound = defineContract('/a', { spec }).spec;
     expect(isRoute(bound)).toBe(true);
     for (const value of [

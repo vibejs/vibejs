@@ -15,32 +15,47 @@ expectTypeOf(raw()).toEqualTypeOf<RawBody>();
 expectTypeOf(
   files({ maxBytes: 1, maxFiles: 1, types: ['image/png'] }).kind,
 ).toEqualTypeOf<'files'>();
-// @ts-expect-error a GET route takes no files() body
-get('/search', { body: files({ maxBytes: 1, maxFiles: 1, types: ['image/png'] }) });
-expectTypeOf(get('/users')).toEqualTypeOf<RouteSpec<'GET', '/users', {}>>();
-expectTypeOf(del('/users/:id').method).toEqualTypeOf<'DELETE'>();
-const summary = post('/users', { summary: 'Create', status: 201 });
-expectTypeOf(summary.def).toEqualTypeOf<{ readonly summary: 'Create'; readonly status: 201 }>();
+get('/search', {
+  access: 'public',
+  // @ts-expect-error a GET route takes no files() body
+  body: files({ maxBytes: 1, maxFiles: 1, types: ['image/png'] }),
+});
+expectTypeOf(get('/users', { access: 'public' })).toEqualTypeOf<
+  RouteSpec<'GET', '/users', { readonly access: 'public' }>
+>();
+expectTypeOf(del('/users/:id', { access: 'public' }).method).toEqualTypeOf<'DELETE'>();
+const summary = post('/users', { access: 'public', summary: 'Create', status: 201 });
+expectTypeOf(summary.def).toEqualTypeOf<{
+  readonly access: 'public';
+  readonly summary: 'Create';
+  readonly status: 201;
+}>();
 
 // A params schema covers every own path param; extra keys are allowed.
-get('/users/:id', { params: schema<{ id: string }, { id: number }>() });
-get('/orgs/:orgId/users/:id', { params: schema<{ orgId: string; id: string; x?: string }>() });
+get('/users/:id', { access: 'public', params: schema<{ id: string }, { id: number }>() });
+get('/orgs/:orgId/users/:id', {
+  access: 'public',
+  params: schema<{ orgId: string; id: string; x?: string }>(),
+});
 
 // @ts-expect-error the params schema misses the path param orgId
-get('/orgs/:orgId/users/:id', { params: schema<{ id: string }>() });
+get('/orgs/:orgId/users/:id', { access: 'public', params: schema<{ id: string }>() });
 // @ts-expect-error a route without path params takes no params schema
-get('/users', { params: schema<{ id: string }>() });
+get('/users', { access: 'public', params: schema<{ id: string }>() });
 // @ts-expect-error status is 200, 201 or 202
-get('/users', { status: 204 });
+get('/users', { access: 'public', status: 204 });
 // @ts-expect-error an error status is a number
-get('/users', { errors: { NOT_FOUND: '404' } });
+get('/users', { access: 'public', errors: { NOT_FOUND: '404' } });
 // @ts-expect-error a GET route takes no body
-get('/users', { body: schema<{ a: number }>() });
+get('/users', { access: 'public', body: schema<{ a: number }>() });
 // @ts-expect-error a response is a schema or raw()
-get('/users', { response: 'text/plain' });
-// An explicit undefined def is a route without a def.
-expectTypeOf(get('/users', undefined)).toEqualTypeOf<RouteSpec<'GET', '/users', {}>>();
+get('/users', { access: 'public', response: 'text/plain' });
+// @ts-expect-error a route says who may call it
+get('/users');
+// @ts-expect-error access has no default
+post('/users', { summary: 'x' });
+// @ts-expect-error access is a string
+get('/users', { access: true });
+expectTypeOf(get('/users', { access: 'user' }).def).toEqualTypeOf<{ readonly access: 'user' }>();
 // @ts-expect-error respnse is not a def key
-get('/users', { summary: 'x', respnse: schema<{ a: 1 }>() });
-declare const maybe: { readonly summary: 'x' } | undefined;
-expectTypeOf(get('/users', maybe).def).toEqualTypeOf<{ readonly summary: 'x' }>();
+get('/users', { access: 'public', summary: 'x', respnse: schema<{ a: 1 }>() });

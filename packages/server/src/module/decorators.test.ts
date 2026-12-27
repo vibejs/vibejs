@@ -14,8 +14,11 @@ import {
 } from './decorators.ts';
 import { scan, type RouteBinding } from './graph.ts';
 
-const users = defineContract('/users', { one: get('/:id'), create: post('/') });
-const orgs = defineContract('/orgs', { one: get('/:id') });
+const users = defineContract('/users', {
+  one: get('/:id', { access: 'public' }),
+  create: post('/', { access: 'public' }),
+});
+const orgs = defineContract('/orgs', { one: get('/:id', { access: 'public' }) });
 const Roles = createMetadata<string[]>('roles');
 const Tag = createMetadata<string>('tag');
 const nonEmpty = expect.arrayContaining([expect.any(String)]);
@@ -352,7 +355,7 @@ describe('binding', () => {
     });
 
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an unbound spec passed where a route is expected
-    const spec = get('/orgs/:id') as unknown as Route;
+    const spec = get('/orgs/:id', { access: 'public' }) as unknown as Route;
     const key = Symbol('spec');
     @Controller(orgs)
     class SpecController {
