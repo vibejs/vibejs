@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { trustHtml } from '@usevibejs/ui'
+
 const active = true
 const color = 'red'
-const html = '<b>bold</b>'
+const html = trustHtml('<b>bold</b>')
 </script>
 
 <template>

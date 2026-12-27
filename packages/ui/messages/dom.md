@@ -21,3 +21,28 @@
 
 - Key each item by a value that is unique within the list, such as its id.
 - Remove the duplicate items from the source before rendering it.
+
+## VIBE5403: URL that runs code
+
+> `{attribute}` of `<{tag}>` received a `javascript:` URL, which would run code in the page, so it was not set.
+
+The browser runs the text after `javascript:` as code when someone follows the link, submits the form or when the frame loads. In a value that comes from a user, such as the website in a profile, this is an attack on everyone who opens the page. A bound `href`, `src`, `action`, `formaction`, `data` or `xlink:href` therefore never gets such a URL: the attribute is removed, and the error goes to `app.config.errorHandler`, also in production builds.
+
+A static attribute in a template, such as `href="javascript:void(0)"`, is part of the code and is not checked.
+
+### Fix
+
+- Accept only web addresses, with `/^https?:/.test(url)`, in the contract where the value enters the app or before the link is shown.
+- Use a `<button>` with `@click` for an action of the page.
+
+### Example
+
+```vue
+<script setup lang="ts">
+const { website } = defineProps<{ website: string }>();
+</script>
+
+<template>
+  <a v-if="/^https?:/.test(website)" :href="website">Website</a>
+</template>
+```

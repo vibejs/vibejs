@@ -8,6 +8,7 @@
 //
 // The element ABI: templates, node walkers and the setters that render effects call. Setters keep
 // their state in WeakMaps, never on the element, and touch no global DOM object at module level.
+import { vibeError } from '../errors.gen.ts';
 import { isRef, toRaw } from '../reactivity/dep.ts';
 import { hyphenate, isFunction, isMergedKey, isObject, toText } from '../shared.ts';
 import { callHandlers } from './errorHandling.ts';
@@ -112,11 +113,27 @@ const booleanAttrs = /* @__PURE__ */ new Set(
 const includeBooleanAttr = (value: unknown): boolean => !!value || value === '';
 
 /**
+ * Refuses a `javascript:` URL for an attribute that opens or loads one, because the browser would
+ * run it as code. Like the browser, it ignores control characters and spaces before the scheme, and
+ * tabs and line ends in it.
+ */
+function checkUrl(el: Element, key: string, v: unknown): void {
+  if (
+    /^(?:(?:xlink:)?href|src|action|formaction|data)$/i.test(key) &&
+    /^javascript:/i.test(toText(v ?? '').replace(/[^!-\uffff]/g, ''))
+  ) {
+    el.removeAttribute(key);
+    throw vibeError('VIBE5403', { attribute: key, tag: el.localName });
+  }
+}
+
+/**
  * Sets an attribute. `null` and `undefined` remove it; a boolean attribute is removed for a
  * falsy value other than `''` (`hidden` keeps `until-found`); `xlink:*` attributes use the xlink namespace. Codegen emits it for
  * a bound key that is not a DOM property of the element (see `setProp`).
  */
 export function setAttr(el: Element, key: string, v: unknown): void {
+  checkUrl(el, key, v);
   if (key.startsWith('xlink:')) {
     if (v == null) el.removeAttributeNS(xlinkNS, key.slice(6));
     else el.setAttributeNS(xlinkNS, key, toText(v));
@@ -168,6 +185,7 @@ export function setProp(el: Element, key: string, v: unknown): void {
   }
   if (key in props && Object.is(props[key], v)) return;
   props[key] = v;
+  checkUrl(el, key, v);
   let value = v;
   let remove = false;
   if (v === '' || v == null) {

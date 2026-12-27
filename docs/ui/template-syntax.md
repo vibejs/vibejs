@@ -13,10 +13,10 @@ A template is HTML with expressions and directives. An expression reads the bind
 
 ```vibe
 <script setup lang="ts">
-import { ref } from '@usevibejs/ui';
+import { ref, trustHtml } from '@usevibejs/ui';
 
 const user = ref({ name: 'Ada', unread: 3 });
-const html = '<em>Welcome back</em>';
+const html = trustHtml('<em>Welcome back</em>');
 </script>
 
 <template>
@@ -25,7 +25,25 @@ const html = '<em>Welcome back</em>';
 </template>
 ```
 
-`v-text="value"` sets the text content of an element and `v-html="value"` its inner HTML. `v-html` renders the string as HTML: only pass it content you trust. `:innerHTML` does the same, with the same risk, and `:textContent` sets the text.
+`v-text="value"` sets the text content of an element and `v-html="value"` its inner HTML. `:textContent` and `:innerHTML` do the same.
+
+### Trusted HTML
+
+HTML from a user can run code in the browser of everyone who sees it. So `v-html`, `:innerHTML` and the `:srcdoc` of an `<iframe>` do not take a `string`, only the type `TrustedHtml`. `trustHtml()` makes one. It does not check or change the text, so call it only on markup that is part of your code, or on what a sanitizer returned:
+
+```ts
+import { trustHtml } from '@usevibejs/ui';
+
+declare const DOMPurify: { sanitize(html: string): string };
+declare const comment: { body: string };
+// ---cut---
+const welcome = trustHtml('<em>Welcome back</em>');
+const body = trustHtml(DOMPurify.sanitize(comment.body));
+```
+
+Give a prop or a function that takes ready HTML the type `TrustedHtml`, so that the value is sanitized where it enters the app. The `TrustedHTML` of the browser's [Trusted Types](https://developer.mozilla.org/docs/Web/API/Trusted_Types_API) fits as well, when `types` in `ui/tsconfig.json` lists `trusted-types` of `@types/trusted-types`.
+
+To show the text of a user, use `{{ text }}`. It is always shown as text.
 
 ## Attributes
 
@@ -46,6 +64,8 @@ const link = { href: 'https://vibejs.org', target: '_blank', rel: 'noopener' };
 ```
 
 A name that is a DOM property, such as `:srcObject`, `:readOnly` or `:scrollTop`, sets that property. On a custom element, `:name` sets the property when the element has one of that name, and the attribute otherwise.
+
+A bound `href`, `src`, `action`, `formaction` or `data` never gets a `javascript:` URL, which would run as code: the attribute is removed, and [VIBE5403](/errors/VIBE5403) goes to `app.config.errorHandler`, also in production. A server render rejects, and the server then answers with the page that the browser renders. Other addresses are not checked, so test one that comes from a user, as in `/^https?:/.test(url)`.
 
 The `.prop` modifier always sets a DOM property and `.attr` always an attribute; `.camel` camelizes the name.
 

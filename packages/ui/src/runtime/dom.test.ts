@@ -38,6 +38,7 @@ import {
   toDisplayString,
   txt,
 } from './dom.ts';
+import { thrownCode } from '../../test/codes.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -494,6 +495,43 @@ describe('runtime-dom: props patching', () => {
     expect(write).not.toHaveBeenCalled();
     setProp(el, 'title', 'b');
     expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  test('refuses a URL that runs code', () => {
+    const el = document.createElement('a');
+    const bad = [
+      'javascript:alert(1)',
+      ' \u0001JavaScript:alert(1)',
+      'java\n\tscript\r:alert(1)',
+      new URL('javascript:alert(1)'),
+    ];
+    for (const url of bad) {
+      el.setAttribute('href', '/old');
+      expect(thrownCode(() => setAttr(el, 'href', url))).toBe('VIBE5403');
+      expect(el.hasAttribute('href')).toBe(false);
+      el.setAttribute('href', '/old');
+      expect(thrownCode(() => setProp(el, 'href', url))).toBe('VIBE5403');
+      expect(el.hasAttribute('href')).toBe(false);
+    }
+    for (const key of ['src', 'action', 'formaction', 'formAction', 'data', 'xlink:href']) {
+      expect(thrownCode(() => setAttr(el, key, bad[0]))).toBe('VIBE5403');
+    }
+    expect(thrownCode(() => setDynamicProps(el, [{ href: bad[0] }]))).toBe('VIBE5403');
+    // The same address as before the refused one is written again.
+    setProp(el, 'href', '/a');
+    expect(thrownCode(() => setProp(el, 'href', bad[0]))).toBe('VIBE5403');
+    setProp(el, 'href', '/a');
+    expect(el.getAttribute('href')).toBe('/a');
+  });
+
+  test('keeps other URLs and other attributes', () => {
+    const el = document.createElement('a');
+    for (const url of ['/javascript:', 'https://a.test/?q=javascript:', '#javascript', undefined]) {
+      setAttr(el, 'href', url);
+      expect(el.getAttribute('href')).toBe(url ?? null);
+    }
+    setAttr(el, 'title', 'javascript:alert(1)');
+    expect(el.title).toBe('javascript:alert(1)');
   });
 
   test('innerHTML through setHtml', () => {

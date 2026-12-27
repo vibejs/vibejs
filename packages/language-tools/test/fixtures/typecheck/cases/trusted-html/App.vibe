@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import { computed, ref, trustHtml, type TrustedHtml } from '@usevibejs/ui'
+
+declare function sanitize(text: string): string
+const { text, body, native } = defineProps<{
+  text: string
+  body?: TrustedHtml
+  native: TrustedHTML
+}>()
+const html = computed(() => trustHtml(sanitize(text)))
+const late = ref<TrustedHtml>()
+</script>
+
+<template>
+  <p v-html="html"></p>
+  <p :innerHTML="late"></p>
+  <p v-html="body"></p>
+  <p v-html="native"></p>
+  <p v-html="trustHtml('<b>constant</b>')"></p>
+  <iframe srcdoc="<b>constant</b>"></iframe>
+  <iframe :srcdoc="html" sandbox=""></iframe>
+  <iframe :srcdoc="native"></iframe>
+</template>

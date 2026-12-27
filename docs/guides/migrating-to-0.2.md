@@ -97,6 +97,28 @@ The calls of the client have two new properties, `route` and `onStale`, so an ob
 
 See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 
+## v-html takes only trusted HTML
+
+`v-html`, `:innerHTML` and `:srcdoc` used to take every `string`, so the text of a user could run as code. Now they take the type `TrustedHtml`, and TypeScript reports each place that passes a `string` ([Trusted HTML](../ui/template-syntax.md#trusted-html)).
+
+Before:
+
+```txt
+const html = computed(() => renderMarkdown(props.text));
+```
+
+After:
+
+```txt
+const html = computed(() => trustHtml(DOMPurify.sanitize(renderMarkdown(props.text))));
+```
+
+- For markup that is part of your code, `trustHtml('<b>New</b>')` is enough. A static `srcdoc="…"` needs nothing.
+- Change a prop that takes ready HTML from `string` to `TrustedHtml`.
+- When the value is only text, use `{{ text }}` instead.
+
+A bound URL that starts with `javascript:` is no longer set. It is reported as [VIBE5403](/errors/VIBE5403).
+
 ## New rules in vibejs check
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:

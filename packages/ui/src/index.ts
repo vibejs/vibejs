@@ -22,6 +22,8 @@ export type {
   ReservedProps,
   StyleValue,
 } from './dom-types.ts';
+export { trustHtml } from './trusted-html.ts';
+export type { TrustedHtml } from './trusted-html.ts';
 export { computed } from './reactivity/computed.ts';
 export type { ComputedRef, WritableComputedRef } from './reactivity/computed.ts';
 export { effectScope, getCurrentScope, onScopeDispose } from './reactivity/effectScope.ts';

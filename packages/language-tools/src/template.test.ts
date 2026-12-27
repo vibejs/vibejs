@@ -102,6 +102,12 @@ it('quotes static values on one line', () => {
   ]);
 });
 
+it('takes the constant markup of a static srcdoc', () => {
+  expect(emit('<iframe srcdoc="<b>x</b>" title="x" />')).toEqual([
+    "__vibe.el(__vibe.tags.iframe)({ srcdoc: '<b>x</b>' as never, title: 'x' });",
+  ]);
+});
+
 it('walks a v-if or v-for fragment, not a slot wrapper', () => {
   expect(
     emit('<template v-for="x in xs" :key="x">{{ x }}</template><template #a>{{ a }}</template>'),
