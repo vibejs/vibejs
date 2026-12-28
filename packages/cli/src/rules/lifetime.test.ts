@@ -128,3 +128,22 @@ export const routes = defineRoutes([{ path: '/a/:id', component: () => import('.
   });
   expect(diagnostics.map((d) => [d.code, d.file])).toEqual([['VIBE8720', 'ui/src/B.vibe']]);
 }, 60_000);
+
+const service = (body: string, decorator = '@Injectable()') =>
+  `import { Injectable } from '@usevibejs/server';\n${decorator}\nexport class A {\n${body}\n}\nexport const use = Injectable;\n`;
+
+it('reports an interval of a service that goes on after the app is closed', async () => {
+  const { diagnostics } = await runOn({
+    'src/dropped.ts': service('onModuleInit() { setInterval(() => {}, 10); }'),
+    'src/kept.ts': service('timer = setInterval(() => {}, 10);'),
+    'src/stopped.ts': service(
+      'timer = setInterval(() => {}, 10); onModuleDestroy() { clearInterval(this.timer); }',
+    ),
+    'src/unref.ts': service('onModuleInit() { setInterval(() => {}, 10).unref(); }'),
+    'src/plain.ts': service('timer = setInterval(() => {}, 10);', ''),
+  });
+  expect(diagnostics.map((d) => `${d.code} ${d.file}`)).toEqual([
+    'VIBE8720 src/dropped.ts',
+    'VIBE8720 src/kept.ts',
+  ]);
+}, 60_000);

@@ -51,6 +51,10 @@ const isEmpty = (type: Type) =>
   type.isIntrinsicType() && /^(?:undefined|null|void)$/.test(type.intrinsicName);
 const isLocation = (type: Type) => has(type, 'fullPath', 'matched');
 
+/** The ids of the types that `type` joins with `&`. */
+const partsOf = (type: Type) =>
+  (type.isIntersectionType() ? type.getTypes() : [type]).map((part) => part.id);
+
 /** `x` in `await x`, `void x`, `(x)`, `x!` and `x as T`. */
 function unwrap(ts: Parameters<Rule>[0]['ts'], node: Node): Node {
   const wraps =
@@ -250,8 +254,8 @@ export const unattached: Rule = ({ ts, checker, root, own, sources, report }) =>
       if (isShown(node) || !(ts.isCallExpression(call) || ts.isNewExpression(call))) return;
       const type = typeOf(whole);
       // `Object.assign(window, { … })` and `provide(child)` give back what they got.
-      const parts = [type, ...(type.isIntersectionType() ? type.getTypes() : [])];
-      if (call.arguments?.some((e) => parts.some((part) => part.id === typeOf(e).id))) return;
+      const parts = new Set(partsOf(type));
+      if (call.arguments?.some((e) => partsOf(typeOf(e)).every((id) => parts.has(id)))) return;
       const kind = kindOf(type);
       if (kind && creates(call)) fail(call, call.getText().replace(/\s+/g, ' '), kind);
     } else if (ts.isVariableDeclaration(node)) {
