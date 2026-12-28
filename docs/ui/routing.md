@@ -67,7 +67,7 @@ createApp(App).use(router).mount('#app');
 ```
 
 - `createWebHistory(base?)` uses the browser's URL and history. Pass `base` when the app is served under a path, such as `'/app'`.
-- `createMemoryHistory(base?)` keeps the history in memory: for tests and for environments without a window ([VIBE7117](/errors/VIBE7117)).
+- `createMemoryHistory(base?, initial?)` keeps the history in memory, starting at `initial`: for tests, such as `createMemoryHistory('', '/users/1')`, and for environments without a window ([VIBE7117](/errors/VIBE7117)).
 
 The `Register` declaration types every router API with your routes: `useRoute()`, `useRouter()`, `router.push()`, guards and the `to` of `RouterLink`. Declare it once per app, next to `createRouter()`.
 
