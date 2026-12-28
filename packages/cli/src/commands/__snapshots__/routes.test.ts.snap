@@ -29,6 +29,8 @@ UI
   /admin/users      -         → -
   /admin/users/:id  user      → -
   /absolute         -         → /
+  /stays/:id        -         → /
+  /again/:id        -         → /
   /admin/old        -         → -
   /admin/member     -         → -
   /admin/computed   -         → -
@@ -69,6 +71,15 @@ exports[`ui routes > joins nested paths in source order and lists the dynamic fi
   },
   {
     "path": "/absolute",
+    "redirect": "/",
+  },
+  {
+    "path": "/stays/:id",
+    "redirect": "/",
+    "reuse": true,
+  },
+  {
+    "path": "/again/:id",
     "redirect": "/",
   },
   {

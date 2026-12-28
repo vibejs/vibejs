@@ -39,6 +39,7 @@ declare module '@usevibejs/ui/router' {
 
 const script: Record<string, string> = {
   push: `() => { router.push(/*!VIBE8703*/'/todoz'); router.replace(/*!VIBE8703*/'/todo/1'); router.resolve(/*!VIBE8703*/\`/user\`); }`,
+  'a change of the location outside of a component': `() => { location.href = '/todos'; }`,
   'an object with a path': `() => router.push({ path: /*!VIBE8703*/'/todoz', query: { a: '1' } })`,
   'both branches': `(a: boolean) => router.push(a ? '/todos' : /*!VIBE8703*/'/todoz')`,
   'a template literal': `(id: string) => { router.push(/*!VIBE8703*/\`/todo/\${id}\`); router.push(/*!VIBE8703*/\`/todos/\${id}/edit\`); router.push(/*!VIBE8703*/\`/todos\${id}x/\${id}/a\`); }`,
@@ -77,7 +78,10 @@ const template: Record<string, string> = {
   'an anchor': `<a :href="/*!VIBE8703*/\`/todo/\${id}\`">x</a><a :href="/*!VIBE8703*/typo">x</a>`,
 
   'links that lead somewhere': `<RouterLink to="/todos">x</RouterLink><RouterLink :to="{ name: 'todo', params: { id } }">x</RouterLink><RouterLink :to="\`/todos/\${id}\`">x</RouterLink><RouterLink :to="props.to">x</RouterLink>`,
-  'anchors of the app': `<a href="/todos">x</a><a href="#top">x</a><a>x</a><a href="https://example.com/todoz">x</a><a :href="id">x</a><a v-bind="$attrs">x</a>`,
+  'a relative link': `<RouterLink :to="/*!VIBE8703*/'new'">x</RouterLink><RouterLink :to="/*!VIBE8703*/'../todos'">x</RouterLink><RouterLink :to="/*!VIBE8703*/near">x</RouterLink><RouterLink to="#top">x</RouterLink><RouterLink to="?a=1">x</RouterLink><RouterLink to="https://example.com">x</RouterLink><RouterLink :to="\`\${id}/a\`">x</RouterLink>`,
+  'an anchor that loads the app again': `<a :href="/*!VIBE8703*/'/todos'">x</a><a :href="/*!VIBE8703*/\`/todos/\${id}\`">x</a><a :href="/*!VIBE8703*/'/'">x</a><a target="_blank" href="/todos">x</a><a href="/todos" @click.prevent="router.push('/todos')">x</a><a href="/todos" rel="external">x</a><a href="/todos" v-bind="$attrs">x</a><a href="/en/about">x</a>`,
+  'a change of the location': `<a @focus="leave" @blur="go" @focus="signOut">x</a>`,
+  'anchors that the router does not show': `<a href="#top">x</a><a>x</a><a href="https://example.com/todoz">x</a><a href="//example.com/todos">x</a><a :href="id">x</a><a v-bind="$attrs">x</a>`,
   'anchors that the server or a file answers': `<a href="/api/todos.csv">x</a><a href="/api/todoz">x</a><a :href="\`/api/\${id}\`">x</a><a href="/manual.pdf">x</a><a href="/press">x</a><a href="/press/kit?a">x</a><a href="/auth/github">x</a><a href="/export" download>x</a>`,
 };
 
@@ -103,7 +107,7 @@ beforeAll(async () => {
       `<script setup lang="ts">\nimport { computed } from '@usevibejs/ui';`,
       `import { RouterLink, useRouter } from '@usevibejs/ui/router';`,
       `const props = defineProps<{ id: string; to: string }>();\nconst router = useRouter();`,
-      `const typo: string = '/todoz';\nconst current = computed(() => \`/todo/\${props.id}\`);`,
+      `const typo: string = '/todoz';\nconst near: string = 'new';\nconst go = () => { const path = '/users'; /*!VIBE8703*/location.href = path; /*!VIBE8703*/window.location.assign(\`/todos/\${props.id}\`); location.replace('/api/file'); document.location = props.id; title.href = '/todos'; };\n/*!VIBE8703*/location.href = '/todos'; function leave() { /*!VIBE8703*/location.href = '/users'; }\nconst signOut = () => { location.href = '/'; };\nconst title = { href: '' };\nconst current = computed(() => \`/todo/\${props.id}\`);`,
       `const links = [{ to: '/todos', text: 'a' }, { to: '/todoz', text: 'b' }];`,
       `</script>\n\n<template>\n  ${source}\n</template>\n`,
     ].join('\n'),

@@ -18,6 +18,8 @@ export interface UiRoute {
   component?: string;
   /** A string literal redirect. */
   redirect?: string;
+  /** Whether the page stays when only its params change. */
+  reuse?: true;
   /** Fields whose value is not a literal (e.g. `['component', 'redirect']`); their values are omitted. */
   dynamic?: string[];
 }
@@ -101,6 +103,7 @@ function walk(
     };
     let path: string | undefined;
     let name, component, redirect, children: ArrayExpression | undefined;
+    let reuse: true | undefined;
     for (const p of element.properties) {
       if (p.type !== 'Property') continue;
       const value = p.value;
@@ -109,6 +112,8 @@ function walk(
       else if (key === 'name') name = literal(key, string(value));
       else if (key === 'redirect') redirect = literal(key, string(value));
       else if (key === 'component') component = literal(key, componentFile(value, files));
+      else if (key === 'reuse')
+        reuse = text.slice(value.start, value.end) === 'false' ? undefined : true;
       else if (key === 'children' && value.type === 'ArrayExpression') children = value;
       else if (key === 'children') dynamic.push(key);
     }
@@ -116,9 +121,9 @@ function walk(
     const spread = element.properties.some((p) => p.type !== 'Property');
     if ((path === undefined || spread) && !dynamic.includes('path')) dynamic.push('path');
     path = joinPath(parent, path ?? '');
-    const route: UiRoute = { path, name, component, redirect, dynamic };
+    const route: UiRoute = { path, name, component, redirect, reuse, dynamic };
     // Without the absent fields, so a route reads the same as JSON and in a snapshot.
-    for (const field of ['name', 'component', 'redirect'] as const)
+    for (const field of ['name', 'component', 'redirect', 'reuse'] as const)
       if (route[field] === undefined) delete route[field];
     if (!dynamic.length) delete route.dynamic;
     out.push(route);

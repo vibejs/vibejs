@@ -74,6 +74,8 @@ const isNotFound = ({ path, name = '', component = '', redirect }: UiRoute) => {
   );
 };
 
+const isRelative = (link: string) => /^(?:\.|\w[^:]*$)/.test(link);
+
 /** Whether `type` is a location of the router: a path, or an object with a path or a name. */
 const isLocationType = (type: Type | undefined): boolean =>
   type?.isUnionType() === true &&
@@ -114,14 +116,15 @@ export const deadLink: Rule = ({ ts, checker, root, own, report }) => {
   let server: string | undefined;
 
   /** Whether the browser gets `path` from the server or as a file, not from the router. */
-  function isServed(link: string): boolean {
+  function isServed(link: string, isUnknown = true): boolean {
     const [path] = link.split(/[?#]/);
     // With a base, the links of an `<a>` start with it.
+    if (path === '/' && !isUnknown) return hasBase;
     if (hasBase || /\.[^/]*$/.test(path) || existsSync(join(root, 'ui/public', path))) return true;
     // `basePath` and every other path that the code of the server names belong to the server.
     server ??= read('server/src/**/*.ts');
     const first = /^\/[^/]*/.exec(path)![0];
-    return !server || ["'", '"', '`'].some((q) => server!.includes(q + first));
+    return (!server && isUnknown) || ["'", '"', '`'].some((q) => server!.includes(q + first));
   }
 
   const isDead = (link: string) =>
@@ -216,13 +219,47 @@ export const deadLink: Rule = ({ ts, checker, root, own, report }) => {
     return links.map((link) => ({ node: e, link }));
   }
 
-  const fail = (node: Node, link: string) =>
-    report(node, vibeError('VIBE8703', { link: link.replaceAll(ANY, '…') }));
+  const fail = (node: Node, link: string) => {
+    const text = link.replaceAll(ANY, '…');
+    const [what, fix] = isRelative(link)
+      ? [
+          `\`${text}\` has no \`/\` at the start. The router does not add the path of the page, so this leads to \`/${text.replace(/^(?:\.\.?\/)+/, '')}\``,
+          'Write the whole path, or link by name',
+        ]
+      : [
+          `\`${text}\` matches no route of the app, so it leads to an empty or a not-found page`,
+          'Correct the path. `vibejs routes --kind ui` lists the routes',
+        ];
+    report(node, vibeError('VIBE8703', { what, fix }));
+  };
+
+  /** Reports a link of the browser to a page of the router, which starts the app again. */
+  const failReload = (node: Node, link: string, fix: string) =>
+    report(
+      node,
+      vibeError('VIBE8703', {
+        what: `\`${link.replaceAll(ANY, '…')}\` is a page of this app, and this loads the whole app again: what the user typed and all loaded data are lost`,
+        fix,
+      }),
+    );
+
+  /** Whether the router shows `link`, by a route with a fixed start, and nothing else answers it. */
+  const isPage = (link: string) =>
+    /^\/(?!\/)/.test(link) &&
+    !isServed(link, false) &&
+    known.some(
+      ({ segments, notFound }) =>
+        !notFound &&
+        (typeof segments[0] === 'string' || !segments.length) &&
+        overlaps(segments, segmentsOf(link)),
+    );
 
   /** Checks a location of the router; its literals are checked where they are. */
   function checkLocation(e: Expression): void {
     if (!isLocation(e)) return;
-    const dead = linksOf(e).find(({ node, link }) => literal(node) === undefined && isDead(link));
+    const dead = linksOf(e).find(
+      ({ node, link }) => literal(node) === undefined && (isDead(link) || isRelative(link)),
+    );
     if (dead) fail(dead.node, dead.link);
   }
 
@@ -230,9 +267,34 @@ export const deadLink: Rule = ({ ts, checker, root, own, report }) => {
   function checkAnchor(element: ObjectLiteralExpression): void {
     const href = property(element, 'href');
     if (!href || property(element, 'download')) return;
+    // A handler can do the navigation itself, and `v-bind` can bring one.
+    const isPlain =
+      !['target', 'onClick', 'rel'].some((name) => property(element, name)) &&
+      !element.properties.some((p) => ts.isSpreadAssignment(p));
     for (const { node, link } of linksOf(href)) {
       if (isDead(link) && !isServed(link)) fail(node, link);
+      else if (isPlain && isPage(link)) {
+        failReload(node, link, 'Use `<RouterLink to="…">` from `@usevibejs/ui/router`');
+      }
     }
+  }
+
+  /**
+   * Checks `location.href = …` and `location.assign(…)` in a component. After a login, a logout or
+   * a change of the language the app has to start again.
+   */
+  function checkLocationObject(node: Node, value: Expression): void {
+    if (!node.getSourceFile().spanMap) return;
+    const f = ts.findAncestor(node, ts.isFunctionLike) ?? node;
+    if (
+      /(?:sign|log)_?(?:in|out)|session|locale|language|reload/i.test(
+        (ts.isVariableDeclaration(f.parent) ? f.parent : f).getText(),
+      )
+    )
+      return;
+    const page = linksOf(value).find(({ link }) => isPage(link));
+    if (page)
+      failReload(node, page.link, 'Call `router.push()` with the `router` of `useRouter()`');
   }
 
   /** Checks a route name whose type is any string, as in the `redirect` of a route. */
@@ -262,7 +324,7 @@ export const deadLink: Rule = ({ ts, checker, root, own, report }) => {
       ts.isTemplateExpression(node)
     ) {
       const link = literal(node)!;
-      if (!isDead(link)) return;
+      if (!isDead(link) && !isRelative(link)) return;
       const p = node.parent;
       const inPath = ts.isPropertyAssignment(p) && p.name.getText() === 'path';
       if (isLocation(inPath && ts.isObjectLiteralExpression(p.parent) ? p.parent : node)) {
@@ -274,12 +336,22 @@ export const deadLink: Rule = ({ ts, checker, root, own, report }) => {
       if (name === 'name' && ts.isObjectLiteralExpression(node.parent)) {
         checkName(node.initializer, node.parent);
       }
+    } else if (ts.isBinaryExpression(node)) {
+      if (
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        /^(?:(?:window|document)\.)?location(?:\.href)?$/.test(node.left.getText())
+      ) {
+        checkLocationObject(node, node.right);
+      }
     } else if (ts.isCallExpression(node)) {
       const callee = node.expression;
       const first = node.arguments.at(0);
       if (!first) return;
       if (ts.isPropertyAccessExpression(callee)) {
         if (/^(?:push|replace|resolve)$/.test(callee.name.text)) checkLocation(first);
+        if (/^(?:window\.)?location\.(?:assign|replace)$/.test(callee.getText())) {
+          checkLocationObject(node, first);
+        }
       } else if (
         callee.getText() === '__vibe.el(__vibe.tags.a)' &&
         ts.isObjectLiteralExpression(first)

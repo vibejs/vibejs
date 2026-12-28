@@ -12,7 +12,9 @@ export const isRefType = (type: Type): boolean =>
 export const isPrimitive = (type: Type): boolean =>
   type.isUnionType()
     ? type.getTypes().every(isPrimitive)
-    : type.isLiteralType() ||
+    : // A branded id: `string & { brand }`.
+      (type.isIntersectionType() && type.getTypes().some(isPrimitive)) ||
+      type.isLiteralType() ||
       type.isTemplateLiteralType() ||
       (type.isIntrinsicType() &&
         /^(?:string|number|bigint|boolean|true|false|undefined|null)$/.test(type.intrinsicName));

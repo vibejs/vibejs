@@ -1,6 +1,8 @@
 import type { Expression, Node } from 'typescript/ast';
+import type { Type } from 'typescript/sync';
 import { vibeError } from '../errors.gen.ts';
 import type { Rule } from './engine.ts';
+import { names } from './names.ts';
 import { template } from './template.ts';
 import { isData, isRefType } from './types.ts';
 
@@ -10,6 +12,12 @@ const ITEM = /^(?:find|findLast|at|get|pop|shift)$/;
 const COPY = /^(?:filter|slice|concat|toSorted|toReversed|toSpliced|values|from)$/;
 const CHANGES =
   /^(?:push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)$/;
+
+/** Calls that give a new list each time. */
+const MADE =
+  /^(?:filter|map|flatMap|slice|concat|toSorted|toReversed|toSpliced|from|keys|values|entries)$/;
+/** Methods that change a date, a query, headers or form data. */
+const SETTER = /^(?:set\w*|append|delete|sort)$/;
 
 /** Where a value comes from. */
 interface Origin {
@@ -22,6 +30,16 @@ interface Origin {
   isPlain: boolean;
 }
 
+/** The class of a platform object that no ref looks into. The type of a ref has its members only. */
+function opaqueClass(type: Type): string | undefined {
+  if (type.getSymbol()?.name === 'Date') return 'Date';
+  const has = (name: string) => type.getProperty(name) !== undefined;
+  if (!has('append') || !has('delete')) return undefined;
+  if (has('getSetCookie')) return 'Headers';
+  if (!has('getAll')) return undefined;
+  return has('sort') ? 'URLSearchParams' : 'FormData';
+}
+
 /** The origin of a part of the value that comes from `o`. */
 const inside = (o: Origin | undefined): Origin | undefined =>
   o && o.part !== 'ref' ? { ...o, part: 'item' } : undefined;
@@ -31,23 +49,20 @@ const inside = (o: Origin | undefined): Origin | undefined =>
  * the value of a `shallowRef()`, or inside a plain object that the template of a component shows.
  * Follows variables, loops, callbacks and the parameters of functions in the same file back to
  * the variable. A new value or `triggerRef()` in the same function, in one that it calls or in
- * one that calls it makes the change visible.
+ * one that calls it makes the change visible. Also reports a change of data that is not the
+ * component's own: a prop, the source of a `computed()`, its result, and an object of a module that
+ * is the start value of a ref.
  */
-export const inPlace: Rule = ({ ts, checker, report }) => {
-  const { nameInTemplate, nameInScript } = template({ ts });
+export const inPlace: Rule = (ctx) => {
+  const { ts, checker, own, report } = ctx;
+  const { isInTemplate, nameInScript, writesInTemplate } = template(ctx);
+  const { bare, callOf, calleeOf, isChangedInside, outerFunction, usesOf } = names(ctx);
 
   const typeOf = (node: Node) => checker.getTypeAtLocation(node);
   const isShallow = (node: Node) =>
     typeOf(node)
       .getProperties()
       .some((p) => p.name.includes('@ShallowRefMarker'));
-  const outerFunction = (node: Node) => ts.findAncestor(node.parent, ts.isFunctionLike);
-  const calleeOf = (node: Node) =>
-    ts.isCallExpression(node)
-      ? ts.isPropertyAccessExpression(node.expression)
-        ? node.expression.name.text
-        : node.expression.getText()
-      : '';
 
   /** The declared name that the identifier `node` stands for. */
   function nameOf(node: Node): Node | undefined {
@@ -62,27 +77,15 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
     return ts.getNameOfDeclaration(declaration);
   }
 
-  /** The uses of the variable or function `name` in its file, also in the template. */
-  function usesOf(name: Node): Node[] {
-    return checker
-      .getReferencesToSymbolInFile(
-        name.getSourceFile().fileName,
-        checker.getSymbolAtLocation(name)!,
-      )
-      .map((handle) => handle.resolve()!)
-      .filter((node) => node.pos !== name.pos)
-      .flatMap((node) => {
-        const inTemplate = nameInTemplate(node);
-        return inTemplate ? usesOf(inTemplate) : node;
-      });
-  }
-
   /** Where the value of `e` comes from. `seen` stops at functions that call each other. */
   function originOf(e: Node | undefined, seen = new Set<Node>()): Origin | undefined {
     if (!e || seen.has(e)) return undefined;
     seen.add(e);
     if (ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e) || ts.isAsExpression(e)) {
       return originOf(e.expression, seen);
+    }
+    if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) {
+      return originOf(e.left, seen);
     }
     if (ts.isIdentifier(e)) return originOfName(e, seen);
     if (ts.isPropertyAccessExpression(e) || ts.isElementAccessExpression(e)) {
@@ -118,24 +121,29 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
   }
 
   const setupNames = new Map<Node, Map<string, Node>>();
-  /** The same for `__vibe_w.rows`. */
-  function originOfWritable(e: Node & { name: Node }, seen: Set<Node>): Origin | undefined {
+  /** The variable `rows` of the script for `__vibe_w.rows` in the virtual code of the template. */
+  function setupName(e: Node & { name: Node }): Node | undefined {
     const file = e.getSourceFile();
-    let names = setupNames.get(file);
-    if (!names) {
-      names = new Map();
+    let all = setupNames.get(file);
+    if (!all) {
+      all = new Map();
       const setup = file.statements
         .flatMap((s) => (ts.isVariableStatement(s) ? s.declarationList.declarations : []))
         .find((d) => d.name.getText() === '__vibe_setup');
       // Each property is `{ rows }`, so its only child is the name.
       setup?.initializer?.forEachChild((p) =>
         p.forEachChild((name) => {
-          names!.set(name.getText(), name);
+          all!.set(name.getText(), name);
         }),
       );
-      setupNames.set(file, names);
+      setupNames.set(file, all);
     }
-    const from = originOf(names.get(e.name.getText()), seen);
+    return all.get(e.name.getText());
+  }
+
+  /** The same for `__vibe_w.rows`. */
+  function originOfWritable(e: Node & { name: Node }, seen: Set<Node>): Origin | undefined {
+    const from = originOf(setupName(e), seen);
     return from?.part === 'ref' ? { ...from, part: 'whole' } : from;
   }
 
@@ -151,16 +159,9 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
       return { source: name, name: text, part: isUnwrapped ? 'whole' : 'ref', isPlain: false };
     }
 
-    if (ts.isBindingElement(d) && ts.isArrayBindingPattern(d.parent)) {
-      // `for (const [row, i] of __vibe.vFor(rows))`
-      const list = d.parent.elements[0] === d ? loopOf(d.parent.parent) : undefined;
-      return list && ts.isCallExpression(list) && list.expression.getText() === '__vibe.vFor'
-        ? inside(originOf(list.arguments[0], seen))
-        : undefined;
-    }
+    const list = listOf(d);
+    if (list) return inside(originOf(list, seen));
     if (ts.isVariableDeclaration(d)) {
-      const list = loopOf(d);
-      if (list) return inside(originOf(list, seen));
       const value = d.initializer;
       if (!value || !/^const\b/.test(d.parent.getText())) return undefined;
       if (ts.isCallExpression(value) && calleeOf(value) === 'computed') {
@@ -184,6 +185,16 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
   function loopOf(d: Node): Expression | undefined {
     const loop = d.parent.parent;
     return ts.isForOfStatement(loop) ? loop.expression : undefined;
+  }
+
+  /** The list whose items the loop variable `d` holds, also in `for (const [row, i] of __vibe.vFor(rows))`. */
+  function listOf(d: Node): Node | undefined {
+    if (ts.isVariableDeclaration(d)) return loopOf(d);
+    if (!ts.isBindingElement(d) || !ts.isArrayBindingPattern(d.parent)) return undefined;
+    const list = d.parent.elements[0] === d ? loopOf(d.parent.parent) : undefined;
+    return list && ts.isCallExpression(list) && list.expression.getText() === '__vibe.vFor'
+      ? list.arguments[0]
+      : undefined;
   }
 
   /** The same for the parameter number `index` of `f`. */
@@ -221,11 +232,6 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
     );
   }
 
-  /** Whether `node` is in the virtual code of a template: a block after the script. */
-  const isInTemplate = (node: Node) =>
-    node.getSourceFile().spanMap !== undefined &&
-    ts.isBlock(ts.findAncestor(node, (n) => ts.isSourceFile(n.parent))!);
-
   /** Whether other code gets the value of `use`, which can then make it reactive. */
   function isHandedOn(use: Node): boolean {
     const p = use.parent;
@@ -239,7 +245,7 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
       const f = node.expression;
       if (f.getText() === 'Object.assign') return node.arguments.at(0);
       if (!ts.isPropertyAccessExpression(f) || !CHANGES.test(f.name.text)) return undefined;
-      const type = typeOf(f.expression);
+      const type = checker.getNonNullableType(typeOf(f.expression));
       const isList =
         checker.isArrayType(type) || /^(?:Map|Set)$/.test(String(type.getSymbol()?.name));
       return isList ? f.expression : undefined;
@@ -333,12 +339,177 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
     });
   }
 
+  /** The variable or prop of the state that `e` reads without a call, `rows` in `rows.value[0].tags`. */
+  function stateOf(e: Node): Node | undefined {
+    const node = bare(e);
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const from = node.expression.getText();
+      if (ts.isPropertyAccessExpression(node)) {
+        if (from === '__vibe_ctx') return node.name;
+        const inScript = from === '__vibe_w' ? setupName(node) : undefined;
+        if (inScript) return nameOf(inScript);
+      }
+      return stateOf(node.expression);
+    }
+    if (ts.isBinaryExpression(node)) {
+      const { kind } = node.operatorToken;
+      return kind === ts.SyntaxKind.QuestionQuestionToken ? stateOf(node.left) : undefined;
+    }
+    const name = ts.isIdentifier(node) ? nameOf(node) : undefined;
+    const list = name && listOf(name.parent);
+    return list ? stateOf(list) : name;
+  }
+
+  /** The function that made the state in the variable `name`: `ref`, `defineProps`. */
+  function makerOf(name: Node): string {
+    const { parent: d } = name;
+    // A prop that only the template reads: `__vibe_ctx.user`, or `const { user } = __vibe_ctx;`
+    if (ts.isPropertyAccessExpression(d)) return 'defineProps';
+    if (!ts.isBindingElement(d)) return calleeOf(callOf(name));
+    const from = d.parent.parent;
+    const value = ts.isVariableDeclaration(from) ? from.initializer : undefined;
+    return value?.getText() === '__vibe_ctx' ? 'defineProps' : calleeOf(value);
+  }
+
+  const fail = (node: Node, what: string, fix: string) =>
+    report(node, vibeError('VIBE8711', { what, fix }));
+
+  /** `computed(() => rows.value.sort())`, which changes the state that it only reads. */
+  function checkComputed(node: Node, object: Node): boolean {
+    const computed = ts.findAncestor(node, (n) => calleeOf(n) === 'computed');
+    const name = computed && stateOf(object);
+    if (
+      !name ||
+      !/^(?:ref|shallowRef|computed|defineModel|defineProps|reactive|useAsync)$/.test(makerOf(name))
+    ) {
+      return false;
+    }
+    const text = name.getText();
+    fail(
+      node,
+      `\`computed()\` only has to read, but this changes \`${text}\` itself, for all code that uses it`,
+      'Work on a copy: `toSorted()`, `toReversed()` or `[...list]`',
+    );
+    return true;
+  }
+
+  /** `project.tags.push('new')` with a prop. */
+  function checkProp(node: Node, object: Node): boolean {
+    const name = stateOf(object);
+    if (!name || makerOf(name) !== 'defineProps') return false;
+    const path = bare(object)
+      .getText()
+      .replace(/^__vibe_(?:ctx|w)\./, '');
+    fail(
+      node,
+      `This changes \`${path}\`, which belongs to the parent, and the parent does not get to know it, so nothing saves or follows the change`,
+      'Emit an event, and change the data where the parent holds it',
+    );
+    return true;
+  }
+
+  /** `open.value.push(row)` with `const open = computed(() => rows.value.filter(…))`. */
+  function checkMade(node: Node, object: Node): boolean {
+    const e = bare(object);
+    const isValue = ts.isPropertyAccessExpression(e) && e.name.text === 'value';
+    const name = ts.isIdentifier(e) ? nameOf(e) : isValue ? stateOf(e) : undefined;
+    const call = name && callOf(name);
+    const get = call && calleeOf(call) === 'computed' ? call.arguments.at(0) : undefined;
+    if (!get || !ts.isArrowFunction(get) || !MADE.test(calleeOf(bare(get.body)))) return false;
+    const text = name!.getText();
+    fail(
+      node,
+      `This changes the list that \`computed()\` made for \`${text}\`. The page does not show it, and the next run of \`computed()\` makes a new list without it`,
+      `Change the state that \`${text}\` is made from`,
+    );
+    return true;
+  }
+
+  /** `day.value.setDate(1)`: a date and the like change without a ref that sees it. */
+  function checkOpaque(node: Node): void {
+    if (!ts.isCallExpression(node) || !SETTER.test(calleeOf(node))) return;
+    const f = node.expression;
+    if (!ts.isPropertyAccessExpression(f) || !outerFunction(node)) return;
+    const type = opaqueClass(checker.getNonNullableType(typeOf(f.expression)));
+    const name = type && stateOf(f.expression);
+    if (!name || !/^(?:ref|shallowRef|reactive)$/.test(makerOf(name)) || !isSeen(name)) return;
+    const text = name.getText();
+    const shown = new RegExp(
+      `(?<![.\\w])(?:${text}\\.value|__vibe_w\\.${text})\\s*=[^=]|triggerRef\\(${text}\\b`,
+    );
+    if ([...related(node)].some((g) => shown.test(g.getText()))) return;
+    fail(
+      node,
+      `A ref does not see a change inside of a \`${type}\`, so the screen keeps what it shows`,
+      `Assign a changed copy: \`const next = new ${type}(…)\`, change \`next\`, and then assign it`,
+    );
+  }
+
+  /** Whether the code of its file changes the state in the variable `name` in place. */
+  const isChanged = (name: Node): boolean =>
+    writesInTemplate(name).some(isChangedInside) ||
+    usesOf(name).some((use) => {
+      const { parent: p } = use;
+      const isValue = ts.isPropertyAccessExpression(p) && p.name.text === 'value';
+      return isChangedInside(isValue && !isInTemplate(use) ? p : use) || isPassedToChange(use);
+    });
+
+  /** Whether `use` is the `v-model` of a component that changes its model in place. */
+  function isPassedToChange({ parent: p }: Node): boolean {
+    if (!ts.isPropertyAssignment(p) || p.name.getText() !== 'modelValue') return false;
+    const element = p.parent.parent;
+    const from = ts.isCallExpression(element) ? element.expression : undefined;
+    const child = from && ts.isCallExpression(from) ? from.arguments.at(0) : undefined;
+    const d = child && checker.getSymbolAtLocation(child)?.valueDeclaration?.resolve();
+    const inScript = d && nameInScript(d)?.parent;
+    const symbol =
+      inScript && ts.isShorthandPropertyAssignment(inScript)
+        ? checker.getShorthandAssignmentValueSymbol(inScript)
+        : undefined;
+    if (symbol?.declarations.at(0)?.kind !== ts.SyntaxKind.ImportClause) return false;
+    const component = checker.getAliasedSymbol(symbol).declarations.at(0)?.resolve();
+    const models = component
+      ?.getSourceFile()
+      .statements.flatMap((s) =>
+        ts.isVariableStatement(s)
+          ? s.declarationList.declarations.filter((v) => calleeOf(v.initializer) === 'defineModel')
+          : [],
+      );
+    return models?.some((model) => isChanged(model.name)) ?? false;
+  }
+
+  /** `ref(emptyForm)` with one object of a module, which each component then changes. */
+  function checkShared(node: Node): void {
+    if (!/^(?:ref|reactive)$/.test(calleeOf(node)) || !ts.isCallExpression(node)) return;
+    const start = node.arguments.at(0);
+    if (!start || !ts.isIdentifier(start) || !ts.isVariableDeclaration(node.parent)) return;
+    let symbol = checker.getSymbolAtLocation(start)!;
+    if (symbol.declarations.at(0)?.kind === ts.SyntaxKind.ImportSpecifier) {
+      symbol = checker.getAliasedSymbol(symbol);
+    }
+    const d = symbol.valueDeclaration?.resolve();
+    if (!d || !ts.isVariableDeclaration(d) || !d.initializer || !own(d)) return;
+    const value = bare(d.initializer);
+    const isLiteral = ts.isObjectLiteralExpression(value) || ts.isArrayLiteralExpression(value);
+    // The script of a component runs for each instance, so its objects are new.
+    if (!isLiteral || outerFunction(d) || d.getSourceFile().spanMap) return;
+    if (!isChanged(node.parent.name)) return;
+    const text = start.getText();
+    fail(
+      start,
+      `This holds \`${text}\` itself, one object for the whole app, and the component changes it, so the next one starts with the changed values`,
+      `Make a new object for each component: \`structuredClone(${text})\`, or a function that returns it`,
+    );
+  }
+
   return (node) => {
+    checkShared(node);
     const object = changedBy(node);
-    if (!object) return;
+    if (!object) return checkOpaque(node);
     const f = outerFunction(node);
     // Setup runs before the first render. `v-model` shows what the user types by itself.
     if (!f) return;
+    if (checkComputed(node, object) || checkProp(node, object) || checkMade(node, object)) return;
     const origin = originOf(object);
     if (!origin || (origin.part !== 'whole' && origin.part !== 'item')) return;
     const { source, name, part, isPlain: plain } = origin;
@@ -348,6 +519,10 @@ export const inPlace: Rule = ({ ts, checker, report }) => {
       : part === 'whole'
         ? `Assign a new value to \`${name}.value\`, or call \`triggerRef(${name})\` after the change`
         : `Put a changed copy of the item into a new list, \`${name}.value = ${name}.value.map(…)\`, or call \`triggerRef(${name})\` after the change. A copy of the list alone keeps the same items`;
-    report(node, vibeError('VIBE8711', { name, fix }));
+    fail(
+      node,
+      `This changes \`${name}\` in place, and nothing tracks that, so the screen keeps what it shows`,
+      fix,
+    );
   };
 };

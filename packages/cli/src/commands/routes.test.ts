@@ -90,6 +90,8 @@ export const routes = defineRoutes([
       { path: '', name: 'admin', component: () => import('./pages/Admin.vibe') },
       { path: 'users', children: [{ path: ':id', name: 'user', component: () => import('pkg') }] },
       { path: '/absolute', redirect: '/' },
+      { path: '/stays/:id', reuse: true, redirect: '/' },
+      { path: '/again/:id', reuse: false, redirect: '/' },
       { path: 'old', redirect: (to) => '/' + to.params.id },
       { path: 'member', component: pages.Member },
       { path: 'computed', component: () => import(file) },

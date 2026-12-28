@@ -2,6 +2,8 @@ import type { Node, VariableDeclaration } from 'typescript/ast';
 import type { Type } from 'typescript/sync';
 import { vibeError } from '../errors.gen.ts';
 import type { Rule } from './engine.ts';
+import { names } from './names.ts';
+import { pageParams } from './page-params.ts';
 import { template } from './template.ts';
 import { isData, isPrimitive, isRefType } from './types.ts';
 
@@ -24,8 +26,11 @@ const takesRef = (type: Type | undefined) =>
  * the read when the template shows the value, when a function that runs later uses it, when a
  * composable returns it, or when it is an option that takes a ref or a getter.
  */
-export const frozenValue: Rule = ({ ts, checker, report }) => {
-  const { nameInTemplate } = template({ ts });
+export const frozenValue: Rule = (ctx) => {
+  const { ts, checker, report } = ctx;
+  const { nameInTemplate, writesInTemplate } = template({ ts });
+  const { isChangedInside } = names(ctx);
+  const { hasPage, isFixed } = pageParams(ctx);
   const reported = new Set<Node>();
   /** The variables that are being followed, against a cycle. */
   const following = new Set<number>();
@@ -120,7 +125,8 @@ export const frozenValue: Rule = ({ ts, checker, report }) => {
     ) {
       return true;
     }
-    const isValue = isPrimitive(typeOf(whole));
+    const type = typeOf(whole);
+    const isValue = isPrimitive(type) || isRefType(type);
     return usesOf(variable.name).some((use) => {
       if (nameInTemplate(use)) {
         return use.getSourceFile().text.includes(`__vibe_w.${source.getText()}`);
@@ -156,6 +162,7 @@ export const frozenValue: Rule = ({ ts, checker, report }) => {
     if (ts.isCallExpression(p) && p.expression !== node) {
       const name = nameOf(p.expression);
       if (name === 'provide') return holdsData(node, path);
+      if (/^(?:ref|shallowRef)$/.test(name)) return isCopy(p);
       if (COMPOSABLE.test(name)) {
         return [...path, node].some(
           (e) => ts.isExpression(e) && takesRef(checker.getContextualType(e)),
@@ -165,6 +172,25 @@ export const frozenValue: Rule = ({ ts, checker, report }) => {
     }
     if (ts.isBinaryExpression(p) && ts.isAssignmentOperator(p.operatorToken.kind)) return false;
     return (ts.isExpression(p) || ts.isTemplateSpan(p) || ts.isSpreadAssignment(p)) && up();
+  }
+
+  /** Whether `call` makes a ref that nobody writes and that only this file has. */
+  function isCopy({ parent: d }: Node): boolean {
+    if (!ts.isVariableDeclaration(d) || !ts.isIdentifier(d.name) || FIRST.test(d.name.text)) {
+      return false;
+    }
+    const uses = usesOf(d.name);
+    return (
+      uses.length > 0 &&
+      !writesInTemplate(d.name).length &&
+      uses.every((use) => {
+        const inTemplate = nameInTemplate(use);
+        if (inTemplate) return !usesOf(inTemplate).some(isChangedInside);
+        const { parent: p } = use;
+        const isRead = ts.isPropertyAccessExpression(p) && p.name.text === 'value';
+        return isRead && !isWritten(p, p) && !isChangedInside(p);
+      })
+    );
   }
 
   /** The same for the variables that `name` declares, a name or a pattern. */
@@ -206,8 +232,8 @@ export const frozenValue: Rule = ({ ts, checker, report }) => {
   }
 
   /** Checks `node`, which reads the reactive `source`. */
-  function check(node: Node, source: Node): void {
-    if (!isSetup(node)) return;
+  function check(node: Node, source: Node, read?: string): void {
+    if (!isSetup(node) || isFixed(node)) return;
     const whole = chain(node);
     if (reported.has(whole) || isWritten(whole, whole)) return;
     // A nested object of `reactive()` is reactive itself.
@@ -218,9 +244,11 @@ export const frozenValue: Rule = ({ ts, checker, report }) => {
       !(ts.isVariableDeclaration(p) && ts.isObjectBindingPattern(p.name)) &&
       !isPrimitive(typeOf(whole));
     if (isObject && /reactive/i.test(reactiveCall(source) ?? '')) return;
-    if (!canChange(source, whole) || !isKept(whole, whole.getText())) return;
+    const text = read ?? whole.getText();
+    if (FIRST.test(text.split('.').at(-1)!)) return;
+    if (!canChange(source, whole) || !isKept(whole, text)) return;
     reported.add(whole);
-    report(whole, vibeError('VIBE8704', { read: whole.getText().replace(/\s+/g, ' ') }));
+    report(whole, vibeError('VIBE8704', { read: text.replace(/\s+/g, ' ') }));
   }
 
   return (node) => {
@@ -238,9 +266,19 @@ export const frozenValue: Rule = ({ ts, checker, report }) => {
       if (reactiveCall(node.expression)) check(node.expression, node.expression);
     } else if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
       const from = node.initializer;
-      if (from && reactiveCall(from)) check(from, from);
-      if (!from || !ts.isCallExpression(from)) return;
-      if (!/^(?:defineProps|withDefaults)$/.test(nameOf(from.expression))) return;
+      if (!from) return;
+      const parts = node.name.elements.map((e) => (e.propertyName ?? e.name)!.getText());
+      const made = ts.isCallExpression(from) ? from : variableOf(from)?.initializer;
+      const call = made && ts.isCallExpression(made) ? made : undefined;
+      const api = nameOf(call?.expression);
+      const isProps = /^(?:defineProps|withDefaults)$/.test(api);
+      if (call && api === 'useRoute' && parts.every((p) => p === 'params') && hasPage(call)) return;
+      if (reactiveCall(from) || (call === from && !isProps && REACTIVE.test(api))) {
+        check(from, from);
+      } else if (parts.includes('value') && isRefType(typeOf(from))) {
+        check(from, from, `${from.getText()}.value`);
+      }
+      if (!isProps || call !== from) return;
       // A destructured prop reads the current value wherever it is used.
       for (const use of node.name.elements.flatMap((e) => usesOf(e.name!))) {
         if (!nameInTemplate(use)) check(use, use);
