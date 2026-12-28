@@ -3,5 +3,5 @@ const size = 5;
 </script>
 
 <template>
-  <input :placeholder="size">
+  <input :placeholder="size" aria-label="Size">
 </template>

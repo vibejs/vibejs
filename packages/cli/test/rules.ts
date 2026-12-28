@@ -7,6 +7,9 @@ import { runRules } from '../src/rules/engine.ts';
 const MODULES = fileURLToPath(new URL('../node_modules/', import.meta.url));
 const MAPPER = fileURLToPath(new URL('../../language-tools/src/server.ts', import.meta.url));
 
+/** The snippets for other rules leave out the labels of their fields. */
+const UNNAMED = 'VIBE8724';
+
 export type RuleRun = Awaited<ReturnType<typeof runRules>>;
 
 /** Runs the rules on a new project with `files`; the content mapper runs from its sources. */
@@ -118,7 +121,8 @@ export async function reportedIn(
   const text = `<script setup lang="ts">\n${script}\n</script>\n<template>\n${body}\n</template>\n`;
   const { diagnostics } = await runOn({ ...files, 'src/App.vibe': text });
   const lines = text.split('\n');
-  return diagnostics.map((d) => {
+  const found = diagnostics.filter((d) => d.code === code || d.code !== UNNAMED);
+  return found.map((d) => {
     const { start, end } = d.range;
     if (d.code !== code || d.file !== 'src/App.vibe') return `${d.code} ${d.loc} ${d.message}`;
     const [first] = lines.slice(start.line, start.line + 1);

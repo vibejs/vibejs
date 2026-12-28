@@ -81,6 +81,8 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | [VIBE8721](/errors/VIBE8721) | A prop that the component never reads, and an event that it never emits.                                                       |
 | [VIBE8722](/errors/VIBE8722) | Code that the page shows as text, as in `title="{{ name }}"`.                                                                  |
 | [VIBE8723](/errors/VIBE8723) | A handler, a key or an attribute that never works.                                                                             |
+| [VIBE8724](/errors/VIBE8724) | A control without a name or a key, against ARIA and HTML.                                                                      |
+| [VIBE8725](/errors/VIBE8725) | Code without an effect, as in `list.filter(…);`.                                                                               |
 
 The warning [VIBE8713](/errors/VIBE8713) names the lint rules, compiler options and Vitest options that a new app has and this one does not.
 

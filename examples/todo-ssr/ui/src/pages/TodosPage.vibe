@@ -28,7 +28,7 @@ async function toggle(id: string) {
   <section>
     <h1>Todos</h1>
     <form @submit.prevent="add">
-      <input v-model="title" placeholder="What next?" />
+      <input v-model="title" aria-label="New todo" placeholder="What next?" />
       <button>Add</button>
     </form>
     <p v-if="error" class="error">{{ error }}</p>
@@ -36,7 +36,12 @@ async function toggle(id: string) {
     <div v-if="todos">
       <ul>
         <li v-for="todo in todos" :key="todo.id">
-          <input type="checkbox" :checked="todo.done" @change="toggle(todo.id)" />
+          <input
+            type="checkbox"
+            :aria-label="todo.title"
+            :checked="todo.done"
+            @change="toggle(todo.id)"
+          />
           <RouterLink :to="{ name: 'todo', params: { id: todo.id } }">{{ todo.title }}</RouterLink>
         </li>
       </ul>

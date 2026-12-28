@@ -27,7 +27,7 @@ const cases: Record<string, string> = {
   'attributes that the rule cannot see': `<form v-bind="attrs" @submit="save"></form><form :method="url" @submit="save"></form>`,
 
   // The click submits nothing, or the form handles it.
-  'other buttons': `<form><button type="button" @click="save">a</button><button :type="kind" @click="save">a</button><button form="other" @click="save">a</button></form>`,
+  'other buttons': `<form><button type="button" @click="save">a</button><button :type="kind" @click="save">a</button><button form="other" @click="save">a</button></form><form id="other" />`,
   'a click that prevents it': `<form><button @click.prevent="save">a</button><button @click="prevent">a</button></form>`,
   'a button of a form with a submit handler': `<form @submit.prevent="save"><button @click="save">a</button></form><form v-on="{ submit: prevent }"><button @click="save">a</button></form>`,
   'a button outside a form': `<form></form><button @click="save">a</button>`,

@@ -29,7 +29,7 @@ const cases: Record<string, string> = {
   'a writer that is handed on': `const /*!VIBE8710*/user = ref(''); function login(name: string) { user.value = name; } export const actions = { login };`,
   'a counter': `let id = 0; export const next = () => id++; let step = 0; export const more = () => { step += 2; }; let free: string | undefined; export const clear = () => { free = undefined; return free; };`,
   'kept results': `const texts = new Map<string, string>(); export function upper(a: string): string { const hit = texts.get(a); if (hit) return hit; const b = a.toUpperCase(); texts.set(a, b); return b; } let names: string[] | undefined; export const all = () => (names ??= ['a', 'b']); const formats = new Map<string, Intl.NumberFormat>(); export function format(l: string): void { formats.set(l, new Intl.NumberFormat(l)); } let api: { load(): void } | undefined; export function start(): void { api = { load() {} }; }`,
-  'values of other kinds': `export const n = 1; export const t = String(1); export const w = new WeakMap<object, string>(); export function keep(o: object) { w.set(o, 'a'); t.at(1); new Map().set('a', 1); } export const doubled = computed(() => n * 2);`,
+  'values of other kinds': `export const n = 1; export const t = String(1); export const w = new WeakMap<object, string>(); export function keep(o: object) { w.set(o, 'a'); void t.at(1); new Map().set('a', 1); } export const doubled = computed(() => n * 2);`,
 };
 
 /** The file of the case that has `name`. */

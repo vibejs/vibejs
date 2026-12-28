@@ -36,7 +36,7 @@ import { api } from './api.ts';
     title="a > b"
     @click="api.todos.list()"
   >
-    <i @click="api.todos.list()">x</i>
+    <i @focus="api.todos.list()">x</i>
   </button>
 </template>
 `,

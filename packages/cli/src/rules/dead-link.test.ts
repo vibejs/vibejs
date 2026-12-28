@@ -66,7 +66,7 @@ const script: Record<string, string> = {
   }`,
   'values that the code does not tell': `(a: string, load: () => string, o: { to: string }) => { let b = '/todoz'; b = a; const { to } = o; router.push(a); router.push(b); router.push(to); router.push(o.to); router.push(load()); router.push(a.slice(1)); router.push({ query: {} }); router.push([a][0]); const c = [{ to: a }]; router.push(c[0].to); }`,
   'names, which the types check': `() => { router.push({ name: 'todo', params: { id: 1 } }); router.push({ name: 'not-found', params: { pathMatch: ['x'] } }); }`,
-  'strings that are no links': `() => { const list = ['a']; list.push('/todoz'); 'a'.replace('/x', '/todoz'); fetch('/todoz'); const o = { path: '/todoz', to: '/todoz', name: 'todoz' }; list.push(); return o; }`,
+  'strings that are no links': `() => { const list = ['a']; list.push('/todoz'); void 'a'.replace('/x', '/todoz'); fetch('/todoz'); const o = { path: '/todoz', to: '/todoz', name: 'todoz' }; list.push(); return o; }`,
   'relative and external links': `() => { router.push('?page=2'); router.push('#top'); router.push('//example.com/x'); }`,
 };
 

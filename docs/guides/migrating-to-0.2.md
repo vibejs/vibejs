@@ -272,6 +272,8 @@ The compiler or the type check reports these places:
 | [VIBE8721](/errors/VIBE8721) | A prop that the component never reads, and an event that it never emits.                                                       |
 | [VIBE8722](/errors/VIBE8722) | Code that the page shows as text, as in `title="{{ name }}"`.                                                                  |
 | [VIBE8723](/errors/VIBE8723) | A handler, a key or an attribute that never works.                                                                             |
+| [VIBE8724](/errors/VIBE8724) | A control without a name or a key, against ARIA and HTML.                                                                      |
+| [VIBE8725](/errors/VIBE8725) | Code without an effect, as in `list.filter(…);`.                                                                               |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.
 

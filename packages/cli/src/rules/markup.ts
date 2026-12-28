@@ -25,7 +25,7 @@ export function* elements(
   }
 }
 
-const attribute = (el: ElementNode, name: string): AttributeNode | undefined =>
+export const attribute = (el: ElementNode, name: string): AttributeNode | undefined =>
   el.props.find((p): p is AttributeNode => p.type === 6 && p.name === name);
 
 const directives = (el: ElementNode, name: string): DirectiveNode[] =>
