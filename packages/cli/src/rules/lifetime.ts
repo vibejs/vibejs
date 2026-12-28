@@ -52,6 +52,15 @@ export const lifetime: Rule = (ctx) => {
     const target = ts.isPropertyAccessExpression(callee) ? callee.expression : undefined;
     if (api === 'setInterval') {
       if (!isDropped(node) && (isHandedOn(node) || /\bclearInterval\(/.test(file))) return;
+      const owner = ts.findAncestor(node, ts.isClassDeclaration);
+      const isUnref = ts.isPropertyAccessExpression(node.parent);
+      if (owner?.modifiers?.some(ts.isDecorator) && !isUnref) {
+        return fail(
+          node,
+          'Nothing stops this interval of a service, so it goes on after the app is closed, and a test or the server does not end',
+          'Keep the id, `this.#timer = setInterval(…)`, and stop it in `onModuleDestroy()` with `clearInterval(this.#timer)`',
+        );
+      }
       if (!isPerInstance(node)) return;
       fail(
         node,

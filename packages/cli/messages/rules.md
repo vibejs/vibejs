@@ -574,7 +574,9 @@ onScopeDispose(() => clearInterval(timer));
 
 A component comes and goes while the app stays open. What it starts outside of itself goes on until code stops it: an interval, a listener on `window` or `document`, a connection. Each visit of the page adds one more. The same holds for a watcher: each change starts a new run, and nothing stops the run before it, so an old timer still fires and a slow old answer can replace the new one.
 
-`vibejs check` looks at components and at composables, functions named `useX`. It reports an interval, a listener, an observer or a connection when its file has no code that stops it, and a watcher that starts a timer or shows an answer without `onCleanup`. It also reports an `onMounted()` that loads by a prop: it loads once, so it shows the old record when the prop changes.
+A service lives as long as the app, and its interval goes on after `app.close()`.
+
+`vibejs check` looks at components and at composables, functions named `useX`. In a class with a decorator, such as `@Injectable()`, it looks only for intervals; one with `.unref()` does not hold the process and is not reported. It reports an interval, a listener, an observer or a connection when its file has no code that stops it, and a watcher that starts a timer or shows an answer without `onCleanup`. It also reports an `onMounted()` that loads by a prop: it loads once, so it shows the old record when the prop changes.
 
 ### Fix
 
