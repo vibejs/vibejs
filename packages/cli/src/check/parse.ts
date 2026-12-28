@@ -220,6 +220,8 @@ export function parseVitest(
 ): {
   diagnostics: CheckDiagnostic[];
   notRun: NotRun[];
+  /** The test files of the run. */
+  files: string[];
   passed: number;
   failed: number;
   skipped: number;
@@ -249,6 +251,7 @@ export function parseVitest(
     return {
       diagnostics,
       notRun,
+      files: r.testResults.map(({ name }) => rel(root, name)),
       passed: r.numPassedTests,
       failed: r.numFailedTests,
       skipped: r.numPendingTests + r.numTodoTests,

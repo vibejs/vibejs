@@ -101,9 +101,11 @@ See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 
 ## Skipped tests and scripts in .vibe files
 
-`vibejs check` reports two things that it used to pass over:
+`vibejs check` reports things that it used to pass over:
 
 - A test with `skip`, `todo` or a true `skipIf()` is the error [VIBE8305](/errors/VIBE8305), and `only` fails the run. Fix or delete the test, or say why it cannot run on the line before it: `// vibe-allow VIBE8305: needs Windows`.
+- A test file that no project of the Vitest config includes is VIBE8305 too. Add it to `include`, or to `exclude` when another command runs it.
+- So is an `expect()` that cannot fail, such as `expect(wrapper.find('.total')).toBeTruthy()`: `find()` returns a wrapper also when nothing matches. Write `expect(wrapper.find('.total').exists()).toBe(true)`.
 - oxlint and oxfmt now read the scripts in `.vibe` files. `vibejs check --fix` formats them. The templates in these files are still not formatted. Lint rules with types know the type of a prop, so `` `Project ${project}` `` with an object is an error.
 - A `.vibe` file that the compiler refuses fails the `types` step, also when no test loads it.
 

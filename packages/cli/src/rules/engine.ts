@@ -13,6 +13,7 @@ import { apiResult } from './api-result.ts';
 import { deadLink } from './dead-link.ts';
 import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
+import { emptyExpect } from './empty-expect.ts';
 import { frozenValue } from './frozen-value.ts';
 import { inPlace } from './in-place.ts';
 import { lostError } from './lost-error.ts';
@@ -60,7 +61,10 @@ const RULES: Rule[] = [
   weakSetting,
 ];
 
-/** Rules check the app: a test that ignores something fails by itself. */
+/** The rules for test files. */
+const TEST_RULES: Rule[] = [emptyExpect];
+
+/** The other rules check the app: a test that ignores something fails by itself. */
 const TEST_FILE = /\.(?:test|spec)(?:-d)?\.[cm]?tsx?$/;
 
 /** A line `// vibe-allow VIBE####: reason`, or the same in an HTML comment. */
@@ -116,6 +120,21 @@ export function applyExceptions(
     }
   }
   return { findings, exceptions };
+}
+
+/**
+ * The findings in a test file that no `// vibe-allow VIBE8305: reason` covers. The comment can be
+ * for another step, or for a test with `skipIf()` that runs on this machine, so it is never unused.
+ */
+function applyTestExceptions(
+  text: string,
+  findings: Finding[],
+): ReturnType<typeof applyExceptions> {
+  const result = applyExceptions(text, findings, (code) => code === 'VIBE8305');
+  return {
+    ...result,
+    findings: result.findings.filter(({ error }) => !/^VIBE879[01]$/.test(error.code)),
+  };
 }
 
 function position(text: string, offset: number) {
@@ -193,8 +212,9 @@ export async function runRules(
     };
     for (const { program, checker } of snapshot.getProjects()) {
       let findings: Finding[] = [];
-      const names = program.getRootFileNames().filter(isChecked);
-      const visitors = RULES.map((rule) =>
+      const roots = program.getRootFileNames().filter(own);
+      const names = roots.filter(isChecked);
+      const start = (rule: Rule) =>
         rule({
           ts,
           checker,
@@ -208,25 +228,29 @@ export async function runRules(
             const { pos, end } = file.spanMap?.virtualToOriginalSpan(range).range ?? range;
             findings.push({ start: pos, end, error });
           },
-        }),
-      );
-      const visit = (node: Node) => {
-        for (const visitor of visitors) visitor(node);
-        node.forEachChild(visit);
+        });
+      const visitors = RULES.map(start);
+      const testVisitors = TEST_RULES.map(start);
+      const walk = (rules: typeof visitors, node: Node) => {
+        for (const visitor of rules) visitor(node);
+        node.forEachChild((child) => walk(rules, child));
       };
-      for (const name of names) {
+      for (const name of roots) {
         if (seen.has(name)) continue;
         seen.add(name);
         const file = program.getSourceFile(name)!;
+        const isTest = TEST_FILE.test(name);
         findings = [];
-        visit(file);
+        walk(isTest ? testVisitors : visitors, file);
         const text = file.originalText;
-        const result = applyExceptions(
-          text,
-          findings,
-          (code) => code !== UNREACHED,
-          HAS_SCHEMA.test(text) ? NO_LIMIT : undefined,
-        );
+        const result = isTest
+          ? applyTestExceptions(text, findings)
+          : applyExceptions(
+              text,
+              findings,
+              (code) => code !== UNREACHED,
+              HAS_SCHEMA.test(text) ? NO_LIMIT : undefined,
+            );
         exceptions += result.exceptions;
         const path = rel(root, name);
         diagnostics.push(...result.findings.map((finding) => diagnose(path, text, finding)));
