@@ -327,7 +327,7 @@ export async function createApp(
       if (files && reads && isStaticPath(url.pathname, basePath)) {
         if (files.render && isPageRequest(req, url.pathname))
           return await renderPage(files.render, req, fetch, log);
-        const served = await serveStatic(files, url.pathname);
+        const served = await serveStatic(files, req, url.pathname);
         if (served) return served;
       }
       // A files() upload is capped by its own maxBytes, not by bodyLimit.

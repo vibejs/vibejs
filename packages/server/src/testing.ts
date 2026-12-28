@@ -26,11 +26,17 @@ export interface OverrideBuilder<T> {
 }
 
 export const Test = {
-  /** A synthetic root module (`TestingModule`) with these imports, providers and controllers. */
+  /**
+   * A synthetic root module (`TestingModule`) with these imports, providers and controllers. A single
+   * import and nothing else is the root itself, so that global guards see the same providers as in the
+   * app.
+   */
   createTestingModule(options: ModuleOptions & AppOptions): TestingModuleBuilder {
     const { imports, providers, controllers, exports, global, ...appOptions } = options;
     class TestingModule {}
     Module({ imports, providers, controllers, exports, global })(TestingModule);
+    const only = imports?.length === 1 && !providers && !controllers && !exports && !global;
+    const root = only ? imports[0] : TestingModule;
     const overrides = new Map<Token<unknown>, Provider>();
     const override = (provider: Provider & { readonly provide: Token<unknown> }) => {
       overrides.set(provider.provide, provider);
@@ -42,7 +48,7 @@ export const Test = {
         useClass: (useClass) => override({ provide, useClass }),
         useFactory: (useFactory, inject) => override({ provide, useFactory, inject }),
       }),
-      compile: () => createApp(TestingModule, appOptions, new Map(overrides)),
+      compile: () => createApp(root, appOptions, new Map(overrides)),
     };
     return builder;
   },

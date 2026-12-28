@@ -335,6 +335,8 @@ export function createRouter<const R extends readonly RouteRecordRaw[]>(
     const updating = from.matched.filter((record) => to.matched.includes(record));
     const entering = to.matched.filter((record) => !from.matched.includes(record));
     const phases: (() => Promise<AnyGuardResult>)[] = [
+      // `app.use(router)` starts the first navigation. A guard may need what the calls after it provide.
+      ...(from === START_LOCATION ? [async () => {}] : []),
       ...[
         ...viewGuardsOf('leave', leaving),
         ...beforeGuards,

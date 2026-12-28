@@ -91,6 +91,8 @@ describe('install', () => {
     const stop = router.beforeEach(() => new Promise<void>((resolve) => (release = resolve)));
     mountComposable(() => {}, { plugins: [router] }).unmount();
     stop();
+    // The guards of the first navigation start after the setup of the app.
+    await Promise.resolve();
     release();
     await router.isReady();
     expect(router.currentRoute.value.fullPath).toBe('/a');

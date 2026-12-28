@@ -40,7 +40,7 @@ expect(result.data).toEqual(['write tests']);
 await app.close();
 ```
 
-`createTestingModule()` takes module options (`imports`, `providers`, `controllers`) and application options (`basePath`, `logger`, `guards`, …) in one object. Spread `appOptions` from `app.module.ts` to test with the production options.
+`createTestingModule()` takes module options (`imports`, `providers`, `controllers`) and application options (`basePath`, `logger`, `guards`, …) in one object. Spread `appOptions` from `app.module.ts` to test with the production options. When `imports` has one module and there are no `providers` or `controllers`, that module is the root, as in production, so a global guard can inject its services.
 
 Calling routes through `createClient` checks the contract too: a test fails to compile when a route, an input or a response type changes. Narrow the result as the UI does:
 

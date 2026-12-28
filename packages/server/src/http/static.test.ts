@@ -160,7 +160,7 @@ describe('serveStatic', () => {
   it('returns undefined for a bad percent escape', async () => {
     const dir = await temp();
     const root = await openStatic({ root: dir });
-    expect(await serveStatic(root, '%')).toBeUndefined();
+    expect(await serveStatic(root, new Request('http://x/'), '%')).toBeUndefined();
   });
 
   it('serves a file, a directory index and an SPA fallback, on fetch and listen', async () => {
@@ -208,6 +208,20 @@ describe('serveStatic', () => {
     expect((await app.request('/missing')).status).toBe(404);
     expect((await app.request('/index.html')).status).toBe(404);
     expect((await app.request('/')).status).toBe(404);
+  });
+
+  it('answers 404 for a missing file that is not asked for as a page', async () => {
+    const dir = await temp();
+    await writeFile(join(dir, 'index.html'), 'home');
+    const { app } = await create(dir, true);
+    const load = (path: string, accept?: string) =>
+      app.request(path, { headers: accept ? { accept } : {} });
+    expect((await load('/assets/old.js', '*/*')).status).toBe(404);
+    expect((await load('/logo.png')).status).toBe(404);
+    // The address of a page may end like a file.
+    for (const res of [await load('/files/a.pdf', 'text/html,*/*;q=0.8'), await load('/v1.x/docs')])
+      expect(await res.text()).toBe('home');
+    await app.close();
   });
 
   it('does not fall back when spa is off, and skips static for an empty base path', async () => {
