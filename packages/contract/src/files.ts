@@ -1,6 +1,9 @@
 import { vibeError } from './errors.gen.ts';
 
-/** A multipart file upload. `types` entries are media types; a trailing `/*` matches every subtype. */
+/**
+ * A multipart file upload. `types` entries are media types. A trailing `/*` matches every subtype in
+ * which a browser runs no scripts, so `image/*` leaves out `image/svg+xml`.
+ */
 export interface FilesBody {
   readonly kind: 'files';
   readonly maxBytes: number;

@@ -45,7 +45,7 @@ const MESSAGES = {
   VIBE9505: ["{route} declares a raw response but returned a value of type {type}.","Return a `Response`, or a `string`, `Blob`, `ArrayBuffer`, typed array, `ReadableStream`, `URLSearchParams` or `FormData` from the handler."],
   VIBE9506: ["The upload is larger than {maxBytes} bytes.","Send fewer or smaller files.","Raise `maxBytes` on `files()` when the route should accept the upload."],
   VIBE9507: ["The upload has more than {maxFiles} files.","Send at most {maxFiles} files.","Raise `maxFiles` on `files()`."],
-  VIBE9508: ["The file {filename} has type {type}, which this route does not allow.","Send a file of an allowed type.","Add the type to `types`, such as `image/png` or `image/*`."],
+  VIBE9508: ["The file {filename} has type {type}, which this route does not allow.","Send a file of an allowed type.","Add the type to `types`, such as `image/png` or `image/*`.","To accept an SVG, list `image/svg+xml` itself, and never serve the file from the origin of the application as it is."],
   VIBE9509: ["The response body of {route} failed after the status was sent, so the client received only a part of it.","Read the logged `cause` and fix the code that produces the stream.","Catch an expected error in the stream and send it as data, such as an `error` event of an event stream."],
   VIBE9601: ["The environment variables do not match the config schema: {issues}.","Set the listed environment variables to values that match their schemas."],
   VIBE9602: ["The config schema of {key} validates asynchronously, but a config is validated synchronously.","Use a synchronous schema for {key}, without async checks or transforms."],

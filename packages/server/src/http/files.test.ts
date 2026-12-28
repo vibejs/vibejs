@@ -69,6 +69,15 @@ async function failure(req: Request, limits = spec): Promise<unknown> {
   return undefined;
 }
 
+/** Reads one file that the client declares as `type`. */
+const send = (type: string, types: string[]) =>
+  readFiles(
+    raw(
+      `${part(`Content-Disposition: form-data; name="a"; filename="a"\r\nContent-Type: ${type}`)}--bound--\r\n`,
+    ),
+    files({ maxBytes: 1000, maxFiles: 1, types }),
+  );
+
 describe('readFiles', () => {
   it('rejects a non-multipart body, a missing boundary and a missing body', async () => {
     const json = new Request('http://localhost/uploads', {
@@ -231,6 +240,15 @@ describe('readFiles', () => {
         ),
       ),
     ).toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('takes a type in which a browser runs scripts only when it is listed', async () => {
+    const refused = { status: 415, code: 'VIBE9508' };
+    // A browser reads the last one as an SVG too.
+    for (const type of ['image/svg+xml', 'text/html', 'text/xml', 'image/svg+xml,x'])
+      await expect(send(type, ['image/*', 'text/*'])).rejects.toMatchObject(refused);
+    await expect(send('text/csv', ['text/*'])).resolves.toHaveLength(1);
+    await expect(send('image/svg+xml', ['image/*', 'image/svg+xml'])).resolves.toHaveLength(1);
   });
 
   it('rejects too many files, a rejected type and a payload past maxBytes', async () => {
