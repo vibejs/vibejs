@@ -40,7 +40,7 @@ Run `vibejs check --json` (MCP tool `check`): types, rules, app, lint, format, t
 
 - `rules` finds code that is valid TypeScript but fails without a message, such as an API result that nothing reads or a `useAsync` whose `error` nobody sees. Fix the code. Only when the code is right, put `// vibe-allow VIBE8701: reason` on the line before it (`<!-- vibe-allow VIBE8701: reason -->` in a template), and tell the user. Never use it to get past an error.
 - `app` loads the server modules and checks what the server checks at its start: each route has a handler, each provider is registered, and a guard grants the `access` of each route. It also compares the API contract with `contracts.lock.json`.
-- `tests` fails for a test that did not run: `skip` and `todo` are `VIBE8305`. Fix or delete the test.
+- A test that checks nothing is `VIBE8305`: `skip`, `todo`, a file that no Vitest project includes, an `expect()` that cannot fail. Fix or delete the test.
 
 Every route in a contract has `access`: `'public'`, or a name such as `'user'` that a guard grants. Every route except GET has `invalidates`: the GET routes whose data it changes, or `[]` when no read shows the change. `useAsync` then loads these reads again.
 

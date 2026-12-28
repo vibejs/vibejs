@@ -413,7 +413,10 @@ describe('settings that a new app has and this one does not', () => {
       {
         ...CLEAN,
         vitest: (args, cwd) => {
-          write(PROJECTS, '[{ "requireAssertions": false, "restoreMocks": false }]');
+          write(
+            PROJECTS,
+            '[{ "exclude": ["src/**"], "requireAssertions": false, "restoreMocks": false }]',
+          );
           return CLEAN.vitest(args, cwd);
         },
       },

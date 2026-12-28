@@ -51,7 +51,7 @@ A command exits with:
 
 `vibejs check --json` adds `diagnostics`: each one has its `source` (`tsc`, `oxlint`, `oxfmt`, `vitest`, `coverage` or `vibejs`), `code`, `severity`, `file`, `loc` (`file:line:column`) and `message`, and for vibe.js codes the `docs` link and the `fixes`. Template errors in `.vibe` files are reported at their place in the `.vibe` file.
 
-The `types` step also compiles each `.vibe` file, so a mistake that only the compiler finds, such as an empty `{{ }}`, fails the check without a test or a build. The `lint` and `format` steps also cover the script of each `.vibe` file, and the lint rules with types know the types of the props. The template of the file is not formatted. A test that did not run, such as one with `skip` or `todo`, is an error ([VIBE8305](/errors/VIBE8305)).
+The `types` step also compiles each `.vibe` file, so a mistake that only the compiler finds, such as an empty `{{ }}`, fails the check without a test or a build. The `lint` and `format` steps also cover the script of each `.vibe` file, and the lint rules with types know the types of the props. The template of the file is not formatted. A test that checks nothing is an error ([VIBE8305](/errors/VIBE8305)): one with `skip` or `todo`, a test file that no Vitest project includes, and an `expect()` that cannot fail.
 
 ### Rules
 
@@ -79,7 +79,7 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 
 The warning [VIBE8713](/errors/VIBE8713) names the lint rules, compiler options and Vitest options that a new app has and this one does not.
 
-The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
+In `*.test.ts` and `*.spec.ts` files the step looks only for an `expect()` that cannot fail ([VIBE8305](/errors/VIBE8305)). To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 
 ```ts
 declare const api: { todos: { list(): Promise<unknown> } };

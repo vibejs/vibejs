@@ -246,6 +246,7 @@ describe('parseVitest', () => {
         },
       ],
       notRun: [],
+      files: ['src/app.test.ts'],
       passed: 1,
       failed: 1,
       skipped: 0,

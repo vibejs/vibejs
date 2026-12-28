@@ -13,12 +13,13 @@ const LINES = 10;
 /**
  * A Vitest reporter that `vibejs check` runs before the JSON one, which writes only `stack` for a
  * test and only `message` for a file. It adds the difference to the first and the stack to the
- * second. The settings of the projects are for VIBE8713.
+ * second. The settings of the projects are for VIBE8713 and VIBE8305.
  */
 // oxlint-disable-next-line import/no-default-export -- Vitest loads a reporter by its default export
 export default class FailureReporter implements Reporter {
   onInit({ projects }: Vitest): void {
     const settings = projects.map(({ config }): TestSettings => ({
+      exclude: config.exclude,
       requireAssertions: config.expect.requireAssertions === true,
       restoreMocks: config.restoreMocks,
     }));

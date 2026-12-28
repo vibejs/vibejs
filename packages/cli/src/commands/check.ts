@@ -12,7 +12,7 @@ import {
   parseTsc,
   parseVitest,
 } from '../check/parse.ts';
-import { reportNotRun } from '../check/not-run.ts';
+import { reportNotIncluded, reportNotRun } from '../check/not-run.ts';
 import {
   copies,
   copyName,
@@ -22,7 +22,12 @@ import {
   writeScripts,
 } from '../check/scripts.ts';
 import { PROJECTS } from '../check/reporter.ts';
-import { compilerSettings, lintSettings, testSettings } from '../check/settings.ts';
+import {
+  compilerSettings,
+  lintSettings,
+  testSettings,
+  type TestSettings,
+} from '../check/settings.ts';
 import type { CommandDef } from '../command.ts';
 import { LOCK } from '../contract/lock.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
@@ -414,6 +419,7 @@ export const check: CommandDef<CheckResult> = {
             ),
           ]
         : [];
+    const projects: TestSettings[] = JSON.parse(read(join(root, PROJECTS)) ?? '[]');
     const vitest =
       tests &&
       or8301(
@@ -423,7 +429,8 @@ export const check: CommandDef<CheckResult> = {
           ...report.diagnostics,
           ...failedRun,
           ...reportNotRun(root, report.notRun),
-          ...testSettings(root, JSON.parse(read(join(root, PROJECTS)) ?? '[]')),
+          ...reportNotIncluded(root, report.files, projects),
+          ...testSettings(root, projects),
         ],
       );
     // Without a test report there is no coverage to read.

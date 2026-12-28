@@ -160,19 +160,37 @@ The file differs from what oxfmt writes with the project's `.oxfmtrc.json`.
 
 - Fix the reported error and run `vibejs build` again.
 
-## VIBE8305: Test that does not run
+## VIBE8305: Test that checks nothing
 
-> The test "{name}" {how}, so it checks nothing.
+> {what}, so it checks nothing.
 
-A test with `skip`, `todo` or a true `skipIf()` counts as neither passed nor failed. The run stays green while the code that the test covers can be broken. `vibejs check` reports each test of the run that did not start, at its position. With `only`, which switches off all other tests of a file, the run fails.
+The run is green while the code that the test covers can be broken. `vibejs check` reports:
 
-A test without any assertion passes too. The lint config of the app template reports it with the oxlint rule `vitest/expect-expect`.
+- A test with `skip`, `todo` or a true `skipIf()`: it counts as neither passed nor failed. With `only`, which switches off all other tests of a file, the run fails.
+- A test file that no project of the Vitest config includes, such as `Page.spec.ts` when `include` has only `*.test.ts`. A file that `exclude` names is left out on purpose and is not reported.
+- An `expect()` that passes whatever the code does. `wrapper.find('.total')` returns a wrapper also when nothing matches, so `toBeTruthy()` always passes. The same holds for a value that is compared with itself, and for `not.toThrow()` on a function that returns a promise.
+
+A test without any assertion passes too. In a new app the lint rule `vitest/expect-expect` and the Vitest option `expect.requireAssertions` report it, and `vitest/no-commented-out-tests` reports a test in a comment.
 
 ### Fix
 
-- Remove `skip` and fix the test, or write the test that `todo` announces.
+- {fix}.
 - Delete the test when nothing needs it any more.
-- When the test cannot run on this machine, say why on the line before it: `// vibe-allow VIBE8305: reason`.
+- When a test cannot run on this machine or has to stay as it is, say why on the line before it: `// vibe-allow VIBE8305: reason`.
+
+### Example
+
+```ts
+import { mount } from '@usevibejs/ui/testing';
+import { expect, it } from 'vitest';
+import Cart from './Cart.vibe';
+
+it('shows the total', () => {
+  const wrapper = mount(Cart);
+  expect(wrapper.find('.total').exists()).toBe(true);
+  expect(wrapper.findAll('li')).toHaveLength(2);
+});
+```
 
 ## VIBE8401: Generated files differ
 
