@@ -1,7 +1,14 @@
 // Upstream: vuejs/core@bf5f0dd877dd3c23ce85c2cbc1dd771567e84c8c packages/runtime-dom/src/directives/vOn.ts (MIT)
+import { vibeError } from '../errors.gen.ts';
 import { hyphenate } from '../shared.ts';
+import { warn } from '../warn.ts';
 import { callWithAsyncErrorHandling } from './errorHandling.ts';
+import { reads, showState } from './fields.ts';
 import { currentInstance } from './instance.ts';
+import { nextTick } from './scheduler.ts';
+
+/** How many seconds a submit handler may run until an ignored submit is worth a warning. */
+const SLOW = 10;
 
 /**
  * Adds a listener to `el`, directly (no delegation) and for the element's lifetime. A throw or a
@@ -9,6 +16,10 @@ import { currentInstance } from './instance.ts';
  * handler'`. Codegen passes the `once`, `passive` and `capture` modifiers as `o`, and an inline
  * expression as a function that evaluates it when the event fires, so the listener never needs
  * rebinding.
+ *
+ * While the promise of a `submit` handler runs, the next submit is ignored, so a double click does
+ * not send twice. After a `change` handler, and the `useAsync()` that it runs again, the field shows
+ * its bound state again.
  */
 export function on(
   el: EventTarget,
@@ -17,11 +28,35 @@ export function on(
   o?: AddEventListenerOptions,
 ): void {
   const instance = currentInstance;
-  el.addEventListener(
-    ev,
-    (e) => callWithAsyncErrorHandling(fn, instance, 'native event handler', [e]),
-    o,
-  );
+  /** When the submit handler that still runs started. */
+  let since = 0;
+  const listener = (e: Event) => {
+    if (since) {
+      // The browser would load the page of the form.
+      e.preventDefault();
+      if (__DEV__) {
+        const seconds = Math.round((e.timeStamp - since) / 1000);
+        if (seconds >= SLOW) warn(vibeError('VIBE5405', { seconds }), instance);
+      }
+      return;
+    }
+    const result = callWithAsyncErrorHandling(fn, instance, 'native event handler', [e]);
+    if (ev === 'submit' && result instanceof Promise) {
+      since = e.timeStamp;
+      const done = () => (since = 0);
+      result.then(done, done);
+    } else if (ev === 'change') {
+      // The state that the handler wrote, or that it made stale, reaches the field first.
+      const show = async () => {
+        await nextTick();
+        await Promise.all(reads);
+        await nextTick();
+        showState(el);
+      };
+      Promise.resolve(result).then(show, show);
+    }
+  };
+  el.addEventListener(ev, listener, o);
 }
 
 const systemModifiers = ['ctrl', 'shift', 'alt', 'meta'];

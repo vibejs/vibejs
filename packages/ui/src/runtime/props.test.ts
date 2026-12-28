@@ -216,6 +216,24 @@ describe('emit', () => {
     expect(onPickItem).toHaveBeenCalledWith(3);
   });
 
+  test('returns a promise that waits for the listeners, so a form can wait for its parent', async () => {
+    let done = false;
+    const save = async () => {
+      await Promise.resolve();
+      done = true;
+    };
+    const { ctx } = create(
+      { __emits: ['save', 'pick'] },
+      { onSave: () => [save, () => {}], onPick: () => () => {} },
+    );
+    const result: unknown = ctx.emit('save');
+    expect(result).toBeInstanceOf(Promise);
+    await result;
+    expect(done).toBe(true);
+    const nothing: unknown = ctx.emit('pick');
+    expect(nothing).toBeUndefined();
+  });
+
   test('finds update:x listeners by the exact key, then in camelCase or hyphenated', () => {
     const exact = vi.fn<(...args: unknown[]) => void>();
     const hyphenated = vi.fn<(...args: unknown[]) => void>();

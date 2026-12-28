@@ -13,7 +13,7 @@ import {
   hyphenate,
   isMergedKey,
   isObject,
-  looseToNumber,
+  toNumber,
 } from '../shared.ts';
 import { warn } from '../warn.ts';
 import { callHandlers } from './errorHandling.ts';
@@ -194,7 +194,7 @@ function modifiersOf(instance: ComponentInstance, name: string): Record<string, 
  * does not declare warns VIBE5202.
  */
 export function createEmit(instance: ComponentInstance): EmitFn<Record<string, unknown[]>> {
-  return (event, ...args) => {
+  return (event, ...args): unknown => {
     if (__DEV__ && !instance.def.__emits?.includes(event)) {
       warn(vibeError('VIBE5202', { name: instance.name ?? 'Anonymous', event }), instance);
     }
@@ -204,10 +204,11 @@ export function createEmit(instance: ComponentInstance): EmitFn<Record<string, u
       names.push(`on${capitalize(hyphenate(event))}`);
       const { trim, number } = modifiersOf(instance, event.slice(7));
       if (trim) values = values.map((a) => (typeof a === 'string' ? a.trim() : a));
-      if (number) values = values.map((a) => (typeof a === 'string' ? looseToNumber(a) : a));
+      if (number) values = values.map((a) => (typeof a === 'string' ? toNumber(a) : a));
     }
     const handler = findRaw(instance.rawProps, names)?.();
-    callHandlers(handler, instance, 'component event handler', values);
+    // For `@submit="emit('save')"`: the form waits for the handler of the parent.
+    return callHandlers(handler, instance, 'component event handler', values);
   };
 }
 

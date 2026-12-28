@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui'
+import Field from './Field.vibe'
+const amount = ref(0)
+</script>
+
+<template>
+  <Field v-model.number="amount" />
+</template>

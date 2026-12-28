@@ -193,6 +193,7 @@ The compiler or the type check reports these places:
 
 - A template unwraps a ref that it reads from an import. Remove the `.value`: `{{ count.value }}` becomes `{{ count }}`.
 - A template that writes to a plain `let` is the error [VIBE2512](/errors/VIBE2512). Hold the value in a `ref()`.
+- `v-model.number`, and `v-model` on `<input type="number">`, give `undefined` for a field that is empty or holds no number. They used to give the text. Let the type of the ref allow it, `ref<number>()` or `ref<number | undefined>(0)`, and check the value before you send it.
 - A number as a `:style` length, such as `{ width: 100 }`, is a type error. Write the unit: `{ width: '100px' }`.
 
 ## New rules in vibejs check
@@ -224,6 +225,9 @@ UI:
 
 - `inject(key)` without a default [throws](#inject-throws-without-a-provider) when nothing provides the key.
 - A binding whose name is a DOM property sets the property, no longer an attribute: `:hidden="false"` shows the element, and `:innerHTML` sets the content. Write `.attr`, as in `:name.attr="value"`, when you need the attribute.
+- A form ignores a submit while the promise of its `submit` handler runs. A handler that may run twice at a time returns no promise: `@submit.prevent="void send()"`.
+- A checkbox, radio button or `<select>` with `:checked` or `:value` shows that state again after its `@change` handler. Write `:checked.attr` for a start value that the user changes and only the browser keeps.
+- A relative address in a template, such as `<img src="./logo.svg">`, is a file next to the component. For an address that the browser resolves against the page, write a binding: `:src="'./logo.svg'"`.
 - `useHead({ title })` replaces the `<title>` of `index.html`. It used to add a second one.
 - A rejection in an async event handler or lifecycle hook reaches `onErrorCaptured` and `app.config.errorHandler`. It used to be an unhandled rejection of the page.
 - An API call with `''`, `.` or `..` as a path param throws [VIBE9091](/errors/VIBE9091) and sends nothing.

@@ -2,6 +2,7 @@
 type Difference = { error: string } | { guide: string };
 
 const ON_THE_SERVER = 'Server HTML holds more';
+const EMPTY_NUMBER = '`v-model.number` gives `undefined` for a field that is empty';
 const BOOLEAN = 'A boolean prop that the parent does not pass is `undefined`';
 
 /**
@@ -48,6 +49,10 @@ export const differences: Record<string, Difference> = {
   // Deliberate: the types of props are gone when the app runs.
   'props of every kind': { guide: BOOLEAN },
   'an absent boolean prop and one that may be a string': { guide: BOOLEAN },
+  // Deliberate: the text of an empty field has no place in a model of numbers.
+  '.number': { guide: EMPTY_NUMBER },
+  'type="number"': { guide: EMPTY_NUMBER },
+  '.lazy.trim.number': { guide: EMPTY_NUMBER },
   // The values are read by `v-model` and mean nothing to the browser.
   'true-value and false-value': { guide: '`true-value` and `false-value` are not attributes' },
   // Vue's server drops these, and its page changes when it hydrates.

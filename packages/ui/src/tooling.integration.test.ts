@@ -29,6 +29,7 @@ const HELPERS = [
   'slotParams',
   'slot',
   'templateRef',
+  'toNumber',
   'defineComponent',
 ];
 

@@ -57,3 +57,15 @@ A length, a time or an angle in CSS needs its unit. The type of `:style` rejects
 
 - Write the unit, such as `{value}{unit}`.
 - Give the value its type, so that the type check finds the mistake.
+
+## VIBE5405: Submit ignored
+
+> The submit was ignored, because the submit handler has not finished after {seconds} seconds.
+
+While the promise that a `submit` handler returns runs, the form ignores the next submit, so a double click does not send twice. Here that promise is still pending after a long time, so the form looks dead to the user. This is a warning, printed in development builds only.
+
+### Fix
+
+- Let the promise of the handler settle in each case. A common cause is an `await` on a promise that nothing resolves.
+- Give a request a time limit: pass `AbortSignal.timeout(10_000)` as the `signal` of the call.
+- When a second submit is right while the first one runs, as in a chat, return no promise: `@submit.prevent="void send()"`.
