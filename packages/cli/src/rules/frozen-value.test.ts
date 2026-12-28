@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { runCases } from '../../test/rules.ts';
+import { runCases, runOn } from '../../test/rules.ts';
 
 /** A component: its script, and its template after `---`. */
 const component: Record<string, string> = {
@@ -35,7 +35,11 @@ const component: Record<string, string> = {
   'an alias': `const r = route; const id = /*!VIBE8704*/r.params.id; --- {{ id }}`,
 
   'reads in functions': `const id = computed(() => route.params.id); const { data, error } = useAsync(() => load(route.params.id)); function save() { const { name } = props.user; const n = id.value; load(name + n); } watch(() => props.title, (title) => load(title)); --- <b @click="save">{{ data?.name }} {{ error }} {{ props.title }}</b>`,
-  'values that are the first ones': `const draft = ref(props.title); const form = reactive({ ...props.user }); const copy = reactive({ name: props.user.name }); const initialTitle = props.title; const [state] = useState(props.title); useQuery({ key: ['a'], initial: props.title }); useForm({ defaultValues: { name: props.user.name } }); --- {{ draft }} {{ form.name }} {{ copy.name }} {{ initialTitle }} {{ state }}`,
+  'values that are the first ones': `const draft = ref(props.title); const form = reactive({ ...props.user }); const copy = reactive({ name: props.user.name }); const initialTitle = props.title; const [state] = useState(props.title); useQuery({ key: ['a'], initial: props.title }); useForm({ defaultValues: { name: props.user.name } }); --- <input v-model="draft" /> {{ form.name }} {{ copy.name }} {{ initialTitle }} {{ state }}`,
+  'the value of a ref in a pattern': `const user = ref({ name: '' }); const { value: one } = /*!VIBE8704*/user; const { value: { name } } = /*!VIBE8704*/user; const { length } = /*!VIBE8704*/props.title; for (const { at } of [{ at: 1 }]) load(at); const set = () => { user.value = { name: 'b' }; }; --- <b @click="set">{{ one.name }}{{ name }}{{ length }}</b>`,
+  'a pattern on the call': `const { query, hash } = /*!VIBE8704*/useRoute(); const { open } = /*!VIBE8704*/reactive({ open: 1 }); --- {{ query.tab }}{{ hash }}{{ open }}`,
+  'a ref that only copies': `const upper = ref(/*!VIBE8704*/props.title.toUpperCase()); const page = shallowRef(Number(/*!VIBE8704*/route.query.page)); const show = () => load(page.value); --- <b @click="show">{{ upper }}</b>`,
+  'a ref that starts with a value': `const a = ref(props.title); const b = ref(props.user); const c = ref(props.title); const d = ref(props.user.name); const initialSize = ref(props.title); const e = ref(props.items); const f = shallowRef(0); const g = ref(props.user.id); const { g: h } = { g }; const unused = ref(props.title); const change = () => { a.value = 'x'; b.value.name = 'x'; }; twice(c); --- <b @click="change">{{ a }}{{ b.name }}{{ c }}</b><input v-model="d" />{{ initialSize }}<i @click="e.push('a')">{{ e }}</i>{{ f }}{{ h }}`,
   'a comparison with the current value': `const loaded = props.title; const changed = computed(() => props.title !== loaded); --- {{ changed }}`,
   'a let that changes': `let id = props.title; watch(() => props.title, (title) => { id = title; }); let n = props.items.length; n++; function log() { load(id + n); } --- <b @click="log">x</b>`,
   'a ref that never changes': `const limit = ref(3); const max = limit.value; const page = shallowRef({ size: 1 }); const size = page.value.size; const list = ref([1]); const items = list.value; items.push(1); list.value.push(2); const user = ref({ name: '' }); const same = user.value; function rename() { user.value.name = 'a'; } --- {{ max }} {{ size }} {{ items.length }} <b @click="rename">{{ same.name }} {{ limit }}</b>`,
@@ -49,7 +53,7 @@ const component: Record<string, string> = {
 const destructured: Record<string, string> = {
   'a destructured prop': `const url = \`/users/\${/*!VIBE8704*/title}\`; --- {{ url }}`,
   'a destructured prop with a default': `const next = /*!VIBE8704*/size + 1; useUser(/*!VIBE8704*/title); --- {{ next }}`,
-  'destructured props where they are current': `const url = computed(() => title + size); const draft = ref(title); --- {{ url }} {{ title }} {{ size }} {{ draft }}`,
+  'destructured props where they are current': `const url = computed(() => title + size); const draft = ref(title); const height = initialSize * 2; --- {{ height }} {{ url }} {{ title }} {{ size }} <input v-model="draft" />`,
 };
 
 const composables: Record<string, string> = {
@@ -106,7 +110,9 @@ beforeAll(async () => {
       '.vibe',
       destructured,
       files,
-      vue(`const { title, size = 1 } = defineProps<{ title: string; size?: number }>();`),
+      vue(
+        `const { title, size = 1, initialSize = 1 } = defineProps<{ title: string; size?: number; initialSize?: number }>();`,
+      ),
     ),
     await runCases('.ts', composables, files, (source) => `${IMPORTS}${source}\n`),
   ];
@@ -122,3 +128,41 @@ describe('VIBE8704', () => {
     expect(reported.toSorted()).toEqual(marked.toSorted());
   });
 });
+
+const page = (route: string) => `<script setup lang="ts">
+import { useRoute } from '@usevibejs/ui/router';
+const route = useRoute(${route});
+const id = route.params.id;
+const { params } = useRoute(${route});
+const { tab } = route.query;
+</script>
+
+<template><p>{{ id }}{{ params }}{{ tab }}</p></template>
+`;
+it('allows a param in a page, because each path has a page of its own', async () => {
+  const { diagnostics } = await runOn({
+    'ui/src/routes.ts': `import { defineRoutes } from '@usevibejs/ui/router';
+export const routes = defineRoutes([
+  { path: '/users/:id', name: 'user', component: () => import('./UserPage.vibe') },
+  { path: '/files/:id', name: 'file', component: () => import('./FilePage.vibe'), reuse: true },
+  { path: '/about', component: () => import('./AboutPage.vibe') },
+]);
+declare module '@usevibejs/ui/router' {
+  interface Register { routes: typeof routes }
+}
+`,
+    'ui/src/UserPage.vibe': page(''),
+    'ui/src/UserCard.vibe': page("'user'"),
+    'ui/src/FilePage.vibe': page("'file'"),
+    'ui/src/AboutPage.vibe': page(''),
+    'ui/src/Menu.vibe': page(''),
+    'tsconfig.json': '{ "extends": "./tsconfig.options.json", "include": ["ui"] }',
+  });
+  const lines = (name: string) =>
+    diagnostics
+      .filter((d) => d.file === `ui/src/${name}.vibe` && d.code === 'VIBE8704')
+      .map((d) => d.range.start.line + 1);
+  expect(lines('UserPage')).toEqual([6]);
+  expect(lines('UserCard')).toEqual([6]);
+  for (const name of ['FilePage', 'AboutPage', 'Menu']) expect(lines(name)).toEqual([4, 5, 6]);
+}, 60_000);

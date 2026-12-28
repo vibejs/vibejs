@@ -8,12 +8,16 @@ import type { Checker } from 'typescript/sync';
 import { rel } from '../check/parse.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
+import { address } from './address.ts';
 import { apiResult } from './api-result.ts';
 import { deadLink } from './dead-link.ts';
 import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
 import { frozenValue } from './frozen-value.ts';
 import { inPlace } from './in-place.ts';
+import { lifetime } from './lifetime.ts';
+import { screen } from './screen.ts';
+import { unusedDeclaration } from './unused-declaration.ts';
 import { refCondition } from './ref-condition.ts';
 import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
@@ -37,12 +41,16 @@ export interface RuleContext {
 export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
 const RULES: Rule[] = [
+  address,
   apiResult,
   deadLink,
   declaredErrors,
   formSubmit,
   frozenValue,
   inPlace,
+  lifetime,
+  screen,
+  unusedDeclaration,
   wrongId,
   refCondition,
   sharedState,

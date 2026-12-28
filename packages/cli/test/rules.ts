@@ -70,7 +70,8 @@ export async function runOn(files: Record<string, string>): Promise<RuleRun> {
 
 /**
  * Runs the rules once on all `cases`, each a file named by its title, over the shared `files`.
- * Returns the locations reported in a case, and those marked in it with a comment `!VIBE####`.
+ * Returns the locations reported in a case, and those marked in it with a comment `!VIBE####`. Only
+ * the codes that some case marks count: the code of a case can be wrong for another rule.
  */
 export async function runCases(
   extension: '.ts' | '.vibe',
@@ -81,13 +82,16 @@ export async function runCases(
   const titles = Object.keys(cases);
   const path = (title: string) => `src/case${titles.indexOf(title)}${extension}`;
   const sources = new Map(titles.map((title) => [title, wrap(cases[title])]));
+  const codes = Object.values(cases)
+    .join()
+    .match(/(?<=\/\*!)VIBE\d+/g)!;
   const { diagnostics } = await runOn({
     ...files,
     ...Object.fromEntries(titles.map((title) => [path(title), sources.get(title)!])),
   });
   return (title) => ({
     reported: diagnostics
-      .filter((d) => d.file === path(title))
+      .filter((d) => d.file === path(title) && codes.includes(d.code))
       .map((d) => `${d.code} ${d.range.start.line}:${d.range.start.character}`),
     marked: sources
       .get(title)!

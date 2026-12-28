@@ -1,13 +1,17 @@
-import type { Identifier, Node } from 'typescript/ast';
+import type { Identifier, Node, PropertyAccessExpression } from 'typescript/ast';
 import type { RuleContext } from './engine.ts';
 
 interface Template {
   /** Whether `node` is `(value);`, which is how the virtual code of a template shows a value. */
   isShown: (node: Node) => boolean;
+  /** Whether `node` is in the virtual code of a template: a block after the script. */
+  isInTemplate: (node: Node) => boolean;
   /** The variable that the template reads for `node`, the name of a value in the script. */
   nameInTemplate: (node: Node) => Identifier | undefined;
   /** The opposite: the name in the script of `node`, which declares a variable of the template. */
   nameInScript: (node: Node) => Node | undefined;
+  /** Each `__vibe_w.name` in the file of `node`, which is how a template writes to its variable. */
+  writesInTemplate: (node: Node) => PropertyAccessExpression[];
 }
 
 /** Reads the virtual code that `@usevibejs/language-tools` generates for a template. */
@@ -16,6 +20,10 @@ export const template = ({ ts }: Pick<RuleContext, 'ts'>): Template => ({
     ts.isExpressionStatement(node) &&
     ts.isParenthesizedExpression(node.expression) &&
     node.getSourceFile().spanMap !== undefined,
+
+  isInTemplate: (node) =>
+    node.getSourceFile().spanMap !== undefined &&
+    ts.isBlock(ts.findAncestor(node, (n) => ts.isSourceFile(n.parent))!),
 
   // `const __vibe_setup = { a }; { const { a } = __vibe.unrefs(__vibe_setup); … }`
   nameInTemplate(node) {
@@ -57,5 +65,17 @@ export const template = ({ ts }: Pick<RuleContext, 'ts'>): Template => ({
     };
     visit(statements[statements.findIndex((s) => s === block) - 1]);
     return name;
+  },
+
+  writesInTemplate(node) {
+    const file = node.getSourceFile();
+    const text = `__vibe_w.${node.getText()}`;
+    const found: PropertyAccessExpression[] = [];
+    const visit = (child: Node): void => {
+      if (ts.isPropertyAccessExpression(child) && child.getText() === text) found.push(child);
+      else child.forEachChild(visit);
+    };
+    if (file.text.includes(text)) visit(file);
+    return found;
   },
 });

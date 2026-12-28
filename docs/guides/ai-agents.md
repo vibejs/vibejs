@@ -57,20 +57,23 @@ The `lint` and `format` steps also cover the script of each `.vibe` file. The te
 
 The `rules` step of `vibejs check` reports code that is valid TypeScript but fails without a message, using the types of the script and the templates. Each finding is an error:
 
-| Code                         | Reports                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.                           |
-| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.                             |
-| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.                            |
-| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once.                      |
-| [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with. |
-| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                |
-| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                |
-| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                       |
-| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                |
-| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
-| [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
-| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
+| Code                         | Reports                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.                                                                                  |
+| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.                                                                                    |
+| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have, or that loads the app again; a missing picture; text in a query without encoding. |
+| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once, also into a ref that nobody writes.                                         |
+| [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with.                                                        |
+| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                                                                       |
+| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                                                                       |
+| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                                                                              |
+| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                                                                       |
+| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.                                                              |
+| [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks, or of data that belongs to other code, such as a prop.                            |
+| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                                                                            |
+| [VIBE8719](/errors/VIBE8719) | Code that the screen does not follow: a plain `let`, the clock in a `computed()`, a read after `await`.                        |
+| [VIBE8720](/errors/VIBE8720) | An interval, listener, timer or connection that nothing stops, and an old answer that replaces a new one.                      |
+| [VIBE8721](/errors/VIBE8721) | A prop that the component never reads, and an event that it never emits.                                                       |
 
 The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 
