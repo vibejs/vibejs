@@ -87,6 +87,18 @@ A route whose `access` is not `'public'` needs a guard that lets only those call
 - When everyone may call the route, declare `access: 'public'` in the contract.
 - In a test, pass the same options as the application, such as `...appOptions`.
 
+## VIBE9313: Guard on a public route
+
+> {controller}.{method} has the guard {guard}, which grants `{access}`, but its route {route} is public.
+
+`access: 'public'` means that everyone may call the route. A guard that grants an access lets only some callers through, so one of the two is wrong. Nothing else would notice it: a guard that lets everyone pass on a public route, as the one of `@usevibejs/auth` does, leaves the route open although its code looks protected. This error is about the guards of the method, and about those of a controller whose routes are all public. A guard in `AppOptions.guards` may see public routes.
+
+### Fix
+
+- When only some callers may use {route}, declare their access in the contract, such as `access: 'user'`.
+- When everyone may call it, remove {guard} from the `@UseGuards()` of {method} or {controller}.
+- When {guard} does not decide who may call a route, remove `static readonly access` from its class.
+
 ## VIBE9310: Handler named after another route
 
 > The method {controller}.{method} handles the route `{route}`, but `{method}` is another route of the contract.

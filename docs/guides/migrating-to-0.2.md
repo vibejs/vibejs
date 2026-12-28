@@ -71,7 +71,7 @@ A route definition has a new required field, `access`. It says who may call the 
 
    A guard that grants more than one access has a list: `static readonly access = ['user', 'admin']`. A guard that does not check the caller, such as a rate limit, gets no field. For a guard class that a library returns, extend it: `class UserGuard extends createAuthGuard(auth) { static readonly access = 'user'; }`.
 
-3. Run `vibejs check`. It reports every route that is not public and has no guard for its access ([VIBE9309](/errors/VIBE9309)). Add the name to its guard, add the missing guard, or declare the route `'public'` when everyone may call it.
+3. Run `vibejs check`. It reports every route that is not public and has no guard for its access ([VIBE9309](/errors/VIBE9309)). Add the name to its guard, add the missing guard, or declare the route `'public'` when everyone may call it. It also reports a public route that has such a guard on its handler ([VIBE9313](/errors/VIBE9313)): one of the two is wrong.
 
 A test that builds single modules needs the guards of the app too. Pass `...appOptions` to `Test.createTestingModule()`.
 

@@ -1,4 +1,4 @@
-import type { Route } from '@usevibejs/contract';
+import type { Route, RouteDef } from '@usevibejs/contract';
 import { providerRecord, type Provider, type ProviderRecord, type Scope } from '../di/injector.ts';
 import { tokenName, type Class, type Token } from '../di/token.ts';
 import { vibeError } from '../errors.gen.ts';
@@ -77,6 +77,8 @@ const isDynamic = (value: unknown): value is DynamicModule =>
   typeof value === 'object' && value !== null && 'module' in value;
 const moduleClass = (imp: ModuleImport): Class => (isDynamic(imp) ? imp.module : imp);
 const routeName = (route: Route): string => `${route.method} ${route.path}`;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every route def is a RouteDef
+const isPublic = (route: Route): boolean => (route.def as RouteDef).access === 'public';
 
 /** The record that `node` exports for `token`, directly or through a re-exported module. */
 function exported(node: Node, token: Token<unknown>): ProviderRecord | undefined {
@@ -126,7 +128,7 @@ function requiresForRoot(cls: Class, options: ModuleOptions): boolean {
 
 type Contract = Readonly<Record<string, Route>>;
 
-/** Binds every route of a controller's contract to its handler (VIBE9303-9306 and VIBE9310). */
+/** Binds every route of a controller's contract to its handler (VIBE9303-9306, 9310 and 9313). */
 function bind(
   controller: ProviderRecord,
   meta: ClassMeta,
@@ -160,6 +162,18 @@ function bind(
     }
     const { guards, interceptors, filters, metadata } = meta.enhancers;
     const method = meta.methods.get(key);
+    // A guard of the class is right as long as one of its routes is not public.
+    const own = [...(method?.guards ?? []), ...(routes.every(isPublic) ? guards : [])];
+    const guard = isPublic(route) && own.find((cls) => Reflect.get(cls, 'access') !== undefined);
+    if (guard) {
+      throw vibeError('VIBE9313', {
+        controller: name,
+        method: String(key),
+        route: routeName(route),
+        guard: tokenName(guard),
+        access: [Reflect.get(guard, 'access')].flat().join(', '),
+      });
+    }
     return {
       route,
       key,

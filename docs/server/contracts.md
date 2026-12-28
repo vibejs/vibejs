@@ -104,7 +104,7 @@ Every route says who may call it. `access` is required and has no default, not e
 - `access: 'public'` means that everyone may call the route.
 - Any other name, such as `'user'` or `'admin'`, means that a [guard](./pipeline.md#guards) lets only those callers through. The guard class names what it grants with `static readonly access`.
 
-A route whose name no guard grants stops the application at the start, and `vibejs check` reports it ([VIBE9309](/errors/VIBE9309)). `vibejs routes` lists the access of each route.
+A route whose name no guard grants stops the application at the start, and `vibejs check` reports it ([VIBE9309](/errors/VIBE9309)). So does a public route with a guard of its own that grants an access ([VIBE9313](/errors/VIBE9313)). `vibejs routes` lists the access of each route.
 
 ## Stale reads
 

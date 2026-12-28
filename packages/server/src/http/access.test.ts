@@ -68,17 +68,56 @@ describe('the access of a route', () => {
   });
 
   it('is not granted by a guard on another handler', () => {
-    @Controller(things)
-    class ThingsController {
-      @Handle(things.open)
+    const two = defineContract('/two', {
+      first: get('/first', { access: 'user' }),
+      second: get('/second', { access: 'user' }),
+    });
+    @Controller(two)
+    class TwoController {
+      @Handle(two.first)
       @UseGuards(UserGuard)
-      open(): void {}
-      @Handle(things.mine)
-      mine(): void {}
+      first(): void {}
+      @Handle(two.second)
+      second(): void {}
     }
-    @Module({ controllers: [ThingsController] })
+    @Module({ controllers: [TwoController] })
     class AppModule {}
-    expect(() => inspect(AppModule)).toThrow(denied);
+    expect(() => inspect(AppModule)).toThrow(
+      expect.objectContaining({
+        code: 'VIBE9309',
+        args: expect.objectContaining({ method: 'second' }),
+      }),
+    );
+  });
+
+  it('throws VIBE9313 for a public route with a guard that grants an access', () => {
+    const pages = defineContract('/pages', { home: get('/', { access: 'public' }) });
+    const build = (onClass: readonly GuardClass[], onMethod: readonly GuardClass[]) => {
+      @Controller(pages)
+      @UseGuards(...onClass)
+      class PagesController {
+        @Handle(pages.home)
+        @UseGuards(...onMethod)
+        home(): void {}
+      }
+      @Module({ controllers: [PagesController] })
+      class AppModule {}
+      return inspect(AppModule, { guards: [UserGuard] }).routes;
+    };
+    const open = expect.objectContaining({
+      code: 'VIBE9313',
+      args: {
+        controller: 'PagesController',
+        method: 'home',
+        route: 'GET /pages',
+        guard: 'StaffGuard',
+        access: 'admin, user',
+      },
+    });
+    expect(() => build([], [Guard, StaffGuard])).toThrow(open);
+    expect(() => build([StaffGuard], [])).toThrow(open);
+    // These decide nothing about the caller.
+    expect(build([Guard], [Guard])).toHaveLength(1);
   });
 
   it('throws VIBE9308 for a route without it, for code that was not type-checked', () => {
