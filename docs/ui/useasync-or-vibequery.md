@@ -17,25 +17,22 @@ Start with `useAsync()`. Use VibeQuery when several components show the same dat
 | The user comes back to the page      | It loads again, and shows nothing until then           | It shows the cached data, and loads again when the data is stale      |
 | A failed request                     | `error` is set at once                                 | It tries again first; `retry` changes this                            |
 | Loads again when                     | A value that it read changes, or a call makes it stale | The key changes, the window gets the focus, or you invalidate the key |
-| A call whose route has `invalidates` | Loads again by itself                                  | Does nothing yet; call `invalidateQueries()`                          |
+| A call whose route has `invalidates` | Loads again by itself                                  | Loads again by itself, when its function passes on the `signal`       |
 | Pages of a list, optimistic updates  | You write them                                         | `useInfiniteQuery()`, `optimisticMutation()`                          |
 
 ## VibeQuery with the API client
 
-A call of the API client never throws, but a query fails only when its function throws. `fromApiResult()` turns a failed result into an error with the `code` of the failure:
+A call of the API client never throws, but a query fails only when its function throws. `routeQuery()` makes the whole query from a GET route: its key, a function that turns a failed result into an error with the `code` of the failure, and the types. vibe.js 0.2 needs VibeQuery 0.2, which has it:
 
 ```txt
 <script setup lang="ts">
 import { inject } from '@usevibejs/ui';
 import { useQuery } from '@usevibejs/query';
-import { fromApiResult } from '@usevibejs/query/contract';
+import { routeQuery } from '@usevibejs/query/contract';
 import { API } from '../api.ts';
 
 const api = inject(API);
-const users = useQuery({
-  queryKey: ['users'],
-  queryFn: ({ signal }) => fromApiResult(api.users.list(undefined, { signal })),
-});
+const users = useQuery(() => routeQuery(api.users.list));
 </script>
 
 <template>
@@ -48,7 +45,7 @@ const users = useQuery({
 ```
 
 - Read `users.data` from the object. `const { data } = useQuery(…)` copies the value once, and the copy does not change. This is different from `useAsync()`, which returns refs.
-- VibeQuery does not react to the [`invalidates`](../server/contracts.md#stale-reads) of a contract yet. After a change, name the keys that are old: `await client.invalidateQueries({ queryKey: ['users'] })`, with `client` from `useQueryClient()`.
+- VibeQuery knows which route a query reads from the `signal` that its function passes on, and loads it again after a call that names the route in [`invalidates`](../server/contracts.md#stale-reads). `routeQuery()` does this. In a function of your own, write `({ signal }) => fromApiResult(api.users.list(undefined, { signal }))`.
 - `vibejs check` reports a `useAsync()` whose `error` nobody sees. It does not look at `useQuery()`, so make sure that each query shows its failure.
 
 Both can be in one app. `useAsync()` does not read the cache of VibeQuery, so data that a page loads with one of them does not change when the other one loads it again.
