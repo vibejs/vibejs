@@ -92,7 +92,7 @@ describe('reactivity/ref', () => {
   });
 
   it('should work without initial value', () => {
-    const a = ref<number>();
+    const a = ref();
     let dummy;
     effect(() => {
       dummy = a.value;

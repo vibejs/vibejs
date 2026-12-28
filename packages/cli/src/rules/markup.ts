@@ -25,10 +25,10 @@ export function* elements(
   }
 }
 
-export const attribute = (el: ElementNode, name: string): AttributeNode | undefined =>
+const attribute = (el: ElementNode, name: string): AttributeNode | undefined =>
   el.props.find((p): p is AttributeNode => p.type === 6 && p.name === name);
 
-export const directives = (el: ElementNode, name: string): DirectiveNode[] =>
+const directives = (el: ElementNode, name: string): DirectiveNode[] =>
   el.props.filter((p): p is DirectiveNode => p.type === 7 && p.name === name);
 
 export const directive = (el: ElementNode, name: string): DirectiveNode | undefined =>

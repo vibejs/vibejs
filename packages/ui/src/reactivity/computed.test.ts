@@ -37,7 +37,7 @@ describe('reactivity/computed', () => {
 
   it('pass oldValue to computed getter', () => {
     const count = ref(0);
-    const oldValue = ref<unknown>();
+    const oldValue = ref();
     const curValue = computed((pre) => {
       oldValue.value = pre;
       return count.value;

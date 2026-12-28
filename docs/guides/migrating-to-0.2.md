@@ -208,8 +208,6 @@ The compiler or the type check reports these places:
 | `{{ count && 'Some' }}`             | `{{ count > 0 ? 'Some' : '' }}`                              |
 | ``:to="`/todos/${id}`"``, no id yet | `v-if="id"` on the element, or a default as in `${id ?? ''}` |
 
-`ref()` without a value holds `undefined`, no longer `any`: write `ref<Todo>()`.
-
 ## New rules in vibejs check
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:
