@@ -248,7 +248,11 @@ export const unattached: Rule = ({ ts, checker, root, own, sources, report }) =>
         : node.expression;
       const call = unwrap(ts, whole);
       if (isShown(node) || !(ts.isCallExpression(call) || ts.isNewExpression(call))) return;
-      const kind = kindOf(typeOf(whole));
+      const type = typeOf(whole);
+      // `Object.assign(window, { … })` and `provide(child)` give back what they got.
+      const parts = [type, ...(type.isIntersectionType() ? type.getTypes() : [])];
+      if (call.arguments?.some((e) => parts.some((part) => part.id === typeOf(e).id))) return;
+      const kind = kindOf(type);
       if (kind && creates(call)) fail(call, call.getText().replace(/\s+/g, ' '), kind);
     } else if (ts.isVariableDeclaration(node)) {
       if (!node.initializer || !ts.isIdentifier(node.name)) return;
