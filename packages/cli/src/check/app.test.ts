@@ -403,6 +403,29 @@ describe('the accepted contract', () => {
     expect(lock()).toBe(before);
   });
 
+  it('wants the name of each route that is open to everyone now', async () => {
+    const run = (...names: string[]) =>
+      contract.run(
+        { values: names.length ? { public: names } : {}, positionals: ['accept'] },
+        testCtx(root).ctx,
+      );
+    write(api(''));
+    await accept();
+    const before = lock().replace('"access": "public"', '"access": "user"');
+    writeFileSync(join(root, LOCK), before);
+    const route = Object.keys(JSON.parse(before))[0];
+    const refused = await run('GET /other');
+    expect(refused).toMatchObject({
+      ok: false,
+      changes: [`looser: ${route}: everyone may call it now, was access "user"`],
+      next: [`vibejs contract accept --public "${route}"`],
+      error: { code: 'VIBE8506', message: expect.stringContaining(`\`${route}\``) },
+    });
+    expect(lock()).toBe(before);
+    expect(await run()).toMatchObject({ ok: false });
+    expect(await run(route)).toMatchObject({ ok: true, op: 'update' });
+  });
+
   it('cuts a long list of changes', async () => {
     write(api(''));
     writeFileSync(

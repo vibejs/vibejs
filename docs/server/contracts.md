@@ -153,7 +153,7 @@ Besides the declared codes, every route can answer the built-in codes `BAD_REQUE
 
 ## Accepted contract
 
-`contracts.lock.json` holds the contract that the app last agreed on. `vibejs check` fails when a route no longer matches it, for example because a validation is gone or a route became public, and says what is looser or stricter for callers. When the change is intended, run `vibejs contract accept` and commit the file with it ([Contract changes](../guides/ai-agents.md#contract-changes)).
+`contracts.lock.json` holds the contract that the app last agreed on. `vibejs check` fails when a route no longer matches it, for example because a validation is gone or a route became public, and says what is looser or stricter for callers. When the change is intended, run `vibejs contract accept` and commit the file with it. A route that becomes public has to be named with `--public` ([Contract changes](../guides/ai-agents.md#contract-changes)).
 
 ## Schema libraries
 

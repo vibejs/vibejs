@@ -174,6 +174,13 @@ function compareRoute(a: Json, b: Json, say: Say): void {
   }
 }
 
+/** The routes that needed a login before and are open to everyone now. */
+export const newlyPublic = (before: Contract, after: Contract): string[] =>
+  keys(before).filter((route) => {
+    const [a, b] = [own(before, route), own(after, route)];
+    return isJson(a) && isJson(b) && !isPublic(a.access) && isPublic(b.access);
+  });
+
 /** Says in one line each what became looser or stricter for the callers. */
 export function compareContracts(before: Contract, after: Contract): string[] {
   return keys(before, after).flatMap((route) => {

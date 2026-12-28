@@ -1,5 +1,6 @@
 import type { CommandDef } from '../command.ts';
 import { unknownParts } from '../contract/describe.ts';
+import { newlyPublic } from '../contract/diff.ts';
 import { changeLines, contractOf, LOCK, readLock, writeLock } from '../contract/lock.ts';
 import { loadAppModule, loadError, withServerRunner } from '../dev/app-module.ts';
 import { vibeError } from '../errors.gen.ts';
@@ -18,13 +19,20 @@ export interface ContractResult extends JsonEnvelope {
 export const contract: CommandDef<ContractResult> = {
   name: 'contract',
   summary: `Accept the API contract of the app: write it to ${LOCK}, which \`vibejs check\` compares with the code.`,
-  usage: 'vibejs contract accept',
-  examples: ['vibejs contract accept'],
-  options: {},
+  usage: 'vibejs contract accept [--public <route>]',
+  examples: ['vibejs contract accept', 'vibejs contract accept --public "GET /api/projects/:id"'],
+  options: {
+    public: {
+      type: 'string',
+      multiple: true,
+      description:
+        'A route that needed a login and is meant to be open to everyone now, such as "GET /api/projects/:id". Name each one.',
+    },
+  },
   positionals: [
     { name: 'action', required: true, values: ['accept'], example: 'vibejs contract accept' },
   ],
-  async run({ positionals: [action] }, ctx) {
+  async run({ values, positionals: [action] }, ctx) {
     const base = {
       command: 'contract',
       version: ctx.version,
@@ -49,6 +57,15 @@ export const contract: CommandDef<ContractResult> = {
       );
       const before = readLock(root);
       const changes = before ? changeLines(before, after) : [];
+      const named = [values.public].flat();
+      const open = before ? newlyPublic(before, after).filter((r) => !named.includes(r)) : [];
+      if (open.length) {
+        const result = failed(vibeError('VIBE8506'), [
+          `vibejs contract accept ${open.map((route) => `--public "${route}"`).join(' ')}`,
+        ]);
+        const message = `Nothing is accepted yet. These routes needed a login and are open to everyone now: ${open.map((r) => `\`${r}\``).join(', ')}. When each of them is meant to be public, name it with \`--public\`; otherwise give it its \`access\` back.`;
+        return { ...result, changes, error: { ...result.error!, message } };
+      }
       const op = before === undefined ? 'create' : before && !changes.length ? 'skip' : 'update';
       if (op !== 'skip') writeLock(root, after);
       const unknown = unknownParts(after).map(({ part, reason }) => `the ${part}: ${reason}`);
