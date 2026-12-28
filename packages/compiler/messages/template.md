@@ -207,6 +207,17 @@ Which directive applies first is easy to misread, so the two must be on separate
 - Remove the value of `v-else`.
 - Write `v-else-if` to test a condition.
 
+## VIBE2105: Condition that an earlier branch has
+
+> An earlier branch of this chain has the condition `{condition}` too, so this one never renders.
+
+A `v-if` chain renders the first branch whose condition holds. A second branch with the same condition is most often a copy whose condition was not changed.
+
+### Fix
+
+- Write the condition that this branch is for: `v-else-if="todos.length === 0"`.
+- Remove the branch when the first one is enough.
+
 ## VIBE2201: v-for without expression
 
 > `v-for` needs an expression.
@@ -288,7 +299,8 @@ The modifiers are `stop`, `prevent`, `self`, `exact`, `ctrl`, `alt`, `shift`, `m
 ### Fix
 
 - Fix the spelling of `.{modifier}`.
-- Check the key inside the handler.
+- Write the name of a key, not its code: `@keydown.enter`, not `@keydown.13`.
+- Check any other key inside the handler, with `event.key` or `event.code`.
 
 ## VIBE2305: Modifier on a component event
 
@@ -299,6 +311,17 @@ A component event calls its handler with the emitted values, not with a DOM even
 ### Fix
 
 - Remove `.{modifier}` and handle the case inside the handler.
+
+## VIBE2306: .passive with .prevent
+
+> `.passive` promises the browser not to prevent the event, so `.prevent` does nothing.
+
+The browser ignores `preventDefault()` in a passive listener and prints a warning, so the page scrolls although the template says otherwise.
+
+### Fix
+
+- Remove `.passive` when the event must be prevented.
+- Remove `.prevent` when the listener only watches.
 
 ## VIBE2401: v-bind without value
 

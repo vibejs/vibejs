@@ -7,7 +7,7 @@ const __vibe_setup = { html };
 {
   const { html } = __vibe.unrefs(__vibe_setup);
   __vibe.el(__vibe.tags.div)({ innerHTML: html });
-  __vibe.el(__vibe.tags.p)({ textContent: html, 'text-content': html });
+  __vibe.el(__vibe.tags.p)({ textContent: __vibe.text(html), 'text-content': html });
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

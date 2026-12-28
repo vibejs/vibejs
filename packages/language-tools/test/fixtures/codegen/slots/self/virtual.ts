@@ -8,7 +8,7 @@ const __vibe_setup = { node };
 {
   const { node } = __vibe.unrefs(__vibe_setup);
   var __vibe_s0 = ({ node: node });
-    (node.label);
+    __vibe.text(node.label);
   for (const [child] of __vibe.vFor(node.children)) {
     var __vibe_c0 = __vibe.component(__vibe_self)({ key: child.label, node: child });
       {

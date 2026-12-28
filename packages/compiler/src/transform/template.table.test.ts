@@ -19,6 +19,7 @@ const rows: [string, string, string][] = [
   ['VIBE2104', '<p v-if="text"></p><p v-else="text"></p>', '1:33-1:46'],
   ['VIBE2201', '<p v-for></p>', '1:14-1:19'],
   ['VIBE2202', '<p v-for="items"></p>', '1:21-1:26'],
+  ['VIBE2105', '<p v-if="text"></p><p v-else-if="text"></p>', '1:33-1:49'],
   ['VIBE2203', '<p v-for="i in items"></p>', '1:14-1:32'],
   [
     'VIBE2204',
@@ -29,6 +30,9 @@ const rows: [string, string, string][] = [
   ['VIBE2302', '<p v-on="text"></p>', '1:14-1:25'],
   ['VIBE2303', '<p @[text]="count++"></p>', '1:15-1:21'],
   ['VIBE2304', '<p @click.foo="count++"></p>', '1:21-1:24'],
+  ['VIBE2304', '<p @keydown.entr="count++"></p>', '1:23-1:27'],
+  ['VIBE2304', '<p @keydown.13="count++"></p>', '1:23-1:25'],
+  ['VIBE2306', '<p @wheel.passive.prevent="count++"></p>', '1:14-1:46'],
   ['VIBE2305', '<Item @pick.stop="count++" />', '1:23-1:27'],
   ['VIBE2401', '<p :foo-bar></p>', '1:14-1:22'],
   ['VIBE2402', '<p :title.foo="text"></p>', '1:21-1:24'],
@@ -123,6 +127,9 @@ describe('diagnostic variants', () => {
     ['<slot :ref="Form.set" v-bind />', ['VIBE2608', 'VIBE2401']],
     ['<slot :a.prop="text" v-show="text" />', ['VIBE2402', 'VIBE2706']],
     ['<p v-if="text" v-else></p>', []],
+    ['<p v-if="Form.set()"></p><p v-else-if="Form.set()"></p><p v-else></p>', []],
+    ['<p v-if="text"></p><p v-if="text"></p>', []],
+    ['<p @keydown.q.f1.media-play.page-down="count++" @wheel.passive="count++"></p>', []],
     ['<template v-for="i in items" :key="i.id" v-memo="[i]"></template>', ['VIBE2906']],
     [
       '<template v-if="text" ref="box" :class="text" v-model="text" v-focus></template>',

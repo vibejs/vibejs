@@ -3,6 +3,7 @@ import {
   identifiersOf,
   isAllowedGlobal,
   isSimpleHandler,
+  piecesOf,
 } from '@usevibejs/compiler';
 import { Preset, type CodeBuilder } from './builder.ts';
 
@@ -159,13 +160,28 @@ export function expression(
   // A pattern (a v-for alias) is walked as an assignment target; the names it declares stay as they are.
   const walked = pattern ? `[${text}] = []` : target ? `(${text}) = 0` : text;
   const offset = pattern || target ? start - 1 : start;
+  // `${a}` becomes `${__vibe.piece(a)}`, which checks that the value has a text.
+  const calls = piecesOf(pattern || target ? '' : text)
+    .flatMap(([from, to]): [number, string][] => [
+      [start + from, '__vibe.piece('],
+      [start + to, ')'],
+    ])
+    .toSorted((x, y) => x[0] - y[0]);
+  const plain = (from: number, to: number) => {
+    while (calls.length > 0 && calls[0][0] <= to) {
+      const [place, code] = calls.shift()!;
+      b.verbatim(from, place, expr).add(code);
+      from = place;
+    }
+    b.verbatim(from, to, expr);
+  };
   eachIdentifier(walked, offset, (name, from, to, { local, writeRoot }) => {
     if (local || locals.has(name) || (pattern && writeRoot)) return;
     const setup = names.setup.has(name);
     if (!setup && !names.ctx.has(name)) {
       if (isAllowedGlobal(name)) return;
       names.unknown = true;
-      b.verbatim(at, from, expr);
+      plain(at, from);
       // `{ a }` becomes `{ a: __vibe_unknown.a }`; the error is on the value.
       const short = shorthand(walked, from - offset);
       if (short) b.verbatim(from, to, expr).add(': ');
@@ -175,7 +191,7 @@ export function expression(
       return;
     }
     (setup ? names.usedSetup : names.usedCtx).add(name);
-    b.verbatim(at, from, expr);
+    plain(at, from);
     if (writeRoot) {
       // An Atom on the empty range before the name, so an assignment error lands on the name.
       b.atom(setup ? '__vibe_w.' : '__vibe_ctx.', from, from, Preset.NONE);
@@ -185,7 +201,7 @@ export function expression(
     b.verbatim(from, to, features ?? Preset.BOUND);
     at = to;
   });
-  b.verbatim(at, end, expr);
+  plain(at, end);
   // A line comment would swallow the synthesized code that follows.
   if (text.includes('//')) b.add('\n');
 }

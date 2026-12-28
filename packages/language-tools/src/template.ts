@@ -307,7 +307,7 @@ function untyped(node: TemplateChildNode, w: Walk): void {
 
 function interpolation(node: InterpolationNode, w: Walk, locals: Locals): void {
   if (!filled(node.content)) return;
-  line(w, '(');
+  line(w, '__vibe.text(');
   expression(w.b, w.names, w.source, range(node.content), locals);
   w.b.add(');');
 }
@@ -611,8 +611,13 @@ function bound(dir: DirectiveNode, p: Props): void {
   if (!filled(dir.exp)) return;
   if ((dir.name === 'html' || dir.name === 'text') && p.kind === 'el') {
     const name = dir.name === 'html' ? 'innerHTML' : 'textContent';
-    if (property(p, name, nameRange(dir), true)) value(dir, w, locals);
-    else loose(p, () => value(dir, w, locals));
+    const shown = () => {
+      if (dir.name === 'text') w.b.add('__vibe.text(');
+      value(dir, w, locals);
+      if (dir.name === 'text') w.b.add(')');
+    };
+    if (property(p, name, nameRange(dir), true)) shown();
+    else loose(p, shown);
     return;
   }
   if (dir.name !== 'bind' && dir.name !== 'on') return;

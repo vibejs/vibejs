@@ -4,5 +4,5 @@
 #3 Atom BOUND o[194,195) "p" → v[313,314) "p"
 #4 Verbatim BOUND o[197,202) "title" → v[318,323) "title"
 #5 Verbatim BOUND o[204,209) "label" → v[325,330) "label"
-#6 Verbatim BOUND o[214,219) "count" → v[340,345) "count"
-#7 Atom ANCHOR o[0,0) "" → v[444,552) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"
+#6 Verbatim BOUND o[214,219) "count" → v[351,356) "count"
+#7 Atom ANCHOR o[0,0) "" → v[455,563) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"

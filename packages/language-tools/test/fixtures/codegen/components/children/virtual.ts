@@ -10,12 +10,12 @@ const __vibe_setup = { Comp, label };
   var __vibe_c0 = __vibe.component(Comp)({ title: label });
     {
       __vibe.slotParams(__vibe_c0.slots.footer);
-      (label);
+      __vibe.text(label);
     }
     {
       __vibe.slotParams(__vibe_c0.slots.default);
       __vibe.el(__vibe.tags.p)({ });
-        (label);
+        __vibe.text(label);
     }
 }
 type __VibeSlots = {};

@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui'
+const project = { id: 'a', name: 'Site', tags: ['x'], due: new Date(0) }
+const count = ref(1)
+const done = ref(false)
+const load = async () => 'a'
+const total = () => 1
+const failed = ref(new Error('offline'))
+const found = ref<{ id: string }>()
+const mixed = ref<string | { id: string }>('a')
+</script>
+
+<template>
+  <p>{{ project }}</p>
+  <p>{{ total }}</p>
+  <p>{{ load() }}</p>
+  <p>{{ project.due }}</p>
+  <p>{{ project.tags }}</p>
+  <p>{{ failed }}</p>
+  <p>{{ mixed }}</p>
+  <p>{{ done && 'Done' }}</p>
+  <p>{{ count && 'Some' }}</p>
+  <p v-text="project"></p>
+  <p :title="`${project}`"></p>
+  <p :title="`/projects/${found?.id}`"></p>
+  <p :class="`row ${done && 'done'}`"></p>
+</template>

@@ -8,11 +8,11 @@ const __vibe_setup = { items };
   const { items } = __vibe.unrefs(__vibe_setup);
   const __vibe_unknown = {};
   __vibe.el(__vibe.tags.p)({ title: String(items.length), onClick: () => { __vibe_unknown.alert(__vibe_unknown.window.innerWidth) } });
-    (Math.max(...items));
-    ({ items, missing: __vibe_unknown.missing });
+    __vibe.text(Math.max(...items));
+    __vibe.text({ items, missing: __vibe_unknown.missing });
   for (const [{ a = __vibe_unknown.fallback }] of __vibe.vFor(items)) {
     __vibe.el(__vibe.tags.p)({ });
-      (a);
+      __vibe.text(a);
   }
 }
 type __VibeSlots = {};

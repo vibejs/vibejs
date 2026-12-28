@@ -6,6 +6,7 @@ import {
   forEachIdentifier,
   hyphenate,
   identifiersOf,
+  piecesOf,
   isAllowedGlobal,
   isSimpleHandler,
   NodeTypes,
@@ -102,6 +103,23 @@ function expressionTexts(dir: string): string[] {
   }
   return [...texts];
 }
+
+const pieces = (text: string) => piecesOf(text).map(([start, end]) => text.slice(start, end));
+
+describe('piecesOf', () => {
+  it('finds the values of the template strings, outer ones first', () => {
+    expect(pieces('`a ${b} ${`c ${(d)}` + e}`')).toStrictEqual(['b', '`c ${(d)}` + e', 'd']);
+    expect(pieces('go(`x${a}`); f = `${b}`')).toStrictEqual(['a', 'b']);
+  });
+
+  it('leaves out tagged strings, lists of expressions and text that does not parse', () => {
+    expect(pieces('tag`a ${b} ${`${c}`}`')).toStrictEqual(['c']);
+    expect(pieces('`${(a, b)}`')).toStrictEqual([]);
+    expect(pieces('`${a')).toStrictEqual([]);
+    expect(pieces("'${a}' b")).toStrictEqual([]);
+    expect(pieces('a')).toStrictEqual([]);
+  });
+});
 
 describe('identifiersOf', () => {
   beforeEach(() => {
