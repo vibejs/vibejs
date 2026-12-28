@@ -81,7 +81,11 @@ it('copies the configs, and points a relative path in them to the original', () 
   expect(JSON.parse(read('out/scripts/lint/ui/tsconfig.json'))).toMatchObject({
     extends: join(root, 'ui/tsconfig.json'),
     compilerOptions: { rootDirs: [root, join(root, 'out/scripts/lint')] },
+    files: [join(root, 'out/scripts/lint/macros.d.ts')],
   });
+  expect(read('out/scripts/lint/macros.d.ts')).toContain(
+    '  const defineProps: typeof tooling.defineProps;\n',
+  );
 });
 
 it('puts a formatted script back and keeps the rest of the file', () => {

@@ -39,6 +39,13 @@ export const copies = (out: string): Record<'lint' | 'format', string> => ({
   format: join(out, 'scripts/format'),
 });
 
+const MACROS = ['Props', 'Emits', 'Slots', 'Model', 'Expose', 'Options'];
+/** In a script the macros are globals. Without a type, the rules with types skip what they return. */
+const MACRO_TYPES = `import type * as tooling from '@usevibejs/ui/tooling';
+declare global {
+${MACROS.map((name) => `  const define${name}: typeof tooling.define${name};\n`).join('')}}
+`;
+
 /**
  * oxlint and oxfmt do not read `.vibe` files, so they get a copy of each script as a TypeScript
  * file, at the same path below another directory. The copy for oxlint has spaces in place of the
@@ -67,6 +74,7 @@ export function writeScripts(root: string, out: string, scripts: readonly Script
     );
     write(join(file.includes('oxlint') ? lint : format, file), text);
   }
+  write(join(lint, 'macros.d.ts'), MACRO_TYPES);
   // Rules with types resolve `./api.ts` in the copy to the file next to the original.
   const dirs = new Set(scripts.map(({ file }) => configDir(root, dirname(file))));
   for (const dir of dirs) {
@@ -84,7 +92,7 @@ export function writeScripts(root: string, out: string, scripts: readonly Script
           rootDir: root,
           rootDirs: [root, lint],
         },
-        files: [],
+        files: [join(lint, 'macros.d.ts')],
         include: ['.'],
         references: [],
       }),

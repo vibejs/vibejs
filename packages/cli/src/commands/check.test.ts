@@ -506,6 +506,14 @@ describe('.vibe files', () => {
     });
   });
 
+  it('reports an expression that tsc accepts and the compiler does not', async () => {
+    write('src/Hello.vibe', '<template>\n  <p>{{ }}</p>\n</template>\n');
+    const { r } = await run({ only: 'types' }, CLEAN);
+    expect(r.diagnostics.map((d) => [d.source, d.code, d.loc])).toEqual([
+      ['vibejs', 'VIBE1201', 'src/Hello.vibe:2:9'],
+    ]);
+  });
+
   it('skips a directory named *.vibe', async () => {
     mkdirSync(join(root, 'src/assets.vibe'), { recursive: true });
     uninstall('@usevibejs/language-tools');
