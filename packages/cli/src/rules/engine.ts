@@ -2,18 +2,23 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { RootNode, SourceLocation } from '@usevibejs/compiler';
 import type { VibeError } from '@usevibejs/errors';
 import type { Node, SourceFile } from 'typescript/ast';
 import type { Checker } from 'typescript/sync';
 import { rel } from '../check/parse.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
+import { projectCompiler } from '../project.ts';
 import { apiResult } from './api-result.ts';
 import { deadLink } from './dead-link.ts';
+import { deadHandler } from './dead-handler.ts';
+import { deadMarkup } from './dead-markup.ts';
 import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
 import { frozenValue } from './frozen-value.ts';
 import { inPlace } from './in-place.ts';
+import { printedMarkup } from './printed-markup.ts';
 import { refCondition } from './ref-condition.ts';
 import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
@@ -30,7 +35,11 @@ export interface RuleContext {
   files: () => SourceFile[];
   /** The files that the rules check in all tsconfig projects, and the text of a file. */
   sources: { names: () => string[]; read: (file: string) => string };
+  /** The `<template>` of a `.vibe` file as the compiler reads it. */
+  template: (file: SourceFile) => RootNode | undefined;
   report: (node: Node, error: VibeError) => void;
+  /** Reports a range of the text that is on the disk, such as one of a template. */
+  reportAt: (range: SourceLocation, error: VibeError) => void;
 }
 
 /** Called once per tsconfig project; the visitor it returns gets each node of each file once. */
@@ -38,11 +47,14 @@ export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
 const RULES: Rule[] = [
   apiResult,
+  deadHandler,
   deadLink,
+  deadMarkup,
   declaredErrors,
   formSubmit,
   frozenValue,
   inPlace,
+  printedMarkup,
   wrongId,
   refCondition,
   sharedState,
@@ -143,6 +155,17 @@ export async function runRules(
   const own = (file: string) => file.startsWith(dir) && !file.includes('/node_modules/');
   const diagnostics: CheckDiagnostic[] = [];
   let exceptions = 0;
+  // Another step reports a compiler that is not installed.
+  const compiler = await projectCompiler(root);
+  const templates = new Map<string, RootNode | undefined>();
+  const template = ({ fileName, originalText }: SourceFile) => {
+    if ('code' in compiler || !fileName.endsWith('.vibe')) return undefined;
+    if (!templates.has(fileName)) {
+      const { descriptor } = compiler.parse(originalText, { filename: fileName });
+      templates.set(fileName, descriptor.template?.ast);
+    }
+    return templates.get(fileName);
+  };
 
   const api = new API({ cwd: root, runExternalCode: true });
   try {
@@ -187,6 +210,10 @@ export async function runRules(
             const range = { pos: node.getStart(), end: node.getEnd() };
             const { pos, end } = file.spanMap?.virtualToOriginalSpan(range).range ?? range;
             findings.push({ start: pos, end, error });
+          },
+          template,
+          reportAt({ start, end }, error) {
+            findings.push({ start: start.offset, end: end.offset, error });
           },
         }),
       );

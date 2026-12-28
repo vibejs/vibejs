@@ -67,6 +67,34 @@ cases/_fail_string-is/App.vibe(5,19): error TS2345: Argument of type 'string' is
   Type 'string' is not assignable to type 'ComponentDef'.
 cases/_fail_taken-key-payload/App.vibe(9,36): error TS2345: Argument of type 'PointerEvent' is not assignable to parameter of type 'string'.
 cases/_fail_taken-key/App.vibe(6,31): error TS2339: Property 'typoo' does not exist on type '{}'.
+cases/_fail_text/App.vibe(14,9): error TS2345: Argument of type '{ id: string; name: string; tags: string[]; due: Date; }' is not assignable to parameter of type '{ id: string; name: string; tags: string[]; due: Date; } & HasNoText<"An object prints as JSON. Show one of its properties">'.
+  Property '[fix]' is missing in type '{ id: string; name: string; tags: string[]; due: Date; }' but required in type 'HasNoText<"An object prints as JSON. Show one of its properties">'.
+cases/_fail_text/App.vibe(15,9): error TS2345: Argument of type '() => number' is not assignable to parameter of type '(() => number) & HasNoText<"Call the function, as in {{ name() }}">'.
+  Type '() => number' is not assignable to type 'HasNoText<"Call the function, as in {{ name() }}">'.
+cases/_fail_text/App.vibe(16,9): error TS2345: Argument of type 'Promise<string>' is not assignable to parameter of type 'Promise<string> & HasNoText<"Await the promise in the script, for example with useAsync(), and show its value">'.
+  Property '[fix]' is missing in type 'Promise<string>' but required in type 'HasNoText<"Await the promise in the script, for example with useAsync(), and show its value">'.
+cases/_fail_text/App.vibe(17,9): error TS2345: Argument of type 'Date' is not assignable to parameter of type 'Date & HasNoText<"Format the date, as in {{ date.toLocaleDateString(\"en\") }}">'.
+  Property '[fix]' is missing in type 'Date' but required in type 'HasNoText<"Format the date, as in {{ date.toLocaleDateString(\"en\") }}">'.
+cases/_fail_text/App.vibe(18,9): error TS2345: Argument of type 'string[]' is not assignable to parameter of type 'string[] & HasNoText<"Join the list, as in {{ list.join(\", \") }}, or show each item with v-for">'.
+  Property '[fix]' is missing in type 'string[]' but required in type 'HasNoText<"Join the list, as in {{ list.join(\", \") }}, or show each item with v-for">'.
+cases/_fail_text/App.vibe(19,9): error TS2345: Argument of type 'Error' is not assignable to parameter of type 'Error & HasNoText<"An object prints as JSON. Show one of its properties">'.
+  Property '[fix]' is missing in type 'Error' but required in type 'HasNoText<"An object prints as JSON. Show one of its properties">'.
+cases/_fail_text/App.vibe(20,9): error TS2345: Argument of type 'string | { id: string; }' is not assignable to parameter of type '(string | { id: string; }) & HasNoText<"An object prints as JSON. Show one of its properties">'.
+  Type 'string' is not assignable to type '(string | { id: string; }) & HasNoText<"An object prints as JSON. Show one of its properties">'.
+cases/_fail_text/App.vibe(21,9): error TS2345: Argument of type '"Done" | false' is not assignable to parameter of type '("Done" | false) & HasNoText<"The text is \"false\" when the condition is false. Write v-if, or {{ condition ? value : \"\" }}">'.
+  Type '"Done"' is not assignable to type '("Done" | false) & HasNoText<"The text is \"false\" when the condition is false. Write v-if, or {{ condition ? value : \"\" }}">'.
+cases/_fail_text/App.vibe(22,9): error TS2345: Argument of type '"Some" | 0' is not assignable to parameter of type '("Some" | 0) & HasNoText<"The text is \"0\" when the number is 0. Write v-if, or {{ count > 0 ? value : \"\" }}">'.
+  Type '"Some"' is not assignable to type '("Some" | 0) & HasNoText<"The text is \"0\" when the number is 0. Write v-if, or {{ count > 0 ? value : \"\" }}">'.
+cases/_fail_text/App.vibe(23,14): error TS2345: Argument of type '{ id: string; name: string; tags: string[]; due: Date; }' is not assignable to parameter of type '{ id: string; name: string; tags: string[]; due: Date; } & HasNoText<"An object prints as JSON. Show one of its properties">'.
+  Property '[fix]' is missing in type '{ id: string; name: string; tags: string[]; due: Date; }' but required in type 'HasNoText<"An object prints as JSON. Show one of its properties">'.
+cases/_fail_text/App.vibe(23,6): error TS2322: Type '{ id: string; name: string; tags: string[]; due: Date; }' is not assignable to type 'string'.
+cases/_fail_text/App.vibe(24,17): error TS2345: Argument of type '{ id: string; name: string; tags: string[]; due: Date; }' is not assignable to parameter of type '{ id: string; name: string; tags: string[]; due: Date; } & HasNoText<"An object prints as JSON. Show one of its properties">'.
+  Property '[fix]' is missing in type '{ id: string; name: string; tags: string[]; due: Date; }' but required in type 'HasNoText<"An object prints as JSON. Show one of its properties">'.
+cases/_fail_text/App.vibe(25,27): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string & HasNoText<"The text is \"undefined\" when the value is missing. Wait for the value with v-if, or give a default, as in ${name ?? \"\"}">'.
+  Type 'undefined' is not assignable to type 'string & HasNoText<"The text is \"undefined\" when the value is missing. Wait for the value with v-if, or give a default, as in ${name ?? \"\"}">'.
+    Type 'undefined' is not assignable to type 'string'.
+cases/_fail_text/App.vibe(26,21): error TS2345: Argument of type '"done" | false' is not assignable to parameter of type '("done" | false) & HasNoText<"The text is \"false\" when the condition is false. Write v-if, or {{ condition ? value : \"\" }}">'.
+  Type '"done"' is not assignable to type '("done" | false) & HasNoText<"The text is \"false\" when the condition is false. Write v-if, or {{ condition ? value : \"\" }}">'.
 cases/_fail_unknown-attr/App.vibe(2,8): error TS2353: Object literal may only specify known properties, and 'bogus' does not exist in type 'HTMLAttributes & EventHandlers<Events> & ReservedProps<Element | null>'.
 cases/_fail_unknown-event/App.vibe(7,21): error TS2353: Object literal may only specify known properties, and 'bogus' does not exist in type 'PropsOf<__VibeProps, __VibeEmits, __VibeModels>'.
 cases/_fail_unknown-identifier/App.vibe(2,9): error TS2339: Property 'missing' does not exist on type '{}'.

@@ -11,7 +11,9 @@ Elements must be where the HTML parser leaves them. A block such as `<div>` in a
 
 ## Text
 
-`{{ expression }}` renders text. `null` and `undefined` render nothing; arrays and plain objects render as JSON.
+`{{ expression }}` renders text. `null` and `undefined` render nothing.
+
+The value needs a text, so an object, a list, a date, a function or a promise is a type error: show a property, `list.join(', ')` or `date.toLocaleDateString()`. `{{ count && 'Some' }}` is one too, because it prints "0"; write `v-if` or `{{ count > 0 ? 'Some' : '' }}`. The same holds for `v-text` and for each value in a template string of the template, which also takes no `undefined`: ``:to="`/todos/${id}`"`` needs an id that is there. A value of type `any` is not checked and renders arrays and plain objects as JSON.
 
 ```vibe
 <script setup lang="ts">
@@ -123,7 +125,7 @@ function type(event: Event) {
 ```
 
 - Modifiers: `.stop` and `.prevent` call `stopPropagation()` and `preventDefault()`, `.self` ignores events from children, `.once`, `.capture` and `.passive` are listener options, `.ctrl`, `.alt`, `.shift` and `.meta` require the key, `.exact` requires exactly the keys listed, and `.left`, `.middle` and `.right` select the mouse button. A browser fires `click` only for the primary button, so `@click.right` listens to `contextmenu` and `@click.middle` to `mouseup`.
-- On `keydown`, `keyup` and `keypress`, other modifiers name keys in kebab case: `.enter`, `.esc`, `.page-down`.
+- On `keydown`, `keyup` and `keypress`, other modifiers name keys in kebab case: `.enter`, `.esc`, `.page-down`. A name that no key has, or a key code such as `.13`, is an error.
 - Each listener is attached to its own element with `addEventListener`; events are not delegated to a common ancestor. `event.currentTarget` is the element, and `.stop` in a handler stops the event from reaching listeners of ancestors.
 - The event name is static ([VIBE2303](/errors/VIBE2303)), and there is one attribute per event ([VIBE2302](/errors/VIBE2302)).
 

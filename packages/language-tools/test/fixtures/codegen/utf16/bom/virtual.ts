@@ -7,8 +7,8 @@ const __vibe_setup = { label };
 {
   const { label } = __vibe.unrefs(__vibe_setup);
   __vibe.el(__vibe.tags.p)({ });
-    (label);
-    (label.toFixed());
+    __vibe.text(label);
+    __vibe.text(label.toFixed());
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

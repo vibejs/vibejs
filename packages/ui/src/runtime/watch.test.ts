@@ -959,7 +959,7 @@ describe('api: watch', () => {
   });
 
   it('immediate: triggers when initial value is undefined', async () => {
-    const state = ref();
+    const state = ref<number>();
     const spy = vi.fn();
     watch(() => state.value, spy, { immediate: true });
     expect(spy).toHaveBeenCalledWith(undefined, undefined, expect.any(Function));

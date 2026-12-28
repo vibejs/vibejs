@@ -14,7 +14,7 @@ const __vibe_setup = { value };
   }
   else {
     __vibe.el(__vibe.tags.p)({ });
-      (value);
+      __vibe.text(value);
   }
 }
 type __VibeSlots = {};

@@ -68,7 +68,7 @@ const template: Record<string, string> = {
   'an item of a loop': `<p v-for="tab in tabs" :key="tab.title"><b v-if="/*!VIBE8708*/tab.open">a</b></p>`,
 
   'refs that the template unwraps': `<p v-if="loading" v-show="isOpen" :class="{ a: isOpen, isOpen }">{{ !isOpen }}{{ list.length ? 1 : 2 }}</p>`,
-  'a value that is not a condition': `<p>{{ users.loading }}</p><p :title="String(users.loading)" :style="{ color: 'red' }" @click="() => ({ a: users.loading })">a</p>`,
+  'a value that is not a condition': `<p>{{ users.loading }}</p><p :title="String(users.loading)" :style="{ color: 'red' }" @click="() => String({ a: users.loading })">a</p>`,
 };
 
 let ts: Awaited<ReturnType<typeof runCases>>;

@@ -8,8 +8,8 @@ const __vibe_setup = { emit, title, items };
 {
   const { emit, title, items } = __vibe.unrefs(__vibe_setup);
   __vibe.el(__vibe.tags.h1)({ onClick: () => { emit('pick', title) } });
-    (title);
-    (items.length);
+    __vibe.text(title);
+    __vibe.text(items.length);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

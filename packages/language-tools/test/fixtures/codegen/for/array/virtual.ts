@@ -8,13 +8,13 @@ const __vibe_setup = { items };
   const { items } = __vibe.unrefs(__vibe_setup);
   for (const [item, i] of __vibe.vFor(items)) {
     __vibe.el(__vibe.tags.li)({ key: item.id });
-      (i);
-      (item.name);
+      __vibe.text(i);
+      __vibe.text(item.name);
   }
   for (const [{ id, name = 'x' }] of __vibe.vFor(items)) {
     __vibe.el(__vibe.tags.li)({ });
-      (id);
-      (name);
+      __vibe.text(id);
+      __vibe.text(name);
   }
 }
 type __VibeSlots = {};

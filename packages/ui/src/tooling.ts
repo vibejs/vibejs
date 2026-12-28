@@ -121,6 +121,13 @@ export declare function slotParams<P>(slot: ((props: P) => unknown) | undefined)
 export declare function slot<S, K extends keyof S>(): NonNullable<S[K]>;
 /** What the `number` modifier of `v-model` makes of the value that a component emits. */
 export declare function toNumber<T>(value: T): T extends string ? number | undefined : T;
+/**
+ * Checks a value that the page prints, as in `{{ value }}`: text, or a value with its own text. An
+ * object, a function or a promise has none.
+ */
+export declare function text<T>(value: T & Printed<NoText<T> | Falsy<T>>): T;
+/** Checks a value inside a template string of the template, which also prints `undefined`. */
+export declare function piece<T>(value: T & Printed<NoText<T> | Falsy<T> | Missing<T>>): T;
 /** Checks that a template ref target holds the element or component it is set on. */
 export declare function templateRef<T>(target: { readonly value: T }, el: NoInfer<T>): void;
 /** The type of the default export of a .vibe module. */
@@ -137,6 +144,68 @@ type PropsOf<P, E extends Record<string, unknown[]>, M> = P &
   EmitsToProps<E> &
   Omit<HTMLAttributes, keyof P | keyof M | keyof EmitsToProps<E>> &
   ReservedProps;
+
+type Primitive = string | number | bigint | boolean | null | undefined | void;
+declare const fix: unique symbol;
+/** The type that a value without a text does not have; `Fix` is what the type error says. */
+interface HasNoText<Fix extends string> {
+  readonly [fix]: Fix;
+}
+type Printed<Fix extends string> = [Fix] extends [never] ? unknown : HasNoText<Fix>;
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
+/** Why a value of `T` has no text, for each member of a union; `never` when it has one. */
+type NoText<T, All = T> =
+  IsAny<T> extends true
+    ? never
+    : unknown extends T
+      ? never
+      : T extends Primitive
+        ? never
+        : T extends Ref<infer V>
+          ? NoText<V>
+          : T extends (...args: never) => unknown
+            ? // `string | (() => string)`: such a value is most often the string.
+              [Extract<All, string>] extends [never]
+              ? 'Call the function, as in {{ name() }}'
+              : never
+            : T extends PromiseLike<unknown>
+              ? 'Await the promise in the script, for example with useAsync(), and show its value'
+              : T extends Date
+                ? 'Format the date, as in {{ date.toLocaleDateString("en") }}'
+                : T extends readonly unknown[]
+                  ? 'Join the list, as in {{ list.join(", ") }}, or show each item with v-for'
+                  : // A type that declares `toString()`, such as `URL`, has its own text.
+                    'toString' extends keyof T
+                    ? never
+                    : 'An object prints as JSON. Show one of its properties';
+
+/** `condition && value` prints the condition when it is false or 0. */
+type Falsy<T> =
+  IsAny<T> extends true
+    ? never
+    : [T] extends [boolean | null | undefined | void]
+      ? never
+      : false extends T
+        ? true extends T
+          ? never
+          : 'The text is "false" when the condition is false. Write v-if, or {{ condition ? value : "" }}'
+        : 0 extends T
+          ? number extends T
+            ? never
+            : [Extract<T, string>] extends [never]
+              ? never
+              : 'The text is "0" when the number is 0. Write v-if, or {{ count > 0 ? value : "" }}'
+          : never;
+
+type Missing<T> =
+  IsAny<T> extends true
+    ? never
+    : unknown extends T
+      ? never
+      : T extends null | undefined | void
+        ? 'The text is "undefined" when the value is missing. Wait for the value with v-if, or give a default, as in ${name ?? ""}'
+        : never;
 
 // A WritableComputedRef is also a ComputedRef, so it is checked first.
 type IsWritable<V, K, L> = K extends L

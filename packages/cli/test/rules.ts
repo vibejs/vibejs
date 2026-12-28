@@ -34,6 +34,7 @@ export async function runOn(files: Record<string, string>): Promise<RuleRun> {
     'typescript',
     'zod',
     '@usevibejs/ui',
+    '@usevibejs/compiler',
     '@usevibejs/contract',
     '@usevibejs/server',
   ]) {
@@ -97,5 +98,26 @@ export async function runCases(
           ({ 0: mark, 1: code, index }) => `${code} ${line}:${index + mark.length}`,
         ),
       ),
+  });
+}
+
+/**
+ * The source of each finding of `code` in src/App.vibe, a component with `script` and `body`.
+ * Findings of other codes fail.
+ */
+export async function reportedIn(
+  code: string,
+  script: string,
+  body: string,
+  files: Record<string, string> = {},
+): Promise<string[]> {
+  const text = `<script setup lang="ts">\n${script}\n</script>\n<template>\n${body}\n</template>\n`;
+  const { diagnostics } = await runOn({ ...files, 'src/App.vibe': text });
+  const lines = text.split('\n');
+  return diagnostics.map((d) => {
+    const { start, end } = d.range;
+    if (d.code !== code || d.file !== 'src/App.vibe') return `${d.code} ${d.loc} ${d.message}`;
+    const [first] = lines.slice(start.line, start.line + 1);
+    return first.slice(start.character, end.line === start.line ? end.character : undefined);
   });
 }

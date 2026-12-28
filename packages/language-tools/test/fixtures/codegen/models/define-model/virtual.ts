@@ -11,11 +11,11 @@ const __vibe_setup = { model, title, titleModifiers, count };
   const __vibe_ctx = __vibe.ctx<__VibeProps & __VibeModels, __VibeEmits, __VibeSlots>();
   const { modelValue } = __vibe_ctx;
   __vibe.el(__vibe.tags.p)({ });
-    (model);
-    (title);
-    (titleModifiers.trim);
-    (count);
-    (modelValue);
+    __vibe.text(model);
+    __vibe.text(title);
+    __vibe.text(titleModifiers.trim);
+    __vibe.text(count);
+    __vibe.text(modelValue);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

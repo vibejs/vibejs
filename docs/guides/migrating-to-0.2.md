@@ -196,6 +196,20 @@ The compiler or the type check reports these places:
 - `v-model.number`, and `v-model` on `<input type="number">`, give `undefined` for a field that is empty or holds no number. They used to give the text. Let the type of the ref allow it, `ref<number>()` or `ref<number | undefined>(0)`, and check the value before you send it.
 - A number as a `:style` length, such as `{ width: 100 }`, is a type error. Write the unit: `{ width: '100px' }`.
 
+## Values in a template have a text
+
+`{{ }}`, `v-text` and the template strings of a template take text, numbers, booleans and values with a text of their own. Other values are the type error TS2345, whose last part says what to write:
+
+| Before                              | After                                                        |
+| ----------------------------------- | ------------------------------------------------------------ |
+| `{{ todo }}`                        | `{{ todo.title }}`                                           |
+| `{{ tags }}`                        | `{{ tags.join(', ') }}`                                      |
+| `{{ todo.due }}` with a `Date`      | `{{ todo.due.toLocaleDateString('en') }}`                    |
+| `{{ count && 'Some' }}`             | `{{ count > 0 ? 'Some' : '' }}`                              |
+| ``:to="`/todos/${id}`"``, no id yet | `v-if="id"` on the element, or a default as in `${id ?? ''}` |
+
+`ref()` without a value holds `undefined`, no longer `any`: write `ref<Todo>()`.
+
 ## New rules in vibejs check
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:
@@ -214,6 +228,8 @@ The compiler or the type check reports these places:
 | [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
 | [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
 | [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
+| [VIBE8722](/errors/VIBE8722) | Code that the page shows as text, as in `title="{{ name }}"`.           |
+| [VIBE8723](/errors/VIBE8723) | A handler, a key or an attribute that never works.                      |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.
 

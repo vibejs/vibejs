@@ -28,6 +28,8 @@ const HELPERS = [
   'vFor',
   'slotParams',
   'slot',
+  'text',
+  'piece',
   'templateRef',
   'toNumber',
   'defineComponent',

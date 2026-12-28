@@ -20,7 +20,7 @@ const __vibe_setup = { title, extra, items };
   var __vibe_s4 = ({ });
   var __vibe_s5 = ({ });
     __vibe.el(__vibe.tags.p)({ });
-      (title);
+      __vibe.text(title);
 }
 const __vibe_o0 = __vibe_s0!;
 const __vibe_o1 = __vibe_s1!;

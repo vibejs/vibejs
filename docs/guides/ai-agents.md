@@ -71,6 +71,8 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
 | [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
 | [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
+| [VIBE8722](/errors/VIBE8722) | Code that the page shows as text, as in `title="{{ name }}"`.           |
+| [VIBE8723](/errors/VIBE8723) | A handler, a key or an attribute that never works.                      |
 
 The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 

@@ -9,7 +9,7 @@ const __vibe_setup = { Child };
   var __vibe_c0 = __vibe.component(Child)({ count: 'x' });
     {
       const [{ row }] = __vibe.slotParams(__vibe_c0.slots.item);
-      (row.missing);
+      __vibe.text(row.missing);
     }
 }
 type __VibeSlots = {};

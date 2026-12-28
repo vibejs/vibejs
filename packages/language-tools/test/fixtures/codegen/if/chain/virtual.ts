@@ -8,11 +8,11 @@ const __vibe_setup = { value };
   const { value } = __vibe.unrefs(__vibe_setup);
   if (typeof value === 'number') {
     __vibe.el(__vibe.tags.p)({ });
-      (value);
+      __vibe.text(value);
   }
   else if (typeof value === 'string') {
     __vibe.el(__vibe.tags.p)({ });
-      (value);
+      __vibe.text(value);
   }
   else {
     __vibe.el(__vibe.tags.p)({ });

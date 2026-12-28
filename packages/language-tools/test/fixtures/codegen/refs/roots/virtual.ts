@@ -15,13 +15,13 @@ const __vibe_setup = { Local, local, Row, quoted };
   const { Item } = __vibe_ctx;
   var __vibe_c0 = __vibe.component(Local)({ });
   __vibe.el(__vibe.tags.p)({ });
-    (local ? 'y' : 'n');
+    __vibe.text(local ? 'y' : 'n');
   var __vibe_c1 = __vibe.component(Item)({ });
   for (const [C] of __vibe.vFor([Row])) {
     var __vibe_c2 = __vibe.component(C)({ });
   }
   __vibe.el(__vibe.tags.p)({ });
-    (quoted);
+    __vibe.text(quoted);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

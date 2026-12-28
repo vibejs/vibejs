@@ -42,6 +42,7 @@ import type {
   SlotIR,
   SpreadIR,
 } from './ir.ts';
+import { isKey } from './keys.ts';
 import { isValidHTMLNesting } from './nesting.ts';
 import { checkPlacement } from './placement.ts';
 import { resolveComponentTag } from './resolve.ts';
@@ -263,6 +264,8 @@ function items(
   const list = nodes.filter((n) => n.type !== NodeTypes.COMMENT);
   const out: Item[] = [];
   let chain: { test: ExprIR | null; block: BlockIR }[] | null = null;
+  /** The conditions of `chain`, as the template writes them. */
+  let conditions = new Set<string | undefined>();
   for (let i = 0; i < list.length; i++) {
     const node = list[i];
     if (node.type !== NodeTypes.ELEMENT) {
@@ -283,6 +286,12 @@ function items(
     const vif = dir(node, 'if');
     const velse = dir(node, 'else-if') ?? dir(node, 'else');
     if (velse && !vif && chain) {
+      const condition = velse.name === 'else-if' && velse.exp?.content;
+      // A call may give another value the second time.
+      if (condition && !condition.includes('(') && conditions.has(condition)) {
+        err(s, vibeError('VIBE2105', { condition }), span(velse.loc));
+      }
+      if (condition) conditions.add(condition);
       chain.push(branch(s, node, velse, env));
       continue;
     }
@@ -291,6 +300,7 @@ function items(
     }
     const test = vif ?? velse;
     if (test) {
+      conditions = new Set([test.exp?.content]);
       chain = [branch(s, node, test, env)];
       out.push(blockItem(s, { k: 'if', branches: chain }));
       continue;
@@ -658,8 +668,12 @@ function elementProps(
             // A browser fires `click` for the primary button only.
             if (ev.name === 'click' && c === 'right') name = 'contextmenu';
             if (ev.name === 'click' && c === 'middle') name = 'mouseup';
-          } else if (KEY_EVENTS.has(ev.name)) listener.keys.push(hyphenate(c));
-          else err(s, vibeError('VIBE2304', { modifier: c }), span(m.loc));
+          } else if (KEY_EVENTS.has(ev.name) && isKey(hyphenate(c))) {
+            listener.keys.push(hyphenate(c));
+          } else err(s, vibeError('VIBE2304', { modifier: c }), span(m.loc));
+        }
+        if (listener.options.passive && listener.mods.includes('prevent')) {
+          err(s, vibeError('VIBE2306'), span(p.loc));
         }
         body.push({
           op: 'once',

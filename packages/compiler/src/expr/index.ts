@@ -6,7 +6,7 @@ import {
   parseSimpleHandler,
   parseStatements,
 } from './parse.ts';
-import { children, walk, type Node, type RefInfo } from './walk.ts';
+import { children, isNode, walk, type Node, type RefInfo } from './walk.ts';
 
 type Ref = [name: string, start: number, end: number, info: RefInfo];
 
@@ -42,6 +42,33 @@ export function forEachIdentifier(
   const parsed = 'reason' in expression ? parseStatements(expr) : expression;
   if ('reason' in parsed) return;
   for (const ref of references(parsed.node, parsed.prefix - offset)) cb(...ref);
+}
+
+/**
+ * The range of each `${}` value in the template strings of `expr`, in source order. A tag gets the
+ * values as they are, so a tagged string has none; nor has a text that does not parse.
+ */
+export function piecesOf(expr: string): [start: number, end: number][] {
+  const pieces: [number, number][] = [];
+  if (!expr.includes('${')) return pieces;
+  const expression = parseExpression(expr);
+  const parsed = 'reason' in expression ? parseStatements(expr) : expression;
+  if ('reason' in parsed) return pieces;
+  const visit = (value: unknown, tagged = false): void => {
+    if (Array.isArray(value)) value.forEach((item) => visit(item));
+    if (!isNode(value)) return;
+    if (value.type === 'TemplateLiteral' && !tagged) {
+      for (const { type, start, end } of children(value, 'expressions')) {
+        // `${(a, b)}`: a call would take two arguments.
+        if (type !== 'SequenceExpression') {
+          pieces.push([start - parsed.prefix, end - parsed.prefix]);
+        }
+      }
+    }
+    for (const [key, child] of Object.entries(value)) visit(child, key === 'quasi');
+  };
+  visit(parsed.node);
+  return pieces.toSorted((a, b) => a[0] - b[0]);
 }
 
 /** The references under `node` in source order, at its offsets minus `shift`. */

@@ -6,5 +6,5 @@
 #5 Atom BOUND o[92,96) "flag" → v[192,196) "true"
 #6 Alias ALIAS o[98,105) "dismiss" → v[198,207) "onDismiss"
 #7 Verbatim EXPR o[107,130) "$event.preventDefault()" → v[223,246) "$event.preventDefault()"
-#8 Verbatim BOUND o[135,139) "tone" → v[258,262) "tone"
-#9 Atom ANCHOR o[0,0) "" → v[361,469) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"
+#8 Verbatim BOUND o[135,139) "tone" → v[269,273) "tone"
+#9 Atom ANCHOR o[0,0) "" → v[372,480) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"

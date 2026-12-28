@@ -43,6 +43,7 @@ describe('@usevibejs/compiler', () => {
       'isAllowedGlobal',
       'isSimpleHandler',
       'parse',
+      'piecesOf',
       'resolveComponentTag',
     ]);
     expect(compiler.formatDiagnostic).toBe(formatDiagnostic);
