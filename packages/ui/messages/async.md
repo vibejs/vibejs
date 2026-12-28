@@ -21,3 +21,27 @@
 
 - Pass the signal to the call, in the options after the input.
 - In a test, create the real client with a fake `fetch` instead of a fake client.
+
+## VIBE7303: The function of useAsync() has a bug
+
+> The function of `useAsync()` threw {error} {place}. The page shows this bug as a failed request.
+
+`useAsync()` puts everything that its function throws into `error`, so that the page can show a failure. A `TypeError`, a `ReferenceError`, a `RangeError` or a vibe.js error is not a failure of the server: the code of the function is wrong. The page then says "Not loaded", often without sending a request. In development this warning names the place, and it fails a test.
+
+A `TypeError` of `fetch()` that says that no answer came is a failure and does not warn. The same holds for an `Error` that your own code throws.
+
+### Fix
+
+- Correct the code at the place in the message. For a value that may be missing, such as a query value, handle the case without it.
+- Catch an exception that you expect inside of the function, and return a value or throw an `Error` with your own text.
+
+### Example
+
+```ts
+import { useAsync } from '@usevibejs/ui';
+declare const query: { page?: string | string[] };
+declare function load(page: number, signal: AbortSignal): Promise<string[]>;
+// ---cut---
+// `(query.page as string).trim()` throws when the address has no page.
+const { data, error } = useAsync((signal) => load(Number(query.page ?? 1), signal));
+```

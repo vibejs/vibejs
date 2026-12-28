@@ -187,6 +187,22 @@ Without it, the build fails with [VIBE4903](/errors/VIBE4903), and the type chec
 - A controller or module that is not part of the app is [VIBE8505](/errors/VIBE8505). Import it or delete it.
 - Three mistakes also stop the server now: a handler method with the name of another route ([VIBE9310](/errors/VIBE9310)), a module that needs `forRoot()` and is imported without it ([VIBE9311](/errors/VIBE9311)), and two global modules that export the same token ([VIBE9312](/errors/VIBE9312)).
 
+## Types of ref() and route meta
+
+`ref()` and `shallowRef()` without a type and a value are a `Ref<unknown>`, no longer a `Ref<any>`, so a misspelled field of the value is an error. Name the type: `ref<Project>()`.
+
+The `meta` of a route has only the keys that the app declares. Declare them once, next to `Register` ([Guards](../ui/routing.md#guards)):
+
+```ts
+import type {} from '@usevibejs/ui/router';
+// ---cut---
+declare module '@usevibejs/ui/router' {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+  }
+}
+```
+
 ## Templates
 
 The compiler or the type check reports these places:
@@ -224,6 +240,7 @@ UI:
 
 - `inject(key)` without a default [throws](#inject-throws-without-a-provider) when nothing provides the key.
 - A binding whose name is a DOM property sets the property, no longer an attribute: `:hidden="false"` shows the element, and `:innerHTML` sets the content. Write `.attr`, as in `:name.attr="value"`, when you need the attribute.
+- `<RouterView>` makes a new page for each path: from `/users/1` to `/users/2` the state of the page starts again, `onBeforeRouteLeave` runs, and so does `beforeEnter`. It used to keep the page. Remove a `:key` or a `watch()` that only cleared the state, and write `reuse: true` in the route of a page that has to stay ([Reading the route](../ui/routing.md#reading-the-route)).
 - `useHead({ title })` replaces the `<title>` of `index.html`. It used to add a second one.
 - A rejection in an async event handler or lifecycle hook reaches `onErrorCaptured` and `app.config.errorHandler`. It used to be an unhandled rejection of the page.
 - An API call with `''`, `.` or `..` as a path param throws [VIBE9091](/errors/VIBE9091) and sends nothing.

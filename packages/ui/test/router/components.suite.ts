@@ -86,19 +86,67 @@ export const RouterViewSuite: AbiSuite = defineAbiSuite('RouterView', (load) => 
     expect(wrapper.find('section').exists()).toBe(false);
   });
 
-  test('keeps the instance of the same component on a param change and updates its props', async () => {
+  test('makes a new page for another param or route, but not for a query or a hash', async () => {
     const setupSpy = vi.fn<() => void>();
     const User = page('user', { props: ['id'], setup: setupSpy });
     const { go, wrapper } = await setup(asComponent(await load()), [
       { path: '/', component: page('home') },
+      { path: '/users/new', component: User },
       { path: '/users/:id', component: User, props: true },
     ]);
     await go('/users/1');
     const el = wrapper.get('.user').element;
-    await go('/users/2');
-    expect(setupSpy).toHaveBeenCalledOnce();
+    await go('/users/1?tab=a');
+    await go('/users/1/#b');
+    expect(setupSpy).toHaveBeenCalledTimes(1);
     expect(wrapper.get('.user').element).toBe(el);
+    await go('/users/2');
+    expect(setupSpy).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAll('.user')).toHaveLength(1);
+    expect(wrapper.get('.user').element).not.toBe(el);
+    expect(wrapper.get('.user').attributes('data-props')).toBe('["2"]');
+    await go('/users/new');
+    expect(setupSpy).toHaveBeenCalledTimes(3);
+  });
+
+  test('keeps the page of a route with `reuse` on a param change and updates its props', async () => {
+    const setupSpy = vi.fn<() => void>();
+    const Files = page('files', { props: ['id'], setup: setupSpy });
+    const { go, wrapper } = await setup(asComponent(await load()), [
+      { path: '/', component: page('home') },
+      { path: '/files/:id', component: Files, props: true, reuse: true },
+    ]);
+    await go('/files/1');
+    const el = wrapper.get('.files').element;
+    await go('/files/2');
+    expect(setupSpy).toHaveBeenCalledOnce();
+    expect(wrapper.get('.files').element).toBe(el);
     expect(el.getAttribute('data-props')).toBe('["2"]');
+  });
+
+  test('keeps a layout while only its child changes', async () => {
+    const View = asComponent(await load());
+    const setups: string[] = [];
+    const note = (name: string) => ({ setup: () => setups.push(name) });
+    const { go } = await setup(View, [
+      { path: '/', component: page('home') },
+      {
+        path: '/teams/:team',
+        component: page('team', { nested: View, ...note('team') }),
+        children: [
+          { path: 'users/:id', component: page('user', note('user')) },
+          { path: 'files/:id', component: page('files', note('files')), reuse: true },
+        ],
+      },
+    ]);
+    await go('/teams/a/users/1');
+    await go('/teams/a/users/2');
+    await go('/teams/a/files/1');
+    await go('/teams/a/files/2');
+    expect(setups.splice(0)).toEqual(['team', 'user', 'user', 'files']);
+    // Another team is another layout, with everything in it.
+    await go('/teams/b/files/2');
+    expect(setups).toEqual(['team', 'files']);
   });
 
   test('never renders the new child in the nested view of a leaving parent', async () => {

@@ -36,7 +36,7 @@ expectTypeOf(ref(1)).toEqualTypeOf<Ref<number, number>>();
 expectTypeOf(ref({ n: ref(1) })).toEqualTypeOf<
   Ref<{ n: number }, { n: number } | { n: Ref<number, number> }>
 >();
-expectTypeOf(ref().value).toBeAny();
+expectTypeOf(ref().value).toBeUnknown();
 expectTypeOf(ref<string>()).toEqualTypeOf<Ref<string | undefined>>();
 // A class keeps its construct signature.
 class Foo {

@@ -22,8 +22,15 @@ const props = computed(() => {
   if (value === true) return route.params;
   return typeof value === 'function' ? value(route) : value || {};
 });
+// The path of the record with its params, which another page does not share.
+const key = computed(() => {
+  const { path = '', reuse } = record.value ?? {};
+  const names = reuse ? [] : (path.match(/:\w+/g) ?? []);
+  const { params } = router.currentRoute.value;
+  return JSON.stringify([path, names.map((name) => params[name.slice(1)])]);
+});
 </script>
 
 <template>
-  <component :is="record?.component" v-bind="props" />
+  <component :is="record?.component" :key="key" v-bind="props" />
 </template>

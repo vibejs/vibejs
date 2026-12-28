@@ -6,7 +6,13 @@ import { isFunction, isObject } from '../shared.ts';
 import { logError } from '../warn.ts';
 import { parseLocation, stringifyQuery, type ParsedLocation } from './location.ts';
 import { isWebHistory } from './history.ts';
-import { checkGuard, checkOptions, createMatcher, type MatchedRoute } from './matcher.ts';
+import {
+  checkGuard,
+  checkOptions,
+  createMatcher,
+  isSamePage,
+  type MatchedRoute,
+} from './matcher.ts';
 import { createScroll } from './scroll.ts';
 import type {
   AnyGuard,
@@ -14,7 +20,9 @@ import type {
   AnyLocation,
   AnyLocationRaw,
   AnyRouter,
+  KnownMeta,
   NavigationFailure,
+  RouteMeta,
   RouteRecordNormalized,
   Router,
   RouterOptions,
@@ -44,7 +52,8 @@ export const START_LOCATION: AnyLocation = {
   query: {},
   hash: '',
   matched: [],
-  meta: {},
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unnecessary-type-assertion -- no route, so no key of `meta`, which an app can require
+  meta: {} as RouteMeta,
   redirectedFrom: undefined,
 };
 
@@ -142,8 +151,9 @@ const register =
 const inApp = (location: string): string => location.replace(/^[/\\]+/, '/');
 
 /** Returns `routes` as-is; its literal names and paths type the router. */
-export function defineRoutes<const R extends readonly RouteRecordRaw[]>(routes: R): R {
-  return routes;
+export function defineRoutes<const R extends readonly RouteRecordRaw[]>(routes: KnownMeta<R>): R {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a type error in the other case
+  return routes as R;
 }
 
 export function createRouter<const R extends readonly RouteRecordRaw[]>(
@@ -330,10 +340,11 @@ export function createRouter<const R extends readonly RouteRecordRaw[]>(
     if (to.fullPath === from.fullPath && from !== START_LOCATION) {
       return new Failure('duplicated', to, from);
     }
+    const stays = (record: RouteRecordNormalized) => isSamePage(record, to, from);
     const leaving: RouteRecordNormalized[] = [];
-    for (const record of from.matched) if (!to.matched.includes(record)) leaving.unshift(record);
-    const updating = from.matched.filter((record) => to.matched.includes(record));
-    const entering = to.matched.filter((record) => !from.matched.includes(record));
+    for (const record of from.matched) if (!stays(record)) leaving.unshift(record);
+    const updating = from.matched.filter(stays);
+    const entering = to.matched.filter((record) => !stays(record));
     const phases: (() => Promise<AnyGuardResult>)[] = [
       // `app.use(router)` starts the first navigation. A guard may need what the calls after it provide.
       ...(from === START_LOCATION ? [async () => {}] : []),

@@ -226,11 +226,19 @@ export function createDynamicComponent(
   slots: RawSlots | null = null,
   isSingleRoot = false,
 ): SwitchFragment {
-  return createSwitch(is, (def) => {
-    if (def == null) return undefined;
-    if (!isObject(def) || typeof def.render !== 'function') {
-      throw vibeError('VIBE5207', { type: typeof def });
-    }
-    return () => createComponent(def, props, slots, isSingleRoot);
-  });
+  return createSwitch(is, (def) => pickComponent(def, props, slots, isSingleRoot));
+}
+
+/** How `createSwitch()` renders the component `def`. */
+export function pickComponent(
+  def: ComponentDef | null | undefined,
+  props: RawProps | null,
+  slots?: RawSlots | null,
+  isSingleRoot?: boolean,
+): (() => ComponentInstance) | undefined {
+  if (def == null) return undefined;
+  if (!isObject(def) || typeof def.render !== 'function') {
+    throw vibeError('VIBE5207', { type: typeof def });
+  }
+  return () => createComponent(def, props, slots, isSingleRoot);
 }

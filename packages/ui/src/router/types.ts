@@ -49,12 +49,31 @@ export interface RouterLinkProps {
   ariaCurrentValue?: 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false';
 }
 
-/** Custom data of a route record. Augment it to type `meta`. */
+/**
+ * Custom data of a route record. An app that uses `meta` declares its keys once, so that a guard
+ * and the routes agree: `declare module '@usevibejs/ui/router' { interface RouteMeta {
+ * requiresAuth?: boolean } }`. A key without `?` must be in the `meta` of every route.
+ */
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type -- augmentable
-export interface RouteMeta extends Record<PropertyKey, unknown> {}
+export interface RouteMeta {}
+
+/** The keys of each `meta` in the routes that `RouteMeta` does not declare. */
+type UnknownMeta<Rec> =
+  | (Rec extends { readonly meta: infer M } ? Exclude<keyof M, keyof RouteMeta> : never)
+  | (Rec extends { readonly children: AnyRoutes } ? UnknownMeta<Rec['children'][number]> : never);
+/**
+ * `R`, or the plain type of routes when a `meta` has an unknown key: TypeScript then names the
+ * key, and the one that was meant.
+ */
+export type KnownMeta<R extends AnyRoutes> = [UnknownMeta<R[number]>] extends [never]
+  ? R
+  : AnyRoutes;
+
+/** `meta` is optional until `RouteMeta` has a key without `?`. */
+type RecordMeta = {} extends RouteMeta ? { meta?: RouteMeta } : { meta: RouteMeta };
 
 // Records use the loose types, so that declaring routes never depends on `Register` (TS7022).
-export interface RouteRecordRaw {
+export interface RouteRecordRaw extends RecordMeta {
   path: string;
   name?: string;
   /**
@@ -66,9 +85,13 @@ export interface RouteRecordRaw {
   component?: object | (() => Promise<object>);
   /** The props of the component: `true` passes the params, a function maps the route to them. */
   props?: boolean | Record<string, unknown> | ((to: AnyLocation) => Record<string, unknown>);
+  /**
+   * Keeps the page on screen when only its params change. Without it, RouterView makes a new page
+   * for each path, so that no state of `/users/1` is left on `/users/2`.
+   */
+  reuse?: boolean;
   children?: readonly RouteRecordRaw[];
   redirect?: AnyLocationRaw | ((to: AnyLocation) => AnyLocationRaw);
-  meta?: RouteMeta;
   beforeEnter?: AnyGuard | readonly AnyGuard[];
 }
 
@@ -82,6 +105,7 @@ export interface RouteRecordNormalized {
   /** A lazy loader is replaced by the loaded component after the first load. */
   readonly component: RouteRecordRaw['component'];
   readonly props: RouteRecordRaw['props'];
+  readonly reuse: boolean;
   readonly children: readonly RouteRecordNormalized[];
   readonly parent: RouteRecordNormalized | undefined;
 }

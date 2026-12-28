@@ -30,6 +30,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0039](0039-contract-lock.md)                   | A lock file for the API contract                                   | Accepted |
 | [0040](0040-inject-throws.md)                   | `inject()` throws without a provider                               | Accepted |
 | [0041](0041-error-codes-of-libraries.md)        | Libraries register their error codes                               | Accepted |
+| [0044](0044-a-new-page-for-each-path.md)        | A new page for each path                                           | Accepted |
 
 ## Proposing a decision
 
