@@ -503,6 +503,8 @@ describe('lazy components', () => {
     const gate = deferred<object>();
     const loader = vi.fn<() => Promise<object>>(() => gate.promise);
     const { router } = setup([...routes, { path: '/lazy', component: loader }]);
+    // The first navigation waits a moment before it loads, so the two below would not overlap.
+    await router.push('/');
     const first = router.push('/lazy');
     const second = router.push('/lazy?again');
     await tick();
