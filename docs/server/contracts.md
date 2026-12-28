@@ -22,7 +22,7 @@ export const todos = defineContract('/todos', {
   create: post('/', {
     access: 'public',
     invalidates: ['list'],
-    body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
+    body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)) }),
     response: Todo,
     status: 201,
   }),
@@ -98,6 +98,22 @@ The client chooses `filename` and `type`:
 A type that ends in `/*` leaves out HTML, XML and SVG: a browser runs the scripts in such a file when the application serves it. List `image/svg+xml` itself to accept it.
 
 An upload past `maxBytes` is 413 [VIBE9506](/errors/VIBE9506). More than `maxFiles` files is 400 [VIBE9507](/errors/VIBE9507). A file of another type is 415 [VIBE9508](/errors/VIBE9508). Each is an `application/problem+json` body. Invalid `files()` options throw [VIBE9005](/errors/VIBE9005). A call whose body is not `FormData` throws [VIBE9092](/errors/VIBE9092) before the request is sent.
+
+## Limits
+
+What a client sends has no size of its own. A text can have a million characters, a list a million entries, and a quantity can be -5. Give each of them a limit:
+
+```ts
+import * as v from 'valibot';
+
+export const CreateOrder = v.object({
+  note: v.pipe(v.string(), v.maxLength(500)),
+  quantity: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100)),
+  tags: v.pipe(v.array(v.pipe(v.string(), v.maxLength(30))), v.maxLength(10)),
+});
+```
+
+`v.uuid()`, `v.picklist()`, a regular expression with a fixed length, and a `v.check()` of your own are limits as well. `v.email()` and `v.url()` are not. `vibejs check` reports a part of the body, the query or the path without a limit ([VIBE8716](/errors/VIBE8716)). When there is a reason for none, such as an import of old notes, write it on the line before: `// vibe-allow VIBE8716: reason`.
 
 ## Access
 

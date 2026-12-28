@@ -163,6 +163,7 @@
     "body": {
       "properties": {
         "title": {
+          "maxLength": 200,
           "minLength": 1,
           "type": "string",
           "x-rules": [

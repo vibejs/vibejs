@@ -42,7 +42,7 @@ const component: Record<string, string> = {
   'a nested reactive object': `const state = reactive({ user: { name: '' } }); const user = state.user; --- <input v-model="user.name" />`,
   'a readonly constant': `const LIMITS = readonly({ max: 3 }); const max = LIMITS.max; --- {{ max }}`,
   'functions, refs and instances': `const save = props.save; const store = props.store; const all = { ...props }; const { count } = props.store; const other = props.other; const s = props.at; --- <b @click="save()">{{ store.count }} {{ all.title }} {{ count }} {{ other }} {{ s }}</b>`,
-  'uses during setup': `const { length } = 'abc'; const { a } = { a: length }; load(a); const id = props.title; load(id); console.log(id); if (id) load('a'); onMounted(() => load(id)); onUnmounted(() => load(id)); type Id = typeof id; const cast: Id = 'a'; load('b').then(() => id); [1].map(() => id); props.items.forEach((item) => load(item)); --- {{ cast }}`,
+  'uses during setup': `const { length } = 'abc'; const { a } = { a: length }; load(a); const id = props.title; load(id); console.log(id); if (id) load('a'); onMounted(() => load(id)); onUnmounted(() => load(id)); type Id = typeof id; const cast: Id = 'a'; load('b').then(() => id); [1].map(() => id); /*!VIBE8718*/props.items.forEach((item) => load(item)); --- {{ cast }}`,
   'writes to a source': `const count = ref(0); count.value = props.title.length; count.value++; ++count.value; const other = ref(''); other.value += props.title; --- {{ count }} {{ other }}`,
 };
 

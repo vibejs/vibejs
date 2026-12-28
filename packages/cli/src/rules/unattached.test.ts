@@ -30,7 +30,8 @@ const cases: Record<string, string> = {
   'a base class': `abstract class Base implements CanActivate { abstract canActivate(): boolean; }`,
   'values that exist already': `useHeadClient(); createHead(); inject(AuthGuard); registry.get('a'); plugin.configure();`,
   'a call that attaches its result': `export function setup(app: App) { const head = createHead(); app.use(head); return head; } export function /*!VIBE8706*/boot(app: App) { setup(app); } function init() { const mw = cors({ origin: '*' }); all.push(mw); return mw; } init(); let last: Middleware; function keep() { last = cors({ origin: '*' }); return last; } keep(); export const l = [1, () => last];`,
-  'other functions, objects and calls': `const path = (to: RouteLocation, n: number) => to.path + n; const isOn = (route: RouteLocation) => route.path === '/a'; const send = (req: Request) => fetch(req); const both = (req: Request, n: number) => [req, n]; const box = { install: () => 1, module: 1 }; const promise = fetch('/a'); const mixed: [Middleware, number] = [log, 1]; const some: Middleware | { a: 1 } = log; fetch('/a'); declare function nothing(): Middleware; const none = () => {}; const loose: any = () => log; const either: Middleware | undefined = log; export const maybe: (() => void) | string = () => {}; class Plain { catch() {} } new Plain();`,
+  'a hook that the server does not know': `class Log implements OnModuleInit { onModuleInit() {} /*!VIBE8706*/onModuleStart() {} onApplicationShutdown() {} onApplicationReady() {} begin() { this.onApplicationReady(); } onChange() {} } export const logs = [Log];`,
+  'other functions, objects and calls': `const path = (to: RouteLocation, n: number) => to.path + n; const isOn = (route: RouteLocation) => route.path === '/a'; const send = (req: Request) => fetch(req); const both = (req: Request, n: number) => [req, n]; const box = { install: () => 1, module: 1 }; declare function load(url: string): Promise<Response>; const promise = load('/a'); const mixed: [Middleware, number] = [log, 1]; const some: Middleware | { a: 1 } = log; load('/a'); declare function nothing(): Middleware; const none = () => {}; const loose: any = () => log; const either: Middleware | undefined = log; export const maybe: (() => void) | string = () => {}; class Plain { catch() {} } new Plain();`,
 };
 
 const files = {
@@ -60,7 +61,7 @@ export const m = { providers: [OnlyProvided], exports: [OnlyProvided] };
 };
 const IMPORTS = `import { createApp, createHead, type App, type Plugin } from '@usevibejs/ui';
 import type { NavigationGuard, RouteLocation, Router } from '@usevibejs/ui/router';
-import { Controller, cors, inject, Module, UseGuards, type AppOptions, type CanActivate, type ExceptionFilter, type Interceptor, type Middleware, type RequestContext } from '@usevibejs/server';
+import { Controller, cors, inject, Module, UseGuards, type AppOptions, type CanActivate, type ExceptionFilter, type Interceptor, type Middleware, type OnModuleInit, type RequestContext } from '@usevibejs/server';
 import { all, AuthGuard, ConfigModule, createPlug, later, log, plugin, registry, roleGuard, useHeadClient } from './lib.ts';
 declare const router: Router;
 `;

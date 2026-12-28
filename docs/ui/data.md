@@ -87,7 +87,7 @@ const todos = defineContract('/todos', {
   create: post('/', {
     access: 'public',
     invalidates: ['list'],
-    body: v.object({ title: v.string() }),
+    body: v.object({ title: v.pipe(v.string(), v.maxLength(200)) }),
   }),
 });
 const contracts = { todos };

@@ -5,11 +5,12 @@ import type { Token } from '@usevibejs/server';
 import type { Plugin } from 'vite';
 import type { ModuleRunner } from 'vite/module-runner';
 import type { Contract } from '../contract/describe.ts';
-import { checkLock, contractOf } from '../contract/lock.ts';
+import { checkLimits, type LimitFinding } from '../contract/limits.ts';
+import { checkLock, contractOf, routesOf } from '../contract/lock.ts';
 import { APP_MODULE, loadAppModule, loadError, withServerRunner } from '../dev/app-module.ts';
 import { vibeError } from '../errors.gen.ts';
 import type { CheckDiagnostic } from '../output.ts';
-import { applyExceptions, diagnose, UNREACHED, type Finding } from '../rules/engine.ts';
+import { applyExceptions, diagnose, NO_LIMIT, UNREACHED, type Finding } from '../rules/engine.ts';
 import { rel } from './parse.ts';
 import { readSource, REGISTER, type Built, type Source } from './source.ts';
 
@@ -136,10 +137,17 @@ export async function checkApp(
     },
   );
   let contract: Contract = {};
+  let limits: LimitFinding[] = [];
   const load = async (runner: ModuleRunner): Promise<CheckDiagnostic | undefined> => {
     const app = await loadAppModule(runner, root);
     app.server.inspect(app.AppModule, app.appOptions, injected);
     contract = contractOf(app);
+    const texts = [...sources].filter(([file]) => file.startsWith(own));
+    limits = checkLimits(
+      contract,
+      routesOf(app),
+      new Map(texts.map(([file, { text }]) => [file, text])),
+    );
     return undefined;
   };
   const report = (error: unknown) => locate(loadError(error));
@@ -150,6 +158,20 @@ export async function checkApp(
   if (failure) return { diagnostics: [failure], exceptions: 0 };
 
   const changes = checkLock(root, contract);
+  let exceptions = 0;
+  for (const file of new Set(limits.map((l) => l.file))) {
+    // The contract of a library: the app can change neither it nor write an exception there.
+    if (file === undefined) continue;
+    const mine = limits.filter((l) => l.file === file);
+    const text = sources.get(file)!.text;
+    const result = applyExceptions(text, mine, (code) => code === NO_LIMIT, NO_LIMIT);
+    exceptions += result.exceptions;
+    changes.push(
+      ...result.findings
+        .filter(({ error }) => error.code === NO_LIMIT)
+        .map((finding) => diagnose(rel(root, file), text, finding)),
+    );
+  }
   const files = globSync('server/**/*.{ts,mts,js,mjs}', {
     cwd: root,
     exclude: ['**/node_modules/**', '**/dist/**', '**/.*/**'],
@@ -158,7 +180,7 @@ export async function checkApp(
     .filter((file) => !TEST_CODE.test(file))
     .map((file) => [file, read(own + file, readFileSync(own + file, 'utf8'))] as const);
   if (files.some(([, { opaque }]) => opaque)) {
-    return { diagnostics: changes, exceptions: 0 };
+    return { diagnostics: changes, exceptions };
   }
   const results = files.map(([file, { text, built }]) => {
     const findings = built.flatMap(({ name, decorator }): Finding[] => {
@@ -175,6 +197,6 @@ export async function checkApp(
   });
   return {
     diagnostics: [...results.flatMap((r) => r.diagnostics), ...changes],
-    exceptions: results.reduce((sum, r) => sum + r.exceptions, 0),
+    exceptions: results.reduce((sum, r) => sum + r.exceptions, exceptions),
   };
 }

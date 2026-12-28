@@ -14,7 +14,7 @@ export const todos = defineContract('/todos', {
   create: post('/', {
     access: 'public',
     invalidates: ['list'],
-    body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
+    body: v.object({ title: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)) }),
     response: Todo,
   }),
   toggle: patch('/:id', {

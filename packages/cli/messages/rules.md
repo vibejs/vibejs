@@ -165,7 +165,8 @@ A plugin works only after `app.use()`, a middleware only in the options of the s
 - a call whose result is one of them and that nothing takes, such as `cors({ origin });` on a line of its own, also `UseGuards(AuthGuard);` without the `@`,
 - a variable, a function or a class that nothing uses,
 - an export that no other file of the project names, not counting test files. A function that returns such a thing counts too,
-- a guard, an interceptor or a filter that is only in `providers` or `exports`: a module can then inject it, but it checks no request.
+- a guard, an interceptor or a filter that is only in `providers` or `exports`: a module can then inject it, but it checks no request,
+- a method of a server class that is named like a lifecycle hook, such as `onModuleStart()`, but is none of the four that the server calls.
 
 It reports nothing when the package of the file has `exports` in its `package.json`, because another package can use it, when some file imports the whole module as `* as name` or with `import()`, for a default export, and for a call that also gets the app or keeps its result by itself.
 
@@ -367,6 +368,129 @@ interface Todo {
 declare function remove(id: string): Promise<void>;
 
 export const onRemove = (todo: Todo) => remove(todo.id);
+```
+
+## VIBE8714: Data of one request kept for the next
+
+> `{target}` keeps data of this request. {where} answers all requests, so the next one can get the data of another user.
+
+The server makes one instance of a service, a controller or a guard, and one copy of the variables of a module. All requests use them, also at the same time. A value from `ctx`, or from a parameter that got it, belongs to one request only. With one user in development everything looks right.
+
+`vibejs check` follows the values of `ctx` into the functions that a handler calls. A field that keeps many values by a key, such as a `Map`, is right, and so is a list that grows.
+
+### Fix
+
+- Pass the value on as an argument, or keep it in a `const` inside the method.
+- Put what guards find out about the caller into `ctx.state`.
+- To keep values between requests, use a `Map` with the id of the user or the record as the key.
+- When all users share this one value on purpose, say why on the line before: `// vibe-allow VIBE8714: reason`.
+
+### Example
+
+```ts
+export class Greeter {
+  greet(name: string): string {
+    const text = `Hello ${name}`;
+    return text;
+  }
+}
+```
+
+## VIBE8715: Text of a user as code, pattern or address
+
+> `{expression}` can be any text, and it becomes a part of {place}. {harm}. Fix: {fix}.
+
+Whoever fills a field, sends a request or makes a link decides what the text is. That is harmless as text. In a statement, in HTML, in a command, in a pattern or in an address it decides what the program does.
+
+`vibejs check` follows `ctx` on the server, and the address of the page and the fields of `v-model` in components. A text that the function tests first is left alone, such as in `if (!HOSTS.includes(url.hostname)) …`. An SQL statement and a shell command are reported with every value that is not written in the code, wherever it comes from.
+
+### Fix
+
+- Do what the message says for this place. The value then stays a value.
+- When only fixed values are possible, give the variable a type that lists them, such as `'name' | 'created'`.
+- When the text is right as it is, say why on the line before: `// vibe-allow VIBE8715: reason`.
+
+### Example
+
+```ts
+interface Database {
+  prepare(sql: string): { get(...values: string[]): unknown };
+}
+
+export const findUser = (db: Database, name: string) =>
+  db.prepare('SELECT * FROM user WHERE name = ?').get(name);
+```
+
+## VIBE8716: Input without a limit
+
+> {problem} {harm}. Fix: {fix}.
+
+People type what you expect. Scripts do not: they send a comment of a million characters, a price of -5, or the text `ten` where the address holds a number. The types say `string` and `number` for these too, so only a limit in the code can refuse them.
+
+`vibejs check` reports, in the contract of the app, each text and list of a body without a largest length, each number without a smallest and a largest value, and each part that takes or answers anything. In the code it reports a `fetch()` of the server without an end, a number from the address that nothing checks, and a pattern that a short text can block. Limits that the schema cannot describe, such as `v.check()`, count as limits. A contract that is not in the code of the app, such as one of a library, is left alone.
+
+### Fix
+
+- Text: `v.pipe(v.string(), v.maxLength(500))`, or `z.string().max(500)`.
+- List: `v.pipe(v.array(Item), v.maxLength(100))`, or `z.array(Item).max(100)`.
+- Number: `v.pipe(v.number(), v.minValue(0), v.maxValue(1_000_000))`, or `z.number().min(0).max(1_000_000)`.
+- `v.any()`, `v.unknown()` and `v.looseObject()`: name the fields. The server removes every field that the schema does not name, from a body and from an answer.
+- When there is a reason for no limit, write it on the line before: `// vibe-allow VIBE8716: reason`.
+
+### Example
+
+```ts
+import * as v from 'valibot';
+
+export const CreateTodo = v.object({
+  title: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)),
+  priority: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5)),
+});
+```
+
+## VIBE8717: Weaker setting without a reason
+
+> {problem} {harm}. Fix: {fix}. When you want it like this, say why on the line before: `// vibe-allow VIBE8717: reason`.
+
+The defaults of vibe.js protect the app: cookies that scripts cannot read, answers that hold only the fields of the contract, addresses that a client cannot forge. Each of them can be changed, and sometimes that is right. The change is one short line, everything still works, and nobody notices what is open now. A reason next to it shows that it is a decision.
+
+`vibejs check` reports the options that turn a protection off, and code with the same effect: a secret with a default value, `Math.random()` for an id or a token on the server, a password in the log, a GET route that removes data, an app that listens without `enableShutdownHooks()`, `trustHtml()` around a plain field of some data, a guard that never refuses, and the text of an internal error in an answer.
+
+### Fix
+
+- Do what the message says. The app then keeps the protection.
+- When the weaker setting is right here, write the reason on the line before.
+
+### Example
+
+```ts
+import type { RequestContext } from '@usevibejs/server';
+
+export function setTheme(ctx: RequestContext, theme: 'light' | 'dark') {
+  // vibe-allow VIBE8717: the page reads the theme before the first paint, and it is no secret
+  ctx.cookies.set('theme', theme, { httpOnly: false });
+}
+```
+
+## VIBE8718: Error that reaches nobody
+
+> {problem} {harm}. Fix: {fix}.
+
+An error is useful when a person, a log or a test gets it. Some code looks like error handling and ends the error: a hook that says "done", a `catch` that takes more than it should, a promise that nobody holds, an answer whose status nobody reads. The page then looks right while the work failed.
+
+`vibejs check` reports `onErrorCaptured()` that returns `false` and ignores the error, `ctx.fail()` and `new HttpError()` inside a `try` whose own `catch` takes everything, an `async` function for `forEach()`, and the body of a `fetch()` that is read without a look at `ok` or `status`.
+
+### Fix
+
+- Do what the message says for this place.
+- When nobody needs to know, say why on the line before: `// vibe-allow VIBE8718: reason`.
+
+### Example
+
+```ts
+export async function removeAll(ids: string[], remove: (id: string) => Promise<void>) {
+  await Promise.all(ids.map((id) => remove(id)));
+}
 ```
 
 ## VIBE8790: Exception without a rule or a reason
