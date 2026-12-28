@@ -216,7 +216,8 @@ export function vibe(): Plugin {
         prev.template?.content !== descriptor.template?.content ||
         styleShape(prev) !== styleShape(descriptor);
       return ctx.modules.filter((mod) => {
-        const m = match(mod.id!);
+        // Vite gives no id to the module of a file that a stylesheet watches, as with Tailwind.
+        const m = mod.id && match(mod.id);
         if (!m) return true;
         const { index } = m;
         if (index === undefined) return main;
