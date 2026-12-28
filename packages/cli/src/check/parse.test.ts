@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ExecResult } from '../ctx.ts';
 import type { Diagnostic } from '@usevibejs/compiler';
+import type { CheckDiagnostic } from '../output.ts';
 import {
   parseCompiler,
   parseCoverage,
@@ -97,17 +98,42 @@ const diagnostic = (code: Diagnostic['code'], typeChecked?: true): Diagnostic =>
 
 describe('parseCompiler', () => {
   it.each([
-    ['VIBE1000', undefined, true],
-    ['VIBE1102', undefined, true],
-    ['VIBE1199', undefined, true],
-    ['VIBE1200', undefined, true],
-    ['VIBE1201', true, false],
-    ['VIBE2001', true, false],
-    ['VIBE2004', undefined, true],
-    ['VIBE3005', undefined, true],
-    ['VIBE4001', undefined, true],
-  ] as const)('%s (typeChecked %s) is kept: %s', (code, typeChecked, kept) => {
-    expect(parseCompiler([diagnostic(code, typeChecked)], ROOT)).toHaveLength(kept ? 1 : 0);
+    ['VIBE1000', undefined],
+    ['VIBE1102', undefined],
+    ['VIBE1199', undefined],
+    ['VIBE1200', undefined],
+    ['VIBE1201', true],
+    ['VIBE2001', true],
+    ['VIBE2004', undefined],
+    ['VIBE3005', undefined],
+    ['VIBE4001', undefined],
+  ] as const)('keeps %s (typeChecked %s) that tsc did not find', (code, typeChecked) => {
+    expect(parseCompiler([diagnostic(code, typeChecked)], ROOT)).toHaveLength(1);
+  });
+
+  it.each([
+    ['the first line', 'src/A.vibe', 2, 'error', 0],
+    ['the last line', 'src/A.vibe', 3, 'error', 0],
+    ['the line before', 'src/A.vibe', 1, 'error', 1],
+    ['the line after', 'src/A.vibe', 4, 'error', 1],
+    ['another file', 'src/B.vibe', 2, 'error', 1],
+    ['a warning', 'src/A.vibe', 2, 'warning', 1],
+  ] as const)('leaves out what tsc found itself: %s', (_, file, line, severity, count) => {
+    const at = { line, character: 0 };
+    const tsc: CheckDiagnostic[] = [
+      {
+        source: 'tsc',
+        code: 'TS1005',
+        severity,
+        file,
+        loc: '',
+        range: { start: at, end: at },
+        message: '',
+      },
+    ];
+    expect(parseCompiler([diagnostic('VIBE1201', true)], ROOT, tsc)).toHaveLength(count);
+    // The mapper forwards the others, or tsc does not know them.
+    expect(parseCompiler([diagnostic('VIBE2004')], ROOT, tsc)).toHaveLength(1);
   });
 
   it('maps 1-based positions to a 0-based range and the file to a root-relative POSIX path', () => {

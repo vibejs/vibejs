@@ -1,5 +1,6 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { Diagnostic } from '@usevibejs/compiler';
 import { DOCS_BASE, type VibeError } from '@usevibejs/errors';
 import type { CatalogEntry } from '../catalog.gen.ts';
 import { checkApp } from '../check/app.ts';
@@ -320,7 +321,7 @@ export const check: CommandDef<CheckResult> = {
     // The compile step reports the compiler diagnostics that tsc does not (the mapper forwards only
     // VIBE1000-1199, and only for files it maps), and the unflattened message, docs and fixes of
     // those it does.
-    const compiled: CheckDiagnostic[] = [];
+    const problems: Diagnostic[] = [];
     if (bins.types && vibe.length) {
       // The project's compiler, the one the gate found and the mapper uses, not one next to the CLI.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the gate above found it
@@ -329,7 +330,7 @@ export const check: CommandDef<CheckResult> = {
         const filename = join(root, file);
         const source = readFileSync(filename, 'utf8');
         const { diagnostics } = compile(source, { filename, id: '00000000', dev: false });
-        compiled.push(...parseCompiler(diagnostics, root));
+        problems.push(...diagnostics);
       }
     }
     const applyRules = async () => {
@@ -358,12 +359,13 @@ export const check: CommandDef<CheckResult> = {
     };
     const copyOf = (s: 'lint' | 'format') => join(root, copies(OUT)[s]);
     const found = (ds: CheckDiagnostic[] | null) => ds && inVibe(ds, scripts);
+    const fromTsc = types && or8301('tsc', types.r, parseTsc(types.r, root));
+    const compiled = parseCompiler(problems, root, fromTsc);
     // A forwarded diagnostic takes its message, docs and fixes from the compile step.
     const unflatten = (d: CheckDiagnostic) => {
       const c = compiled.find((x) => sameStart(x, d));
       return c ? { ...d, message: c.message, docs: c.docs, fixes: c.fixes } : d;
     };
-    const fromTsc = types && or8301('tsc', types.r, parseTsc(types.r, root));
     const tsc = fromTsc && [
       ...fromTsc.map(unflatten),
       // Each problem once: a compile diagnostic that tsc reported is left out.

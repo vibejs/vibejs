@@ -70,10 +70,25 @@ export function parseTsc(r: ExecResult, root: string): CheckDiagnostic[] | null 
   return found.map((d) => at('tsc', d.code, d.severity, d.file, d.message, d.pos));
 }
 
-/** The compiler diagnostics of `.vibe` files, without the `typeChecked` ones tsc finds itself (CONTRACTS C6). */
-export function parseCompiler(diagnostics: readonly Diagnostic[], root: string): CheckDiagnostic[] {
+/**
+ * The compiler diagnostics of `.vibe` files. A `typeChecked` one (CONTRACTS C6) is left out when
+ * tsc has an error in the same lines: tsc accepts some of them, such as an empty `{{ }}`.
+ */
+export function parseCompiler(
+  diagnostics: readonly Diagnostic[],
+  root: string,
+  tsc: readonly CheckDiagnostic[] = [],
+): CheckDiagnostic[] {
+  const inTsc = ({ file, start, end }: Diagnostic) =>
+    tsc.some(
+      ({ file: name, severity, range }) =>
+        severity === 'error' &&
+        name === rel(root, file) &&
+        range.start.line + 1 >= start.line &&
+        range.start.line + 1 <= end.line,
+    );
   return diagnostics
-    .filter((d) => !d.typeChecked)
+    .filter((d) => !d.typeChecked || !inTsc(d))
     .map(({ code, message, docs, fixes, file: path, start, end }) => {
       const file = rel(root, path);
       return {

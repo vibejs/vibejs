@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { copyApp, edit, lineColumn, vibejs } from './app.ts';
@@ -47,4 +47,30 @@ it('reports a type error seeded in the App.vibe template at its line and column'
     }),
   ]);
   expect(r.status).toBe(1);
+}, 120_000);
+
+it('lints a prop with its type, and compiles a .vibe file that no test loads', () => {
+  writeFileSync(
+    join(root, 'ui/src/Label.vibe'),
+    `<script setup lang="ts">
+const { todo } = defineProps<{ todo: { title: string } }>();
+const label = \`Todo \${todo}\`;
+const right = \`Todo \${todo.title}\`;
+</script>
+
+<template>
+  <p>{{ label }} {{ right }}</p>
+  <p>{{ }}</p>
+</template>
+`,
+  );
+  const r = vibejs(root, 'check', '--only', 'types,lint', '--json');
+  const diagnostics: { code: string; loc: string }[] = JSON.parse(r.stdout).diagnostics;
+  // The type error of the test before is in another file.
+  const here = diagnostics.filter((d) => d.loc.startsWith('ui/src/Label'));
+  expect(here.map((d) => [d.code, d.loc])).toEqual([
+    ['VIBE1201', 'ui/src/Label.vibe:9:9'],
+    ['typescript(no-base-to-string)', 'ui/src/Label.vibe:3:23'],
+    ['typescript(restrict-template-expressions)', 'ui/src/Label.vibe:3:23'],
+  ]);
 }, 120_000);
