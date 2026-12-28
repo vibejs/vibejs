@@ -12,6 +12,7 @@ A route is protected when somebody adds a guard to its method, its controller or
 - `RouteDef` has the required field `access`: `'public'`, or a name that the app chooses, such as `'user'`. A route without it is a type error. There is no default for a contract or an app, because a route that is added later would get it without a decision.
 - A guard class names the access it grants with `static access`, a string or a list. A route that is not public needs such a guard on the method, on the controller or in `AppOptions.guards`. Any other guard, such as a rate limit, does not count.
 - The server checks both when it starts, before it constructs anything: VIBE9308 for a route without `access` (code that was not type-checked) and VIBE9309 for a route without its guard. `inspect()` does the same, so `vibejs check`, `routes`, `di` and the tests report it too.
+- A public route with a guard of its own that grants an access is VIBE9313. Either the contract or the guard is wrong, and a guard that lets everyone pass on a public route would hide it. A guard of a controller with other routes, and a guard of the app, may see public routes.
 - `vibejs generate resource` needs `--access`. Without it the command fails with VIBE8003, and the suggested command uses `user`, never `public`.
 - `routes --json` and the MCP tool `get_routes` show the access of each route.
 
