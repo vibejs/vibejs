@@ -11,6 +11,7 @@ import type {
 } from 'typescript/ast';
 import type { Type } from 'typescript/sync';
 import type { RuleContext } from './engine.ts';
+import { written } from './template.ts';
 
 /** Where a value comes from. A text of the user is data of the request too. */
 const REQUEST = 1;
@@ -125,7 +126,8 @@ function createFlow({
     ts.isMethodDeclaration(node) ||
     ts.isConstructorDeclaration(node);
 
-  function unwrap(e: Expression): Expression {
+  function unwrap(wrapped: Expression): Expression {
+    const e = written({ ts }, wrapped);
     return ts.isParenthesizedExpression(e) ||
       ts.isAwaitExpression(e) ||
       ts.isNonNullExpression(e) ||

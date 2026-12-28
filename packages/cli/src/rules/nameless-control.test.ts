@@ -10,6 +10,10 @@ const attrs = {};
 const go = () => {};
 `;
 const FILES = {
+  'public/a.png': '',
+  'public/a.mp4': '',
+  'public/a.mp3': '',
+  'public/a.vtt': '',
   'src/define.ts': "customElements.define('app-a', HTMLElement);",
   'src/Card.vibe': '<template><p id="card"><slot /></p></template>',
 };

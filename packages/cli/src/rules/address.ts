@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { AsExpression, Expression, Node, TemplateExpression } from 'typescript/ast';
 import { rel } from '../check/parse.ts';
 import { vibeError } from '../errors.gen.ts';
 import type { Rule } from './engine.ts';
 import { names } from './names.ts';
+import { written } from './template.ts';
 
 /** Elements that load the file in their `src`; the `src` of an `<iframe>` can be a page. */
 const FILE_TAG = /^__vibe\.el\(__vibe\.tags\.(?:img|source|video|audio|track)\)$/;
@@ -53,18 +54,19 @@ export const address: Rule = (ctx) => {
     const [path] = value.text.split(/[?#]/);
     if (!/\.\w+$/.test(path) || /^(?:\w+:|\/\/)/.test(path)) return;
     const file = value.getSourceFile().fileName;
-    if (isPublic(file, path.replace(/^(?:\.\.?\/)+/, ''))) return;
-    if (!path.startsWith('/')) {
+    // The compiler imports a relative address, and leaves every other one to the browser.
+    if (path.startsWith('.')) {
+      if (existsSync(resolve(dirname(file), path))) return;
       return fail(
         value,
-        `The build does not follow \`${path}\` in a template, so the browser asks for it next to the address of the page and finds nothing`,
-        `Import the file, \`import file from '${path}'\`, and write \`:src="file"\`. Or put it in \`ui/public\` and start the address with \`/\``,
+        `There is no file \`${path}\` next to this component, so the build stops`,
+        'Add the file, or correct the address',
       );
     }
-    if (isElsewhere(path)) return;
+    if (isPublic(file, path) || isElsewhere(path)) return;
     fail(
       value,
-      `There is no file \`${path}\` in \`ui/public\`, so the page shows a broken picture`,
+      `There is no file \`${path}\` in \`ui/public\`, so the page cannot show it`,
       'Add the file to `ui/public`, or correct the address',
     );
   }
@@ -95,7 +97,8 @@ export const address: Rule = (ctx) => {
     const file = node.getSourceFile();
     if (!file.spanMap && !rel(root, file.fileName).startsWith('ui/')) return;
     let before = node.head.text;
-    for (const { expression, literal } of node.templateSpans) {
+    for (const { expression: e, literal } of node.templateSpans) {
+      const expression = written(ctx, e);
       if (/\?(?:.*&)?[\w-]+=$/s.test(before) && isText(expression)) {
         const text = expression.getText();
         fail(

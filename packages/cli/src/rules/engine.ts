@@ -260,7 +260,7 @@ export async function runRules(
       let findings: Finding[] = [];
       const roots = program.getRootFileNames().filter(own);
       const names = roots.filter(isChecked);
-      const start = (rule: Rule) =>
+      const begin = (rule: Rule) =>
         rule({
           ts,
           checker,
@@ -279,8 +279,8 @@ export async function runRules(
             findings.push({ start: start.offset, end: end.offset, error });
           },
         });
-      const visitors = RULES.map(start);
-      const testVisitors = TEST_RULES.map(start);
+      const visitors = RULES.map(begin);
+      const testVisitors = TEST_RULES.map(begin);
       const walk = (rules: typeof visitors, node: Node) => {
         for (const visitor of rules) visitor(node);
         node.forEachChild((child) => walk(rules, child));
