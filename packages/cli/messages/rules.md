@@ -75,7 +75,7 @@ An `<a href>` to a page of the app, and `location.href = '/todos'` in a componen
 
 Three checks need no route:
 
-- the `src` of a picture, a video or a sound must be a file in `ui/public`. A relative one, such as `../assets/logo.svg`, never works in a template, because the build does not follow it,
+- the `src` of a picture, a video or a sound must be a file in `ui/public`, or next to the component when it is relative, such as `../assets/logo.svg`,
 - text in a query, `` `/search?q=${text}` ``, needs `encodeURIComponent()`. Values whose names say that they are safe, such as `id` or `page`, are allowed,
 - `route.query.q as string` hides that the value is a list when the address has the key twice.
 

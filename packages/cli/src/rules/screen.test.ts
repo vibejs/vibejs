@@ -99,7 +99,7 @@ watch(form, () => start());
 
 <template>
   <button v-if="!busy" @click="start">Save</button>
-  <input v-model="form.name" />
+  <input v-model="form.name" aria-label="Name" />
 </template>
 `,
   });

@@ -21,7 +21,7 @@ const pictures = component(
 <img src="/sub/there.png?v=1" />
 <img src="/missing.png" />
 <video src="/missing.mp4" poster="/missing.jpg"></video>
-<img src="../assets/logo.svg" />
+<img src="../assets/logo.svg#a" /><img src="../assets/gone.svg" />
 <img src="https://example.com/a.png" />
 <img src="//example.com/a.png" />
 <img src="data:image/png;base64,AAAA" />
@@ -112,8 +112,8 @@ it('says what the browser does and how to write it', async () => {
   });
   const found = diagnostics.filter((d) => d.code === 'VIBE8703');
   expect(found.map((d) => d.message)).toEqual([
-    'The build does not follow `./a.png` in a template, so the browser asks for it next to the address of the page and finds nothing.',
-    'There is no file `/a.png` in `ui/public`, so the page shows a broken picture.',
+    'There is no file `./a.png` next to this component, so the build stops.',
+    'There is no file `/a.png` in `ui/public`, so the page cannot show it.',
     '`text` goes into the address as it is, so a `&`, `#`, `+` or `%` in it cuts or changes the value.',
   ]);
   expect(found[2].fixes?.[0]).toBe(

@@ -144,12 +144,12 @@ export declare function pick(rows: Row[], f: (row: Row) => void): void;
 const note = 1;
 const form = defineModel<{ name: string; tags: string[] }>({ required: true });
 </script>
-<template><input v-model="form.name" />{{ note }}</template>
+<template><input v-model="form.name" aria-label="Name" />{{ note }}</template>
 `,
   'src/Picker.vibe': `<script setup lang="ts">
 const form = defineModel<{ name: string; tags: string[] }>({ required: true });
 </script>
-<template><a @click="form = { name: 'a', tags: [] }">{{ form.name }}</a></template>
+<template><button type="button" @click="form = { name: 'a', tags: [] }">{{ form.name }}</button></template>
 `,
 };
 

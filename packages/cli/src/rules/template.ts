@@ -1,4 +1,4 @@
-import type { Identifier, Node, PropertyAccessExpression } from 'typescript/ast';
+import type { Expression, Identifier, Node, PropertyAccessExpression } from 'typescript/ast';
 import type { RuleContext } from './engine.ts';
 
 interface Template {
@@ -13,6 +13,10 @@ interface Template {
   /** Each `__vibe_w.name` in the file of `node`, which is how a template writes to its variable. */
   writesInTemplate: (node: Node) => PropertyAccessExpression[];
 }
+
+/** The `value` of `__vibe.piece(value)`, which is how the virtual code of a template writes `${value}`. */
+export const written = ({ ts }: Pick<RuleContext, 'ts'>, e: Expression): Expression =>
+  ts.isCallExpression(e) && e.expression.getText() === '__vibe.piece' ? e.arguments[0] : e;
 
 /** Reads the virtual code that `@usevibejs/language-tools` generates for a template. */
 export const template = ({ ts }: Pick<RuleContext, 'ts'>): Template => ({
