@@ -37,7 +37,7 @@ const check = async () => {
 
 <template>
   <form @submit.prevent="submit">
-    <input v-model="title" />
+    <input v-model="title" aria-label="Title" />
     <button :disabled="saving">Save</button>
   </form>
   <p v-if="problem">{{ problem }}</p>

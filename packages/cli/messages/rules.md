@@ -671,6 +671,49 @@ The code is valid, but the browser or the framework does nothing with it, so the
 - Follow the message: it names what the browser does and what to write.
 - When the code is right as it is, write the reason in an exception: `<!-- vibe-allow VIBE8723: reason -->`.
 
+## VIBE8724: Control without a name or a key
+
+> {problem}. {fix}.
+
+Somebody who uses a screen reader hears the name and the role of each control, and somebody who uses the keyboard reaches it with Tab. The browser knows both for a `<button>`, a link and a field with a label. It does not for a `<div>` with a click handler, a button with only an icon, or a field with only a `placeholder`.
+
+`vibejs check` compares the template with WAI-ARIA and the HTML standard. It reports:
+
+- an image, link, button, heading, field or frame without a name, and a label without a field
+- a click handler on an element that takes no key, and a mouse handler without its focus handler
+- a role, an `autocomplete` value or an input type that does not exist, and a role without the state it needs
+- an id in `for` or `aria-*` that no template has
+- `aria-hidden` on an element that takes the focus, a `tabindex` above 0 and `accesskey`
+- a film without captions, sound that starts by itself, and an `index.html` without `lang`
+
+An element with `v-bind="attrs"` is reported only for what it writes itself, and content that a component renders counts as a text.
+
+### Fix
+
+- Use the element that does the work: `<button type="button">` for an action, `<a href>` for a place.
+- Name a control with a text, a `<label>` or `aria-label`.
+- Give both elements the same id with `useId()`.
+
+## VIBE8725: Code without an effect
+
+> {problem}. {fix}.
+
+The code runs and does nothing, or it asks a question whose answer is always the same. The types are right, so only the wrong result shows it. `vibejs check` reports:
+
+- the result of `filter()`, `trim()`, `toSorted()` and other methods that change nothing, when nobody uses it
+- the same code in both branches of a condition
+- an array, a `Map` or a `Set` as a condition, which is true also when it is empty
+- a comparator that never returns a negative number, and `indexOf() > 0`
+- `Object.keys()` or `JSON.stringify()` of a `Map`, a `Set`, `Headers`, `FormData` or `URLSearchParams`
+- `new URLSearchParams()` with a whole address, and `url.protocol === 'https'` without the colon
+- a local date read from a text such as '2026-01-01', which is midnight in UTC
+- a setter that hides the getter of its base class, an async `[Symbol.dispose]()`, and the shared memory behind a `Buffer`
+
+### Fix
+
+- Follow the message: it names what the code does and what to write.
+- When a call is only there to read a reactive value, write `void` before it.
+
 ## VIBE8790: Exception without a rule or a reason
 
 > A `vibe-allow` exception needs a rule code and a reason.

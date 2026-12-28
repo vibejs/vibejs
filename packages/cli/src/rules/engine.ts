@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { RootNode, SourceLocation } from '@usevibejs/compiler';
 import type { VibeError } from '@usevibejs/errors';
@@ -26,6 +26,8 @@ import { noLimit } from './no-limit.ts';
 import { lifetime } from './lifetime.ts';
 import { screen } from './screen.ts';
 import { unusedDeclaration } from './unused-declaration.ts';
+import { namelessControl, pageLanguage } from './nameless-control.ts';
+import { noEffect } from './no-effect.ts';
 import { printedMarkup } from './printed-markup.ts';
 import { refCondition } from './ref-condition.ts';
 import { requestState } from './request-state.ts';
@@ -69,6 +71,8 @@ const RULES: Rule[] = [
   lifetime,
   screen,
   unusedDeclaration,
+  namelessControl,
+  noEffect,
   printedMarkup,
   wrongId,
   lostError,
@@ -225,6 +229,17 @@ export async function runRules(
         if (!configs.includes(file)) configs.push(file);
       }
     }
+    const add = (result: ReturnType<typeof applyExceptions>, text: string, path: string) => {
+      exceptions += result.exceptions;
+      diagnostics.push(...result.findings.map((finding) => diagnose(path, text, finding)));
+    };
+    for (const config of configs) {
+      const file = join(dirname(config), 'index.html');
+      if (!existsSync(file)) continue;
+      const text = readFileSync(file, 'utf8');
+      const found = applyExceptions(text, pageLanguage(text), (code) => code !== UNREACHED);
+      add(found, text, rel(root, file));
+    }
     const snapshot = api.createSnapshot({ openProjects: configs });
     const seen = new Set<string>();
     const isChecked = (name: string) => own(name) && !TEST_FILE.test(name);
@@ -286,9 +301,7 @@ export async function runRules(
               (code) => code !== UNREACHED,
               HAS_SCHEMA.test(text) ? NO_LIMIT : undefined,
             );
-        exceptions += result.exceptions;
-        const path = rel(root, name);
-        diagnostics.push(...result.findings.map((finding) => diagnose(path, text, finding)));
+        add(result, text, rel(root, name));
       }
     }
   } finally {

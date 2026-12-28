@@ -49,6 +49,7 @@ VIBE2101 compiler
 VIBE2102 compiler
 VIBE2103 compiler
 VIBE2104 compiler
+VIBE2105 compiler
 VIBE2201 compiler
 VIBE2202 compiler
 VIBE2203 compiler
@@ -58,6 +59,7 @@ VIBE2302 compiler
 VIBE2303 compiler
 VIBE2304 compiler
 VIBE2305 compiler
+VIBE2306 compiler
 VIBE2401 compiler
 VIBE2402 compiler
 VIBE2501 compiler
@@ -254,6 +256,13 @@ VIBE8715 cli
 VIBE8716 cli
 VIBE8717 cli
 VIBE8718 cli
+VIBE8719 cli
+VIBE8720 cli
+VIBE8721 cli
+VIBE8722 cli
+VIBE8723 cli
+VIBE8724 cli
+VIBE8725 cli
 VIBE8790 cli
 VIBE8791 cli
 VIBE9001 contract

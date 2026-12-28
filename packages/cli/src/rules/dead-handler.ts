@@ -1,6 +1,7 @@
 import type { ElementNode } from '@usevibejs/compiler';
 import type { Expression, Node } from 'typescript/ast';
 import { vibeError } from '../errors.gen.ts';
+import { effects } from './effects.ts';
 import type { Rule } from './engine.ts';
 import { directive, elements, value } from './markup.ts';
 
@@ -9,6 +10,8 @@ const LATE = new Set(['preventDefault', 'stopPropagation', 'stopImmediatePropaga
 
 /** Reports a handler that does nothing, and an event or a template ref that is read too late or too early. */
 export const deadHandler: Rule = ({ ts, checker, template, report }) => {
+  const { each, hasEffect } = effects({ ts });
+
   const dead = (node: Node, problem: string, fix: string) =>
     report(node, vibeError('VIBE8723', { problem, fix }));
 
@@ -20,34 +23,6 @@ export const deadHandler: Rule = ({ ts, checker, template, report }) => {
       at = at.parent;
     }
     return undefined;
-  }
-
-  /** Calls `cb` for each node under `node` that the same function runs. */
-  function each(node: Node, cb: (node: Node) => void) {
-    cb(node);
-    node.forEachChild((child) => {
-      if (!ts.isFunctionLike(child)) each(child, cb);
-    });
-  }
-
-  const isEffect = (n: Node): boolean =>
-    ts.isCallExpression(n) ||
-    ts.isNewExpression(n) ||
-    ts.isAwaitExpression(n) ||
-    ts.isDeleteExpression(n) ||
-    ts.isTaggedTemplateExpression(n) ||
-    ts.isPostfixUnaryExpression(n) ||
-    (ts.isPrefixUnaryExpression(n) && /^(?:\+\+|--)/.test(n.getText())) ||
-    (ts.isBinaryExpression(n) && /^(?:[^=!<>]*|<<|>>>?)=$/.test(n.operatorToken.getText())) ||
-    (ts.isStatement(n) && !ts.isExpressionStatement(n) && !ts.isBlock(n));
-
-  function hasEffect(node: Node): boolean {
-    let effect = false;
-    if (ts.isFunctionLike(node)) return effect;
-    each(node, (n) => {
-      if (isEffect(n)) effect = true;
-    });
-    return effect;
   }
 
   /** `@click="() => save"`, `@click="open"` as `() => { open === true }`. */
