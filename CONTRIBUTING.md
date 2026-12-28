@@ -73,25 +73,25 @@ The first command tests two libraries. The second one takes VibeForm from a fold
 ## Releases
 
 - The 8 npm packages version together (one changesets `fixed` group).
-- There are no per-PR changesets before v0.1.0. v0.1.0 ships with a single "Initial release" changeset, added when the release is prepared.
-- After v0.1.0, every PR with a user-visible change adds a changeset with `pnpm changeset`.
+- Every PR with a user-visible change adds a changeset with `pnpm changeset`.
 - The CI `build` job runs `pnpm pack-check`: it packs every public package and checks that the tarball holds only built output, `README.md`, `LICENSE` and the notices, that every entry point exists, and that dependency specs are resolved.
 
 ### Release runbook (maintainers)
 
-`.github/workflows/release.yml` runs only when a maintainer dispatches it from `main`. It publishes through npm trusted publishing (OIDC) with provenance and holds no npm token.
+`.github/workflows/release.yml` runs only when a maintainer dispatches it from `main`. It repeats the checks, publishes through npm trusted publishing (OIDC) with provenance, and adds the git tags and the GitHub releases. It holds no npm token.
 
-One-time setup:
+One-time setup of a package:
 
-1. Create the npm organization `@usevibejs`.
-2. Bootstrap: a trusted publisher can only be bound to a package that exists. Publish the real 0.1.0 builds of the 8 packages once with a short-lived npm token and `--tag next` (v0.1 ships on `next` until TypeScript 7.1 is stable), check `npm dist-tag ls` for each package, bind each package's trusted publisher to `vibejs/vibejs` and `release.yml`, set each package to "require two-factor authentication and disallow tokens", and revoke the token.
+1. Publish its first version once by hand. npm binds a trusted publisher only to a package that exists.
+2. Bind it to the workflow with `npm trust github <package> --file release.yml --repo vibejs/vibejs --allow-publish` (npm 11.15 or newer). Do this on the day of a release: npm drops a binding that sees no successful publish within 2 days.
+3. Set the package to "require two-factor authentication and disallow tokens".
 
-Every release after that:
+Every release:
 
-1. Merge the PRs with their changesets.
-2. Dispatch the Release workflow. It opens or updates the "chore: release" PR, which bumps the versions and changelogs. The PR is opened with the workflow's own token, so CI does not start by itself: close and reopen the PR to run it.
-3. Merge the "chore: release" PR.
-4. Dispatch the Release workflow again. With no pending changesets it publishes the new versions.
+1. Run `pnpm version-packages` on a branch from `main`. It turns the pending changesets into the new version and the changelogs. Open a PR with the title "chore: release".
+2. Merge the PR when its checks pass.
+3. Dispatch the Release workflow.
+4. Check out the new tag, run `pnpm build`, then run `pnpm sync-docs <checkout>` in `vibejs.org`, and open a PR there. The error pages of the site come from this step.
 
 The VS Code extension releases on its own: bump the version in `packages/vscode/package.json`, merge, and push a `vscode-v<version>` tag. `.github/workflows/vscode.yml` publishes it to the Visual Studio Marketplace and Open VSX with the `VSCE_PAT` and `OVSX_PAT` secrets.
 

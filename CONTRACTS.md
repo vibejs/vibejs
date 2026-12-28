@@ -1,6 +1,6 @@
 # vibe.js cross-package contracts
 
-Status: **draft**. This file is frozen at the v0.1.0 API freeze. Until then it changes only through maintainer-approved PRs; after the freeze, a change also needs a decision record in `docs/decisions/`.
+A change to this file needs a maintainer-approved PR and a decision record in `docs/decisions/`.
 
 The executable source of truth is the JSDoc and exported types in `packages/ui/src/internal.ts`, `packages/ui/src/tooling.ts` and each package's `index.ts`. The decisions behind these contracts are recorded in [`docs/decisions/`](docs/decisions/README.md).
 
@@ -219,7 +219,7 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
 ```
 - **Exit codes:** 0 ok, 1 failure, 2 usage or config error.
 - **Agent mode:** chosen by std-env `detectAgent()` or `VIBEJS_AGENT=1`. Output is a single JSON object (NDJSON for `dev`), never prompts, and is capped.
-- **Commands (v0.1):** `dev`, `build`, `check`, `generate|g resource|component|page|ssr`, `explain`, `docs`, `errors`, `logs`, `agents sync`, `contract accept`, `routes`, `di`, `components`, `request <METHOD> <path>`, `mcp`. Every command is a pure `run(input, ctx)` handler returning one `JsonEnvelope`.
+- **Commands:** `dev`, `build`, `check`, `generate|g resource|component|page|ssr`, `explain`, `docs`, `errors`, `logs`, `agents sync`, `contract accept`, `routes`, `di`, `components`, `request <METHOD> <path>`, `mcp`. Every command is a pure `run(input, ctx)` handler returning one `JsonEnvelope`.
 - **`check` enrichment:** VIBE codes come from the catalog. A small static map also enriches `TS1241` on `@Handle` (docs `server/handlers`; fix: "the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`").
 - **`check` steps:** `types`, `rules`, `app`, `lint`, `format` and `test`, which `--only` selects; `CheckResult.steps` has `types`, `rules`, `app`, `lint`, `format`, `tests` and `coverage`.
 - **`check` rules:** code that type-checks but fails without a message is an error with a code VIBE87xx ([ADR 0013](docs/decisions/0013-silent-error-rules.md)). The rules read types through `typescript/sync` of the project's TypeScript, stable 7.1 or later, and skip test files. `// vibe-allow VIBE87xx: reason` on the line before, or the same in an HTML comment before a template node, turns one error off; without a reason (VIBE8790) or an error to turn off (VIBE8791) it is an error itself. `steps.rules.exceptions` counts the comments in use.
@@ -232,7 +232,6 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
   - plus one pipe-delimited compressed docs index line (at most 8 KB) pointing into `node_modules/@usevibejs/cli/dist/docs/`, generated from the docs at build time;
   - `CLAUDE.md` contains `@AGENTS.md`;
   - test: every `vibejs <cmd>` named in the block answers `<cmd> --help --json` with `ok`, and every VIBE code in the block exists in the catalog.
-  - The final block text is added to this section before the v0.1.0 API freeze.
 - **Skills (workflows only):** `vibejs-dev-loop`, `vibejs-add-resource`, `vibejs-cover-100`, written to `.agents/skills` and `.claude/skills` by `agents sync`, which also writes `.mcp.json`.
 - **Dev state files:** `.vibejs/dev.lock` holds `{ pid, url, port, apiPrefix, logFile, startedAt, version }`. `.vibejs/dev.log` holds NDJSON `LogEntry { t, level, source, msg, code?, file?, line?, column?, stack?, resolved? }`.
 
@@ -254,5 +253,5 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
 - **Size budget:** the `packages/ui` counter fixture (no router, client or schema) is at most 11 kB gzip (11,264 B, gzip level 9; raised from 10.75 kB for forms that wait and fields that show their state, [ADR 0045](docs/decisions/0045-forms-and-fields.md)). The tutorial app and `examples/todo` have a gate in `scripts/e2e.ts`: 23.9 kB and 24.9 kB (raised by 300 B for a new page per path and for forms that wait, [ADR 0044](docs/decisions/0044-a-new-page-for-each-path.md) and [ADR 0045](docs/decisions/0045-forms-and-fields.md)).
 - **English only:** `lint-repo` rejects Turkish-specific letters in comments and string literals under `packages/*/src`, `messages/`, `docs/` and templates; test fixtures are allowlisted.
 - **Public text:** `lint-repo` rejects machine-local paths, email addresses (except no-reply and example domains) and phrases that describe vibe.js through another framework, in every file git would commit; `docs/guides/coming-from-*.md` and attribution files are exempt from the last rule.
-- **Releases:** one changesets `fixed` group; v0.1.0 ships with a single "Initial release" changeset; per-PR changesets start after v0.1.0. `errors.lock` is generated once at the v0.1.0 release and is append-only afterwards.
+- **Releases:** one changesets `fixed` group; a PR with a user-visible change adds a changeset. `errors.lock` is append-only.
 - **Decorators:** legacy decorators appear only in `packages/server/src` and in allowlisted server tsconfigs of examples and templates.

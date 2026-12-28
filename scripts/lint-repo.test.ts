@@ -741,11 +741,10 @@ describe('rule 13: workflows', () => {
       `      - uses: actions/checkout@${SHA} # v7.0.1`,
       '      - uses: ./.github/actions/local',
       `      - uses: 'docker://alpine:3'`,
-      `      - uses: changesets/action@${SHA}`,
+      '      - run: pnpm check',
+      `      - uses: changesets/action/publish@${SHA}`,
       '        with:',
-      '          github-token: ${{ github.token }}',
-      "          pr-title: 'chore: release'",
-      '          publish-script: pnpm changeset publish',
+      '          script: pnpm changeset publish',
       '        env:',
       '          NPM_CONFIG_PROVENANCE: true',
       extra,
@@ -766,14 +765,14 @@ describe('rule 13: workflows', () => {
     );
     expect(lint({ [RELEASE]: text })).toEqual([
       `${RELEASE}:1:1 workflow triggers [workflow_dispatch, push]; use only workflow_dispatch`,
-      `${RELEASE}:22:11 workflow NODE_AUTH_TOKEN: publish through trusted publishing`,
-      `${RELEASE}:22:32 workflow secrets.NPM_TOKEN: publish through trusted publishing`,
+      `${RELEASE}:21:11 workflow NODE_AUTH_TOKEN: publish through trusted publishing`,
+      `${RELEASE}:21:32 workflow secrets.NPM_TOKEN: publish through trusted publishing`,
     ]);
     expect(lint({ [RELEASE]: 'on: push\n' })).toEqual([
+      `${RELEASE}:1:1 workflow missing \`- run: pnpm check\``,
       `${RELEASE}:1:1 workflow missing \`NPM_CONFIG_PROVENANCE: true\``,
-      `${RELEASE}:1:1 workflow missing \`github-token: \${{ github.token }}\``,
       `${RELEASE}:1:1 workflow missing \`id-token: write\``,
-      `${RELEASE}:1:1 workflow missing \`publish-script: pnpm changeset publish\``,
+      `${RELEASE}:1:1 workflow missing \`script: pnpm changeset publish\``,
       `${RELEASE}:1:1 workflow triggers [push]; use only workflow_dispatch`,
     ]);
     expect(lint({ [RELEASE]: release('') })).toEqual([
@@ -789,8 +788,8 @@ describe('rule 13: workflows', () => {
     expect(lint({ [RELEASE]: text })).toEqual([
       `${RELEASE}:1:1 workflow missing \`id-token: write\``,
       `${RELEASE}:1:1 workflow triggers [workflow_dispatch, push]; use only workflow_dispatch`,
-      `${RELEASE}:23:18 workflow secrets: publish through trusted publishing`,
-      `${RELEASE}:24:25 workflow secrets: publish through trusted publishing`,
+      `${RELEASE}:22:18 workflow secrets: publish through trusted publishing`,
+      `${RELEASE}:23:25 workflow secrets: publish through trusted publishing`,
     ]);
   });
 

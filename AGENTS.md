@@ -27,5 +27,5 @@ vibe.js: npm scope `@usevibejs`, CLI `vibejs` (never `vibe`). Not monday.com Vib
 
 - PR titles are Conventional Commits (`feat(ui): add ref`); the squash merge uses them.
 - Before merging: rebase, then `pnpm install && pnpm errors && pnpm build`.
-- `CONTRACTS.md` changes only through a maintainer-approved PR. No per-PR changesets before v0.1.0.
+- `CONTRACTS.md` changes only through a maintainer-approved PR. A PR with a user-visible change adds a changeset (`pnpm changeset`).
 - Never publish or create remote resources (repos, orgs, packages, extensions).

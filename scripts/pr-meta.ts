@@ -1,6 +1,6 @@
 // Usage: PR_TITLE='feat(ui): add ref' node scripts/pr-meta.ts
 // Checks the PR title, which becomes the squash-merge commit message: a Conventional Commits title
-// in English. Changesets are not checked (no per-PR changesets before v0.1.0).
+// in English. Changesets are not checked: not every PR has a user-visible change.
 import { fileURLToPath } from 'node:url';
 import { TURKISH } from './lint-repo.ts';
 

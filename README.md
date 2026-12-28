@@ -2,7 +2,7 @@
 
 A full-stack TypeScript framework where the UI, the server and the contract between them are type-checked end to end. `vibejs check` runs the types, the framework rules, the linter and the tests of an app in one command.
 
-Status: pre-alpha. v0.1.0 is published on npm; APIs may still change before v1. Docs and the tutorial live at [vibejs.org](https://vibejs.org).
+Status: pre-alpha. The packages are on npm; APIs may still change before v1. Docs and the tutorial live at [vibejs.org](https://vibejs.org).
 
 vibe.js is not monday.com Vibe (`@vibe/*`), not the `@vibe.js/*` packages (a different project), and not the npm packages `vibejs` or `vibe.js`. Its packages live under `@usevibejs/*`, its CLI is `vibejs` (never `vibe`) and its scaffolder is `create-vibejs`.
 
