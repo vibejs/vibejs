@@ -6,6 +6,7 @@
     "moduleDetection": "force",
     "types": [],
     "strict": true,
+    "noFallthroughCasesInSwitch": true,
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,

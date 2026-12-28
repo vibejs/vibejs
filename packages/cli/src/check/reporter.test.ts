@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import type { TestCase, TestModule } from 'vitest/node';
-import FailureReporter from './reporter.ts';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { TestCase, TestModule, Vitest } from 'vitest/node';
+import FailureReporter, { PROJECTS } from './reporter.ts';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const reporter = new FailureReporter();
 
@@ -13,6 +20,24 @@ function stackOf(message: string, diff?: string) {
 }
 
 describe('FailureReporter', () => {
+  it('writes the settings of the projects for the check', () => {
+    const root = mkdtempSync(join(tmpdir(), 'vibejs-reporter-'));
+    vi.spyOn(process, 'cwd').mockReturnValue(root);
+    const configs = [
+      { expect: { requireAssertions: true }, restoreMocks: true },
+      { expect: {}, restoreMocks: false },
+    ];
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the configs are read
+    const vitest = { projects: configs.map((config) => ({ config })) } as unknown as Vitest;
+    reporter.onInit(vitest);
+    const written = readFileSync(join(root, PROJECTS), 'utf8');
+    rmSync(root, { recursive: true });
+    expect(JSON.parse(written)).toEqual([
+      { requireAssertions: true, restoreMocks: true },
+      { requireAssertions: false, restoreMocks: false },
+    ]);
+  });
+
   it('adds the difference to a message that does not show both values in full', () => {
     const cut = 'expected { a: 1, …(2) } to deeply equal { a: 1, …(2) }';
     expect(stackOf(cut, '- Expected\n+ Received\n\n  {\n-   "b": 1,\n+   "b": 2,\n  }')).toBe(

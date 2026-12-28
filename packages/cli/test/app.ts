@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
+import { LINT_RULES } from '../src/check/settings.ts';
 import type { Ctx } from '../src/ctx.ts';
 
 const MODULES = fileURLToPath(new URL('../node_modules/', import.meta.url));
@@ -122,3 +123,11 @@ export function installCompiler(root: string): void {
   mkdirSync(join(root, 'node_modules/@usevibejs'), { recursive: true });
   symlinkSync(join(root, 'compiler'), join(root, 'node_modules/@usevibejs/compiler'), 'junction');
 }
+
+/** What `oxlint --print-config` prints for the lint config of a new app. */
+export const LINT_CONFIG: string = JSON.stringify({
+  options: { typeAware: true },
+  rules: Object.fromEntries(
+    Object.keys(LINT_RULES).map((name) => [name.replace(/^eslint\//, ''), ['deny', []]]),
+  ),
+});

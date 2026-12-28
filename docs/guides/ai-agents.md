@@ -72,6 +72,8 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
 | [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
 
+The warning [VIBE8713](/errors/VIBE8713) names the lint rules, compiler options and Vitest options that a new app has and this one does not.
+
 The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 
 ```ts

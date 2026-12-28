@@ -21,6 +21,8 @@ import {
   restoreScripts,
   writeScripts,
 } from '../check/scripts.ts';
+import { PROJECTS } from '../check/reporter.ts';
+import { compilerSettings, lintSettings, testSettings } from '../check/settings.ts';
 import type { CommandDef } from '../command.ts';
 import { LOCK } from '../contract/lock.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
@@ -111,6 +113,11 @@ const tsTooOld = (version: string, step: StepName) => {
 const TS1241_FIX =
   'the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`';
 
+const UNKNOWN_JSON_FIXES = [
+  "nothing has checked this value, so check it with a schema: `v.parse(Settings, JSON.parse(text))`, with `import * as v from 'valibot'`",
+  'in a test, where a wrong value only fails the test, name the type: `(await request.json()) as { name: string }`',
+];
+
 const TRUSTED_HTML_FIX =
   'show text with `{{ text }}`; for HTML, sanitize it and pass `trustHtml(sanitize(html))` from `@usevibejs/ui`';
 
@@ -126,7 +133,7 @@ const entryOf = (d: CheckDiagnostic, catalog: readonly CatalogEntry[]) => {
 
 /**
  * Adds docs and fixes: from the catalog for a code of vibe.js or of a library, from a static map for TS1241 on
- * `@Handle(` and for a string where `TrustedHtml` is needed. A diagnostic with fixes (the compiler's, interpolated) keeps them.
+ * `@Handle(`, for JSON that nothing has checked and for a string where `TrustedHtml` is needed. A diagnostic with fixes (the compiler's, interpolated) keeps them.
  */
 export function enrich(
   d: CheckDiagnostic,
@@ -139,6 +146,9 @@ export function enrich(
     return { ...d, docs: entry.docs, fixes: entry.fixes.filter((f) => !/\{\w+\}/.test(f)) };
   if (d.code === 'TS1241' && sourceLine?.trimStart().startsWith('@Handle(')) {
     return { ...d, docs: new URL('../server/handlers', DOCS_BASE).href, fixes: [TS1241_FIX] };
+  }
+  if (/'unknown'/.test(d.message) && /\bJSON\.parse\(|\.json\(\)/.test(sourceLine ?? '')) {
+    return { ...d, fixes: UNKNOWN_JSON_FIXES };
   }
   if (/^TS23(?:22|45)$/.test(d.code) && /MadeByTrustHtml|TrustedHtml/.test(d.message)) {
     const docs = new URL('../ui/template-syntax#trusted-html', DOCS_BASE).href;
@@ -311,11 +321,12 @@ export const check: CommandDef<CheckResult> = {
         if (!bin || s === 'rules' || s === 'app') return undefined;
         const at = ctx.now();
         const flags = args(root, dirname(ctx.docsDir))[s];
-        const [r, inScripts] = await Promise.all([
+        const [r, inScripts, config] = await Promise.all([
           exec(bin, flags),
           s === 'lint' || s === 'format' ? execScripts(s, bin, flags) : undefined,
+          s === 'lint' ? exec(bin, ['--print-config']) : undefined,
         ]);
-        return { r, inScripts, ms: ctx.now() - at };
+        return { r, inScripts, config, ms: ctx.now() - at };
       }),
     );
     // The compile step reports the compiler diagnostics that tsc does not (the mapper forwards only
@@ -372,12 +383,16 @@ export const check: CommandDef<CheckResult> = {
       ...compiled.filter((c) => !fromTsc.some((d) => sameStart(c, d))),
     ];
     const ruled =
-      rules && ('failed' in rules ? or8301('typescript', rules.failed, null) : rules.diagnostics);
+      rules &&
+      ('failed' in rules
+        ? or8301('typescript', rules.failed, null)
+        : [...rules.diagnostics, ...compilerSettings(root, rules.tsconfigs)]);
     const oxlint = lint && [
       ...or8301('oxlint', lint.r, parseOxlint(lint.r, root)),
       ...(lint.inScripts
         ? or8301('oxlint', lint.inScripts, found(parseOxlint(lint.inScripts, copyOf('lint'))))
         : []),
+      ...lintSettings(root, lint.config!.stdout),
     ];
     const oxfmt = format && [
       ...or8301('oxfmt', format.r, parseOxfmt(format.r, root)),
@@ -404,7 +419,12 @@ export const check: CommandDef<CheckResult> = {
       or8301(
         'vitest',
         tests.r,
-        report && [...report.diagnostics, ...failedRun, ...reportNotRun(root, report.notRun)],
+        report && [
+          ...report.diagnostics,
+          ...failedRun,
+          ...reportNotRun(root, report.notRun),
+          ...testSettings(root, JSON.parse(read(join(root, PROJECTS)) ?? '[]')),
+        ],
       );
     // Without a test report there is no coverage to read.
     const coverage = tests && report && or8301('vitest', tests.r, totals?.diagnostics);
@@ -412,7 +432,7 @@ export const check: CommandDef<CheckResult> = {
     const catalog = projectCatalog(root);
     const all = [tsc, ruled, app?.diagnostics, oxlint, oxfmt, vitest, coverage]
       .flatMap((ds) => ds ?? [])
-      .map((d) => enrich(d, catalog, d.code === 'TS1241' ? sourceLine(root, d) : undefined))
+      .map((d) => enrich(d, catalog, d.source === 'tsc' ? sourceLine(root, d) : undefined))
       // A tsc diagnostic with a VIBE code comes from the mapper.
       .map((d) =>
         d.source === 'tsc' && /^VIBE\d{4}$/.test(d.code)

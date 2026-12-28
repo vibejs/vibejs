@@ -42,13 +42,23 @@ const env = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST')),
 );
 
-function check(cwd: string, ...args: string[]): { status: number | null; r: CheckResult } {
+function check(
+  cwd: string,
+  ...args: string[]
+): { status: number | null; r: CheckResult; missing: CheckDiagnostic[] } {
   const { status, stdout } = spawnSync(process.execPath, [BIN, 'check', '--json', ...args], {
     cwd,
     env,
     encoding: 'utf8',
   });
-  return { status, r: JSON.parse(stdout) };
+  const r: CheckResult = JSON.parse(stdout);
+  // The fixtures have few settings; a test of its own looks at that.
+  const diagnostics = r.diagnostics.filter((d) => d.code !== 'VIBE8713');
+  return {
+    status,
+    r: { ...r, diagnostics },
+    missing: r.diagnostics.filter((d) => d.code === 'VIBE8713'),
+  };
 }
 
 /** Diagnostics without the enrichment (docs, fixes), in a stable order. */
@@ -89,6 +99,16 @@ it('passes clean/, with its .vibe file, with full coverage', { timeout: 60_000 }
   expect(status).toBe(0);
   expect(r.ok).toBe(true);
   expect(r.steps.coverage).toMatchObject({ status: 'passed', filesBelow100: 0, branches: 100 });
+});
+
+it('names the settings of a new app that the project does not have', { timeout: 60_000 }, () => {
+  const { status, missing } = check(copy('clean'));
+  expect(status).toBe(0);
+  expect(missing.map((d) => [d.file, d.severity])).toEqual([
+    ['.oxlintrc.json', 'warning'],
+    ['tsconfig.json', 'warning'],
+    ['vitest.config.ts', 'warning'],
+  ]);
 });
 
 it('applies the rules inside a .vibe file, with an exception', { timeout: 60_000 }, () => {
