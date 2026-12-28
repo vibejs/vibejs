@@ -73,7 +73,7 @@ export async function runOn(files: Record<string, string>): Promise<RuleRun> {
  * Returns the locations reported in a case, and those marked in it with a comment `!VIBE####`.
  */
 export async function runCases(
-  extension: '.ts' | '.vibe',
+  extension: '.ts' | '.test.ts' | '.vibe',
   cases: Record<string, string>,
   files: Record<string, string>,
   wrap: (source: string) => string,

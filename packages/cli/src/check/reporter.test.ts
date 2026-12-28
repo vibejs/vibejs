@@ -24,8 +24,8 @@ describe('FailureReporter', () => {
     const root = mkdtempSync(join(tmpdir(), 'vibejs-reporter-'));
     vi.spyOn(process, 'cwd').mockReturnValue(root);
     const configs = [
-      { expect: { requireAssertions: true }, restoreMocks: true },
-      { expect: {}, restoreMocks: false },
+      { exclude: ['e2e/**'], expect: { requireAssertions: true }, restoreMocks: true },
+      { exclude: [], expect: {}, restoreMocks: false },
     ];
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the configs are read
     const vitest = { projects: configs.map((config) => ({ config })) } as unknown as Vitest;
@@ -33,8 +33,8 @@ describe('FailureReporter', () => {
     const written = readFileSync(join(root, PROJECTS), 'utf8');
     rmSync(root, { recursive: true });
     expect(JSON.parse(written)).toEqual([
-      { requireAssertions: true, restoreMocks: true },
-      { requireAssertions: false, restoreMocks: false },
+      { exclude: ['e2e/**'], requireAssertions: true, restoreMocks: true },
+      { exclude: [], requireAssertions: false, restoreMocks: false },
     ]);
   });
 

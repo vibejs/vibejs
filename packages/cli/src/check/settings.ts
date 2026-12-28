@@ -51,6 +51,7 @@ export interface TsConfig {
 
 /** What `check/reporter.ts` writes about the projects of Vitest. */
 export interface TestSettings {
+  exclude: string[];
   requireAssertions: boolean;
   restoreMocks: boolean;
 }

@@ -98,7 +98,7 @@ it('names the compiler options once for all tsconfig files', () => {
 });
 
 it('names the options of Vitest that no config file mentions', () => {
-  const on = { requireAssertions: true, restoreMocks: true };
+  const on = { exclude: [], requireAssertions: true, restoreMocks: true };
   expect(testSettings(root, [on])).toEqual([]);
   expect(testSettings(root, [on, { ...on, restoreMocks: false }])[0]).toMatchObject({
     file: 'vitest.config.ts',
@@ -106,7 +106,7 @@ it('names the options of Vitest that no config file mentions', () => {
   });
   writeFileSync(join(root, 'vite.config.js'), '');
   writeFileSync(join(root, 'vitest.config.js'), 'test: { restoreMocks: false }');
-  const off = { requireAssertions: false, restoreMocks: false };
+  const off = { exclude: [], requireAssertions: false, restoreMocks: false };
   const [found] = testSettings(root, [off]);
   expect(found.file).toBe('vitest.config.js');
   expect(found.fixes![0]).toContain('add `expect: { requireAssertions: true }` to `test`');
