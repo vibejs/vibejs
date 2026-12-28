@@ -40,11 +40,14 @@ const copies = new WeakMap<AbortSignal, Request>();
 /** Keeps a copy alive as long as the signal it follows, for a handler that only added a listener. */
 const followers = new WeakMap<AbortSignal, Request>();
 
+/** An address with the port of the client, as Azure Application Gateway forwards it. */
+const WITH_PORT = /^(?:\[(.+)\]|(\d+(?:\.\d+){3})):\d+$/;
+
 /** `copy` in place of `from`: it keeps the client address, unless it has one, and its signal works. */
 export function replace(from: Request & Served, copy: Request): Request {
   copies.set(copy.signal, copy);
   followers.set(from.signal, copy);
-  return 'ip' in copy ? copy : Object.assign(copy, { ip: from.ip });
+  return 'ip' in copy ? copy : Object.assign(copy, { ip: from.ip?.replace(WITH_PORT, '$1$2') });
 }
 
 /**
