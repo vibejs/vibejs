@@ -37,6 +37,7 @@ async function submit() {
 ```
 
 - `@submit.prevent` stops the browser from loading the page again. `vibejs check` reports a form without it ([VIBE8707](/errors/VIBE8707)).
+- A form waits for its handler: while the promise of `submit` runs, it ignores the next submit, so a double click does not send twice. `:disabled` shows this to the user. This also holds for `@submit.prevent="emit('save')"` in a component, which waits for the handler of the parent. A handler that returns no promise does not make the form wait, as in a chat: `@submit.prevent="void send()"`. When the promise is still pending after ten seconds, an ignored submit warns [VIBE5405](/errors/VIBE5405) in development.
 - Show the failure of the call. `vibejs check` reports a result whose failure nobody sees ([VIBE8709](/errors/VIBE8709)).
 - Disable the button while the call runs, so that a second click does not send the form twice.
 

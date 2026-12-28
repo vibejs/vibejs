@@ -267,7 +267,7 @@ describe('transform edge cases', () => {
     const { descriptor } = parse('<script setup lang="ts"></script>', { filename: 'A.vibe' });
     const out = transform(descriptor, analyze(descriptor), { id: '0a1b2c3d' });
     expect(out).toStrictEqual({
-      ir: { templates: [], block: { ops: [], returns: [] }, abi: new Set() },
+      ir: { templates: [], block: { ops: [], returns: [] }, abi: new Set(), assets: new Map() },
       diagnostics: [],
     });
   });

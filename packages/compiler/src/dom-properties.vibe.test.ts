@@ -4,6 +4,7 @@ import { createApp } from '@usevibejs/ui';
 import { renderToString } from '@usevibejs/ui/server';
 import { expectWarning, mount } from '@usevibejs/ui/testing';
 import { afterEach, expect, it, vi } from 'vitest';
+import Assets from '../test/behavior/Assets.vibe';
 import Properties from '../test/behavior/Properties.vibe';
 import PropertyNames from '../test/behavior/PropertyNames.vibe';
 import Range from '../test/behavior/Range.vibe';
@@ -79,4 +80,10 @@ it('does not clamp a range to the bounds before :min and :max are set', async ()
 it('warns when the attributes of a component meet a component in its root slot', () => {
   expectWarning('VIBE5201');
   expect(mount(SlotRootUse).html()).toContain('leaf');
+});
+
+it('gives a relative address of the template the address of its file', () => {
+  const src = mount(Assets).find('img').element.getAttribute('src');
+  expect(src).toMatch(/\/assets\/logo\.svg$|^data:image\/svg/);
+  expect(renderToString(createApp(Assets))).toContain(`src="${src}"`);
 });

@@ -167,7 +167,29 @@ describe('vModel', () => {
     number.value = 'abc';
     triggerEvent('input', number);
     await nextTick();
-    expect(num.value).toEqual('abc');
+    expect(num.value).toBeUndefined();
+  });
+
+  it('a number field gives undefined while it holds no number, and keeps what is typed', async () => {
+    const [data, get, set] = model<number | undefined>(5);
+    const el = input();
+    applyTextModel(el, get, set, { number: true });
+    const type = async (text: string) => {
+      el.value = text;
+      triggerEvent('input', el);
+      await nextTick();
+      return [data.value, el.value];
+    };
+    expect(await type('')).toEqual([undefined, '']);
+    expect(await type('-')).toEqual([undefined, '-']);
+    expect(await type('-5')).toEqual([-5, '-5']);
+    expect(await type('1.')).toEqual([1, '1.']);
+    data.value = undefined;
+    await nextTick();
+    expect(el.value).toBe('');
+    await type('abc');
+    triggerEvent('change', el);
+    expect(el.value).toBe('');
   });
 
   it('keeps the spaces typed into a focused trimmed input', async () => {
@@ -531,6 +553,27 @@ describe('vModel', () => {
     triggerEvent('change', el);
     await nextTick();
     expect(data.value).toEqual(1);
+  });
+
+  it('a select with .number gives undefined for the option without a value', async () => {
+    const [data, get, set] = model<number | undefined>(1);
+    const el = select(['', '1']);
+    applySelectModel(el, get, set, { number: true });
+    await nextTick();
+    expect(el.selectedIndex).toBe(1);
+    el.options[0].selected = true;
+    triggerEvent('change', el);
+    await nextTick();
+    expect([data.value, el.selectedIndex]).toEqual([undefined, 0]);
+    data.value = 1;
+    await nextTick();
+    data.value = undefined;
+    await nextTick();
+    expect(el.selectedIndex).toBe(0);
+    // The options change.
+    el.add(new Option('2', '2'), 0);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(el.value).toBe('');
   });
 
   it('v-model.number should work with multiple select', async () => {

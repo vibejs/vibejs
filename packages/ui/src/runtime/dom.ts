@@ -14,6 +14,7 @@ import { warn } from '../warn.ts';
 import { hyphenate, isFunction, isMergedKey, isObject, toText } from '../shared.ts';
 import { callHandlers } from './errorHandling.ts';
 import { on } from './events.ts';
+import { written } from './fields.ts';
 import {
   claimHydrationNode,
   claimText,
@@ -145,9 +146,6 @@ export function setAttr(el: Element, key: string, v: unknown): void {
   else el.setAttribute(key, isBoolean && v !== 'until-found' ? '' : toText(v));
   if (key === 'min' || key === 'max' || key === 'step') syncValue(el);
 }
-
-/** The last value of each key written by `setProp`; `value` keeps the raw (unstringified) value. */
-export const written: WeakMap<Element, Record<string, unknown>> = new WeakMap();
 
 /** What a `v-model` runs again when the bound `value` of its input changes: that binding may run after it. */
 export const modelSync: WeakMap<Element, () => void> = new WeakMap();
@@ -413,7 +411,7 @@ function setKey(el: Element, channel: Channel, key: string, v: unknown, fallthro
       // A listener of `v-bind="$attrs"` on the root is inherited too: the own channel runs it.
       const own = fallthrough ? [channels.get(el)![0].values[key]].flat(Infinity) : [];
       const rest = handlers.filter((handler) => !own.includes(handler));
-      callHandlers(rest, instance, 'native event handler', [e], el);
+      return callHandlers(rest, instance, 'native event handler', [e], el);
     });
   } else if (shouldSetAsProp(el, key, v)) setProp(el, key, v);
   else setAttr(el, key, v);

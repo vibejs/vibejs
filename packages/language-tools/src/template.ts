@@ -668,10 +668,10 @@ function handler(dir: DirectiveNode, p: Props, isLoose = false): void {
 
 /**
  * Native `v-model`: the value key (`checked` for a checkbox), then a write of what the element
- * yields: a string (a number with `.number` or `type="number"`), the `true-value`/`false-value`
+ * yields: a string (a number or `undefined` with `.number` or `type="number"`), the `true-value`/`false-value`
  * of a checkbox, the bound `:value` of a radio, or for a checkbox or a multiple select the target
  * itself, checked against the values it can hold. On a component: `x: m` (a kebab name
- * camelized), `'onUpdate:x'` writing `m`, and `xModifiers`.
+ * camelized), `'onUpdate:x'` writing `m` (cast by `.number`), and `xModifiers`.
  */
 function model(dir: DirectiveNode, p: Props, el: ElementNode): void {
   const { w, locals } = p;
@@ -726,7 +726,8 @@ function model(dir: DirectiveNode, p: Props, el: ElementNode): void {
         value(radioValue, w, locals, { features: Preset.NONE });
         w.b.add(';');
       } else if (!checkbox && !multiple) {
-        w.b.add(number ? ' = Number();' : ' = String();');
+        // An empty number field yields `undefined`.
+        w.b.add(number ? ' = Number() as number | undefined;' : ' = String();');
       } else {
         w.b.add(' = ');
         value(dir, w, locals, { features: Preset.NONE });
@@ -742,11 +743,12 @@ function model(dir: DirectiveNode, p: Props, el: ElementNode): void {
   if (property(p, name, at, name !== dir.arg?.content)) read();
   // Limitation: `<component :is>` declares no models, so its write side is not checked.
   if (p.kind === 'dynamic') return;
+  const cast = dir.modifiers.some((m) => m.content === 'number');
   // The initializer stands in for a missing contextual type (an unknown model): no implicit any.
   const update = () => {
     w.b.add('($event = undefined as never) => { ');
     target();
-    w.b.add(' = $event }');
+    w.b.add(cast ? ' = __vibe.toNumber($event) }' : ' = $event }');
   };
   // A taken key (an explicit `@update:x` first) still checks the write, as a statement.
   if (writes) {

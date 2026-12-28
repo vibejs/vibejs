@@ -119,6 +119,8 @@ export declare function vFor<T extends object>(
 export declare function slotParams<P>(slot: ((props: P) => unknown) | undefined): [props: P];
 /** A `<slot>` outlet of a component with `defineSlots`: checks the props it passes. */
 export declare function slot<S, K extends keyof S>(): NonNullable<S[K]>;
+/** What the `number` modifier of `v-model` makes of the value that a component emits. */
+export declare function toNumber<T>(value: T): T extends string ? number | undefined : T;
 /** Checks that a template ref target holds the element or component it is set on. */
 export declare function templateRef<T>(target: { readonly value: T }, el: NoInfer<T>): void;
 /** The type of the default export of a .vibe module. */
