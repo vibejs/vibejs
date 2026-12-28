@@ -91,6 +91,7 @@ Every release:
 1. Run `pnpm version-packages` on a branch from `main`. It turns the pending changesets into the new version and the changelogs. Open a PR with the title "chore: release".
 2. Merge the PR when its checks pass.
 3. Dispatch the Release workflow.
+4. Check out the new tag, run `pnpm build`, then run `pnpm sync-docs <checkout>` in `vibejs.org`, and open a PR there. The error pages of the site come from this step.
 
 The VS Code extension releases on its own: bump the version in `packages/vscode/package.json`, merge, and push a `vscode-v<version>` tag. `.github/workflows/vscode.yml` publishes it to the Visual Studio Marketplace and Open VSX with the `VSCE_PAT` and `OVSX_PAT` secrets.
 
