@@ -66,7 +66,7 @@ export interface AppOptions {
   readonly validateResponses?: boolean;
   /**
    * Serves files for GET and HEAD requests outside `basePath`, and with `render` renders page requests from
-   * the UI's server entry. `vibejs dev` serves the UI itself and ignores this option.
+   * the UI's server entry. `vibejs dev` serves the UI itself, but sends the pages through `middleware`.
    */
   readonly static?: StaticOptions;
 }

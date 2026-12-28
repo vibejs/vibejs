@@ -106,7 +106,7 @@ A page request is a GET or HEAD outside `basePath` whose `Accept` header include
 
 The entry is imported and the template read once, when the app is created: a missing entry is [VIBE9409](/errors/VIBE9409), an entry without a `render` function [VIBE9410](/errors/VIBE9410), and a missing template [VIBE9411](/errors/VIBE9411). A render that throws or returns no `html` string is logged as [VIBE9412](/errors/VIBE9412) and the page is answered with the template, which the browser renders as before.
 
-`vibejs dev` does not read `static`. It serves the UI itself and mounts the API at `basePath`.
+`vibejs dev` serves the UI itself and mounts the API at `basePath`. When `main.ts` sets `static`, the pages go through the `middleware` of `appOptions` there, too, so a redirect or a security header shows its effect before the release. Vite adds styles as `<style>` elements in development, so the `Content-Security-Policy` of a page gets a nonce for just those. The scripts and other files of Vite do not go through the app.
 
 The same `ui/dist` can still be deployed to a separate file host. Leave `static` unset in that case and route `/api` to the server.
 
