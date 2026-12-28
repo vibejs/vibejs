@@ -44,6 +44,42 @@ const cases: Record<string, [script: string, template: string]> = {
     `const state = { open: false, list: ['a'] }; const names = ['a']; function toggle() { /*!VIBE8711*/state.open = !state.open; /*!VIBE8711*/state.list.push('b'); /*!VIBE8711*/names.push('b'); }`,
     `<a v-if="state.open" @click="toggle" @focus="/*!VIBE8711*/state.open = true">{{ state.list }}{{ names }}</a>`,
   ],
+  'a value that can be missing': [
+    `const { data } = useAsync(() => load()); const some = shallowRef<Row[]>(); const cut = () => { /*!VIBE8711*/data.value?.splice(0, 1); /*!VIBE8711*/(data.value ?? []).pop(); /*!VIBE8711*/some.value?.push({ id: 1, done: true }); (data.value || []).pop(); };`,
+    `<a @click="cut">{{ data }}{{ some }}</a>${list}`,
+  ],
+  'a computed that changes its source': [
+    `const { data } = useAsync(() => load()); const all = ref<Row[]>([]); const state = reactive({ all: ['a'] }); const a = computed(() => /*!VIBE8711*/(data.value ?? []).sort((x, y) => x.id - y.id)); const b = computed(() => { /*!VIBE8711*/all.value.reverse(); return all.value; }); const c = computed(() => /*!VIBE8711*/state.all.sort()); const d = computed(() => /*!VIBE8711*/props.rows.sort()); const e = computed(() => [...all.value].sort()); const g = computed(() => all.value.filter((r) => r.done).sort()); const h = computed(() => { const copy = all.value.slice(); copy.sort(); return copy; });`,
+    `<a>{{ a }}{{ b }}{{ c }}{{ d }}{{ e }}{{ g }}{{ h }}</a>`,
+  ],
+  'a list that a computed made': [
+    `const open = computed(() => rows.value.filter((row) => !row.done)); const all = ref<Row[]>([]); const done = computed(() => all.value.map((row) => row.id)); const same = computed(() => all.value); const late = computed(() => { return all.value.map((row) => row.id); }); const cut = () => { /*!VIBE8711*/open.value.splice(0, 1); /*!VIBE8711*/done.value.length = 0; same.value.push({ id: 1, done: true }); late.value.pop(); }; const some = computed(() => all.value.filter((row) => row.done));`,
+    `<i v-for="row in some" :key="row.id" @click="row.done = true" /><a @click="cut" @blur="/*!VIBE8711*/done.push(1)">{{ open }}{{ done }}{{ same }}{{ late }}</a>`,
+  ],
+  'a prop': [
+    `const add = () => { /*!VIBE8711*/props.user.tags.push('b'); /*!VIBE8711*/props.user.name = 'b'; for (const row of props.rows) /*!VIBE8711*/row.done = true; const own = { ...props.user }; own.name = 'c'; }; const cut = ({ tags }: { tags: string[] }) => { tags.pop(); }; cut({ tags: [] });`,
+    `<a @click="add" @blur="/*!VIBE8711*/user.tags.push('a')" @focus="/*!VIBE8711*/user.name = 'c'">{{ user.name }}</a><i v-for="row in props.rows" :key="row.id" @click="/*!VIBE8711*/row.done = true">{{ row.id }}</i>`,
+  ],
+  'a prop with a branded id': [
+    `const { project } = defineProps<{ project: { id: string & { brand: 'a' }; done: boolean } }>();`,
+    `<a @click="/*!VIBE8711*/project.done = true">{{ project.id }}</a>`,
+  ],
+  'a date and a query': [
+    `const day = ref(new Date(0)); const query = shallowRef(new URLSearchParams()); const form = ref({ day: new Date(0) }); const state = reactive({ head: new Headers() }); const data = ref(new FormData()); const next = () => { /*!VIBE8711*/data.value.append('a', 'b'); /*!VIBE8711*/day.value.setDate(2); /*!VIBE8711*/query.value.set('a', 'b'); /*!VIBE8711*/form.value.day.setHours(1); /*!VIBE8711*/state.head.append('a', 'b'); day.value.getDate(); };`,
+    `<a @click="next" @blur="/*!VIBE8711*/day.setDate(1)">{{ day.getDate() }}{{ query.get('a') }}{{ form.day }}{{ state.head.get('a') }}{{ data.get('a') }}</a>`,
+  ],
+  'a new date': [
+    `const day = ref(new Date(0)); const at = ref(new Date(0)); const hidden = ref(new Date(0)); const left = shallowRef(new Date(0)); const own = ref({ append: () => {}, delete: () => {} }); const picked = ref(new Map([['a', 1]])); const box = ref(document.createElement('p')); const next = () => { const d = new Date(day.value); d.setDate(2); day.value = d; hidden.value.setDate(1); left.value.setDate(3); triggerRef(left); new Map().set(1, 1); headers.set('a', 'b'); make().set('a', 'b'); picked.value.delete('a'); box.value.append('a'); own.value.delete(); }; day.value.setDate(1); const both = () => { at.value.setDate(1); at.value = new Date(at.value); };`,
+    `<a @click="next" @blur="both">{{ day.getDate() }}{{ at }}{{ left }}{{ picked }}{{ box }}</a>`,
+  ],
+  'one object for each component': [
+    `const form = ref(/*!VIBE8711*/empty); const state = reactive(/*!VIBE8711*/empty); const model = ref(/*!VIBE8711*/empty); const names = ref(/*!VIBE8711*/START); const add = () => { form.value.tags.push('a'); state.name = 'b'; };`,
+    `<input v-model="names[0]" /><Form v-model="model" /><a @click="add">{{ form }}{{ state }}</a>`,
+  ],
+  'a new object for each component': [
+    `const own = { name: '' }; const form = ref(own); const made = ref(makeRow()); const copy = ref(structuredClone(empty)); const size = ref(SIZE); const kept = ref(empty); const date = ref(empty); const row = ref(ROW); const change = () => { form.value.name = 'a'; made.value.done = true; copy.value.name = 'b'; size.value = 2; kept.value = { name: '', tags: [] }; row.value.done = true; }; pick(ref(empty).value ? [] : [], () => {}); const other = ref(undefined); const Own = Form; const a = ref(empty); const b = ref(empty); const c = ref(empty); const d = ref(empty); const e = ref(empty); const all = { modelValue: d }; pick([{ modelValue: e } as never], () => {}); headers.forEach({ modelValue: e } as never);`,
+    `<Picker v-model="date" /><Picker :model-value="kept" /><Own v-model="a" /><component :is="size ? Form : Picker" v-model="b" /><Gone v-model="c" /><a @click="change">{{ form }}{{ made }}{{ copy }}{{ size }}{{ row }}{{ other }}</a>`,
+  ],
 
   'a new value': [
     `function finish(row: Row) { row.done = true; rows.value = rows.value.map((r) => ({ ...r })); } function add(row: Row) { rows.value.push(row); rows.value = [...rows.value]; } function more() { rows.value = [{ id: 1, done: true }]; rows.value[0].done = false; } function shown() { rows.value[0].done = true; triggerRef(rows); }`,
@@ -91,6 +127,11 @@ const cases: Record<string, [script: string, template: string]> = {
 const files = {
   'src/rows.ts': `import type { ShallowRef } from '@usevibejs/ui';
 export interface Row { id: number; done: boolean; note?: string }
+export const empty = { name: '', tags: ['a'] };
+export const START: string[] = ['a'];
+export const SIZE = 1;
+export const ROW: Row = makeRow();
+export declare function make(): Headers;
 export declare function load(): Promise<Row[]>;
 export declare const shared: ShallowRef<Row[]>;
 export declare const pool: { push(row: Row): void };
@@ -98,6 +139,17 @@ export declare const headers: Headers;
 export declare function makeRow(): Row;
 export declare function useAll(): { rows: ShallowRef<Row[]> };
 export declare function pick(rows: Row[], f: (row: Row) => void): void;
+`,
+  'src/Form.vibe': `<script setup lang="ts">
+const note = 1;
+const form = defineModel<{ name: string; tags: string[] }>({ required: true });
+</script>
+<template><input v-model="form.name" />{{ note }}</template>
+`,
+  'src/Picker.vibe': `<script setup lang="ts">
+const form = defineModel<{ name: string; tags: string[] }>({ required: true });
+</script>
+<template><a @click="form = { name: 'a', tags: [] }">{{ form.name }}</a></template>
 `,
 };
 
@@ -110,7 +162,11 @@ beforeAll(async () => {
     const [script, html] = source.split('\0');
     return `<script setup lang="ts">
 import { computed, reactive, ref, shallowRef, toValue, triggerRef, unref, useAsync } from '@usevibejs/ui';
-import { headers, load, makeRow, pick, pool, shared, useAll, type Row } from './rows.ts';
+import Form from './Form.vibe';
+import Gone from './Gone.vibe';
+import Picker from './Picker.vibe';
+import { empty, headers, load, make, makeRow, pick, pool, ROW, shared, SIZE, START, useAll, type Row } from './rows.ts';
+${script.includes('defineProps') ? '' : 'const props = defineProps<{ user: { name: string; tags: string[] }; rows: Row[] }>();'}
 const rows = shallowRef<Row[]>([]);
 ${script}
 </script>

@@ -59,21 +59,31 @@ const { data: todos, error } = useAsync((signal) => api.todos.list(undefined, { 
 </template>
 ```
 
-## VIBE8703: Link to a page that does not exist
+## VIBE8703: Address that does not work
 
-> `{link}` matches no route of the app, so it leads to an empty or a not-found page.
+> {what}.
 
 The router accepts every string as a path. A path that no route matches shows nothing, or the page of a catch-all route such as `/:pathMatch(.*)*`, so a misspelled link looks right until someone follows it.
 
 `vibejs check` compares the links with the routes in `ui/src/routes.ts`. It reads the `to` of a `RouterLink`, `router.push()`, `replace()` and `resolve()`, the location that a guard returns, `redirect`, and every other value whose type is a location of the router. It follows constants, `computed()`, lists of links and types that are a union of literals. A part that the code does not tell, such as `id` in `` `/todos/${id}` ``, matches everything. In a `redirect`, where the types accept any name, it also checks the route name and its params.
 
+A path without a `/` at the start, such as `to="new"`, does not start at the page that is open: the router reads it as `/new`.
+
 It checks the `href` of an `<a>` too, except for a path that the router does not serve: a file (its last part has a `.`), a path in `ui/public`, a path under `basePath`, a path that the code in `server/src` names, and a link with `download`. When `createWebHistory()` has a base, it does not check `<a>`.
+
+An `<a href>` to a page of the app, and `location.href = '/todos'` in a component, load the whole app again. An `<a>` with `target`, `rel` or a click handler is not reported, and neither is a function that signs somebody in or out or changes the language: there the app has to start again.
+
+Three checks need no route:
+
+- the `src` of a picture, a video or a sound must be a file in `ui/public`. A relative one, such as `../assets/logo.svg`, never works in a template, because the build does not follow it,
+- text in a query, `` `/search?q=${text}` ``, needs `encodeURIComponent()`. Values whose names say that they are safe, such as `id` or `page`, are allowed,
+- `route.query.q as string` hides that the value is a list when the address has the key twice.
 
 A catch-all route counts as the not-found page when its param is `pathMatch`, `catchAll` or `notFound`, when its name or component says so, or when it redirects. Another catch-all route, such as `/:slug(.*)*` for pages from a CMS, makes every link valid, and so does a route whose path is not a literal. When `createRouter()` gets more than the `routes` of the file, no link is checked.
 
 ### Fix
 
-- Correct the path. `vibejs routes --kind ui` lists the routes.
+- {fix}.
 - Add the route with `vibejs g page <name>`.
 - Link by name instead of by path, so that the types check the link.
 - When something else serves the path, say what on the line before: `// vibe-allow VIBE8703: reason`.
@@ -322,11 +332,19 @@ export const createSession = (): Session => ({ user: ref() });
 
 ## VIBE8711: Change that the screen does not show
 
-> This changes `{name}` in place, and nothing tracks that, so the screen keeps what it shows.
+> {what}.
 
 `shallowRef()` tracks only the assignment of `.value`. A change inside of that value, such as `rows.value[0].done = true` or `rows.value.push(row)`, updates nothing. The `data` of `useAsync()` is such a ref too. A copy of the list, `rows.value = [...rows.value]`, shows an added row, but a row whose item is still the same object keeps what it shows. An object that is not reactive at all, such as `const state = { open: false }` in a component, never updates the template.
 
 The data is right when a test reads it, so only the page is wrong. `vibejs check` follows variables, `v-for`, `computed()`, callbacks such as `rows.value.forEach((row) => …)` and the parameters of functions in the same file. It reports a change when no code around it assigns a new value or calls `triggerRef()`. It looks only at plain data: an object with functions, such as the instance of a chart, can update itself.
+
+The rule also reports a change of data that belongs to other code:
+
+- of a prop: the parent holds the data, and it gets no event, so nothing saves the change,
+- of its source in a `computed()`: `rows.value.sort()` sorts the list for everybody, `toSorted()` makes a copy,
+- of the list that a `computed()` made, which the next run throws away,
+- of a `Date`, `URLSearchParams`, `Headers` or `FormData` in a ref: no ref looks into them,
+- of an object of a module that is the start value of a ref, such as `ref(emptyForm)`: the next component starts with what this one typed. Use a function that returns a new object.
 
 ### Fix
 
@@ -506,6 +524,114 @@ An error is useful when a person, a log or a test gets it. Some code looks like 
 export async function removeAll(ids: string[], remove: (id: string) => Promise<void>) {
   await Promise.all(ids.map((id) => remove(id)));
 }
+```
+
+## VIBE8719: The screen does not follow a change
+
+> {what}.
+
+The page follows what it reads from a ref, a prop, `reactive()` or the route. Everything else can change without the page knowing it, so the page looks right at first and stays that way. `vibejs check` reports
+
+- a plain `let` of a component that the template shows and a function changes,
+- a `computed()` that reads the clock, the storage or the state of the browser window, which tell nobody that they changed,
+- in the function of `useAsync()` and `watchEffect()`, a ref or a prop that is read only after the first `await`: only what the function reads before it starts it again,
+- `watch(form, …)` without `deep` when the file changes fields of `form.value` and never gives it a new object,
+- `watch(source, …)` whose only work is to fill a ref that starts empty: it runs after the first change, not at the start,
+- `element.textContent = …` on an element whose content the template writes. The template keeps its own text nodes, so its next value goes nowhere.
+
+### Fix
+
+- {fix}.
+- When the page is right as it is, say why on the line before: `// vibe-allow VIBE8719: reason`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { computed, onScopeDispose, onMounted, ref } from '@usevibejs/ui';
+
+const props = defineProps<{ start: number }>();
+const now = ref(props.start);
+const seconds = computed(() => Math.round((now.value - props.start) / 1000));
+
+let timer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+onScopeDispose(() => clearInterval(timer));
+</script>
+
+<template>
+  <p>{{ seconds }} seconds</p>
+</template>
+```
+
+## VIBE8720: Something started never ends
+
+> {what}.
+
+A component comes and goes while the app stays open. What it starts outside of itself goes on until code stops it: an interval, a listener on `window` or `document`, a connection. Each visit of the page adds one more. The same holds for a watcher: each change starts a new run, and nothing stops the run before it, so an old timer still fires and a slow old answer can replace the new one.
+
+`vibejs check` looks at components and at composables, functions named `useX`. It reports an interval, a listener, an observer or a connection when its file has no code that stops it, and a watcher that starts a timer or shows an answer without `onCleanup`. It also reports an `onMounted()` that loads by a prop: it loads once, so it shows the old record when the prop changes.
+
+### Fix
+
+- {fix}.
+- When it has to go on, say why on the line before: `// vibe-allow VIBE8720: reason`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+import { ref, useAsync, watch } from '@usevibejs/ui';
+
+const { id } = defineProps<{ id: string }>();
+const { data } = useAsync((signal) =>
+  fetch(`/api/users/${id}`, { signal }).then((response) => response.text()),
+);
+
+const text = ref('');
+const query = ref('');
+watch(text, (value, _old, onCleanup) => {
+  const timer = setTimeout(() => {
+    query.value = value;
+  }, 300);
+  onCleanup(() => clearTimeout(timer));
+});
+</script>
+
+<template>
+  <input v-model="text" aria-label="Search" />
+  <p>{{ data }} {{ query }}</p>
+</template>
+```
+
+## VIBE8721: Prop or event that nobody uses
+
+> {what}.
+
+The types of a component are a promise to its parent. A parent that passes a declared prop gets no error, and neither does one that listens to a declared event. When the component never reads the prop or never emits the event, nothing happens, and nothing says so.
+
+`vibejs check` looks at the types that the file of the component declares. A component that hands on all its props, with `v-bind="props"` or `toRefs(props)`, uses each of them, and so does one that gives its `emit` to another function.
+
+### Fix
+
+- {fix}.
+- When the prop has to be accepted and ignored, say why on the line before: `// vibe-allow VIBE8721: reason`.
+
+### Example
+
+```vue
+<script setup lang="ts">
+const { label } = defineProps<{ label: string }>();
+const emit = defineEmits<{ remove: [] }>();
+</script>
+
+<template>
+  <button type="button" @click="emit('remove')">{{ label }}</button>
+</template>
 ```
 
 ## VIBE8790: Exception without a rule or a reason

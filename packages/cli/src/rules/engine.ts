@@ -9,6 +9,7 @@ import { rel } from '../check/parse.ts';
 import type { TsConfig } from '../check/settings.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
+import { address } from './address.ts';
 import { apiResult } from './api-result.ts';
 import { deadLink } from './dead-link.ts';
 import { declaredErrors } from './declared-errors.ts';
@@ -18,6 +19,9 @@ import { frozenValue } from './frozen-value.ts';
 import { inPlace } from './in-place.ts';
 import { lostError } from './lost-error.ts';
 import { noLimit } from './no-limit.ts';
+import { lifetime } from './lifetime.ts';
+import { screen } from './screen.ts';
+import { unusedDeclaration } from './unused-declaration.ts';
 import { refCondition } from './ref-condition.ts';
 import { requestState } from './request-state.ts';
 import { sharedState } from './shared-state.ts';
@@ -44,12 +48,16 @@ export interface RuleContext {
 export type Rule = (ctx: RuleContext) => (node: Node) => void;
 
 const RULES: Rule[] = [
+  address,
   apiResult,
   deadLink,
   declaredErrors,
   formSubmit,
   frozenValue,
   inPlace,
+  lifetime,
+  screen,
+  unusedDeclaration,
   wrongId,
   lostError,
   noLimit,
