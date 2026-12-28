@@ -23,9 +23,6 @@ export interface DevResult extends JsonEnvelope {
 
 const PORT = /^(?:0|[1-9]\d{0,4})$/;
 
-/** How long `ready` waits for the first backend start to report the API. */
-const API_WAIT = 10_000;
-
 export const dev: CommandDef<DevResult> = {
   name: 'dev',
   summary: 'Serve the UI and the backend on one port, restarting the backend on server changes.',
@@ -76,7 +73,7 @@ export const dev: CommandDef<DevResult> = {
     async function serve(): Promise<DevResult> {
       // Loaded here, so the other commands start without Vite.
       const { createLogger, createServer } = await import('vite');
-      const { viteLogger, vibejsDev } = await import('../dev/plugin.ts');
+      const { START_WAIT, viteLogger, vibejsDev } = await import('../dev/plugin.ts');
       const log = createDevLog(root, {
         onEntry(e) {
           if (e.level !== 'warn' && e.level !== 'error') return;
@@ -131,7 +128,7 @@ export const dev: CommandDef<DevResult> = {
       // A backend that is slow to start (such as a hanging onModuleInit) delays ready only so long.
       const apiPrefix = await Promise.race([
         plugin.api(),
-        sleep(API_WAIT, undefined, { ref: false }),
+        sleep(START_WAIT, undefined, { ref: false }),
       ]);
       const api = apiPrefix === undefined ? undefined : new URL(apiPrefix, url).href;
       writeLock(root, {

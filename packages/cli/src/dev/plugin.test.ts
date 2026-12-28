@@ -3,7 +3,7 @@ import { Logger as ServerLogger } from '@usevibejs/server';
 import { createLogger } from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 import type { DevLog, LogEntry } from './log.ts';
-import { isPageRequest, pageFetch, serverLogger, viteLogger } from './plugin.ts';
+import { allowViteStyles, isPageRequest, pageFetch, serverLogger, viteLogger } from './plugin.ts';
 
 const ROOT = '/project';
 
@@ -174,17 +174,65 @@ describe('pageFetch', () => {
 });
 
 /** A request with only the fields `isPageRequest` reads. */
-function nodeRequest(method: string, accept?: string): IncomingMessage {
+function nodeRequest(method: string, headers: IncomingMessage['headers'] = {}): IncomingMessage {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- only method and headers are read
-  return { method, headers: { accept } } as IncomingMessage;
+  return { method, headers } as IncomingMessage;
 }
 
 describe('isPageRequest', () => {
-  it('takes GETs that accept HTML and do not name an asset', () => {
-    expect(isPageRequest(nodeRequest('GET', 'text/html'), '/a/b')).toBe(true);
-    expect(isPageRequest(nodeRequest('GET', 'text/html'), '/a/B.HTML')).toBe(true);
-    expect(isPageRequest(nodeRequest('GET', 'text/html'), '/src/main.ts')).toBe(false);
-    expect(isPageRequest(nodeRequest('POST', 'text/html'), '/')).toBe(false);
-    expect(isPageRequest(nodeRequest('GET'), '/')).toBe(false);
+  it('takes a navigation and a tool that accepts everything, but no asset', () => {
+    const html = { accept: 'text/html,*/*;q=0.8' };
+    expect(isPageRequest(nodeRequest('GET', html), '/a/b')).toBe(true);
+    expect(isPageRequest(nodeRequest('HEAD', html), '/a/B.HTML')).toBe(true);
+    expect(isPageRequest(nodeRequest('GET'), '/')).toBe(true);
+    expect(isPageRequest(nodeRequest('GET', { accept: '*/*' }), '/')).toBe(true);
+    expect(isPageRequest(nodeRequest('GET', html), '/src/main.ts')).toBe(false);
+    expect(isPageRequest(nodeRequest('POST', html), '/')).toBe(false);
+    expect(isPageRequest(nodeRequest('GET', { accept: 'application/json' }), '/')).toBe(false);
+    expect(isPageRequest(nodeRequest('GET'), '/@vite/client')).toBe(false);
+    const script = { accept: '*/*', 'sec-fetch-dest': 'script' };
+    expect(isPageRequest(nodeRequest('GET', script), '/chunk')).toBe(false);
+  });
+});
+
+/** An HTML page with `headers`. */
+const page = (headers: Record<string, string>) =>
+  new Response('<head lang="en"><title>x</title></head>', {
+    status: 201,
+    headers: { 'content-type': 'text/html; charset=utf-8', ...headers },
+  });
+
+describe('allowViteStyles', () => {
+  it.each([
+    ["default-src 'self'", "default-src 'self'; style-src-elem 'self' 'nonce-N'"],
+    ["default-src 'none'; ", "default-src 'none'; style-src-elem 'nonce-N'"],
+    [
+      "Style-Src 'self' https://fonts.example; default-src 'none'",
+      "Style-Src 'self' https://fonts.example; default-src 'none'; style-src-elem 'self' https://fonts.example 'nonce-N'",
+    ],
+    [
+      "style-src-elem 'self'; style-src 'none'",
+      "style-src 'none'; style-src-elem 'self' 'nonce-N'",
+    ],
+    // One header with two policies: both have to let a style pass.
+    ["default-src 'self', style-src a.example", expect.stringMatching(/'nonce-N', .*'nonce-N'$/)],
+    // A nonce would turn 'unsafe-inline' off, and without a rule every style passes.
+    ["style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'"],
+    ["frame-ancestors 'none'", "frame-ancestors 'none'"],
+  ])('lets the styles of Vite pass %s', async (policy, expected) => {
+    for (const name of ['content-security-policy', 'content-security-policy-report-only']) {
+      const res = await allowViteStyles(page({ [name]: policy, 'x-own': '1' }));
+      expect([res.status, res.headers.get('x-own')]).toEqual([201, '1']);
+      const nonce = /<head lang="en">\n    <meta property="csp-nonce" nonce="([\w-]{36})">/.exec(
+        await res.text(),
+      )![1];
+      expect(res.headers.get(name)!.replaceAll(nonce, 'N')).toEqual(expected);
+    }
+  });
+
+  it('leaves a page without a policy and everything else alone', async () => {
+    const policy = { 'content-security-policy': "default-src 'self'" };
+    for (const res of [page({}), Response.json({}, { headers: policy }), new Response(null)])
+      expect(await allowViteStyles(res)).toBe(res);
   });
 });

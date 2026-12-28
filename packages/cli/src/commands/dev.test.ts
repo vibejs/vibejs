@@ -276,6 +276,23 @@ const page = (r: Running, path: string, headers: Record<string, string> = {}) =>
   fetch(new URL(path, r.url), { headers: { accept: 'text/html', ...headers } });
 const failures = (r: Running) => log(r).filter((entry) => entry.code === 'VIBE9412');
 
+/** Sends a policy with every answer, and refuses `/secret`. */
+const guarded = (at: string) =>
+  edit(
+    at,
+    APP_MODULE,
+    "basePath: '/api'",
+    `basePath: '/api',
+middleware: [
+  async (req, next) => {
+    if (req.url.endsWith('/secret')) return new Response('no', { status: 403 });
+    const res = await next();
+    res.headers.set('content-security-policy', "default-src 'self'");
+    return res;
+  },
+]`,
+  );
+
 describe('pages', () => {
   it('renders navigations with ui/src/entry-server.ts and serves the SPA page when it fails', async () => {
     const r = await start(
@@ -360,6 +377,53 @@ describe('pages', () => {
     expect(res.headers.getSetCookie()).toEqual(['own=1', 'two=2', sid]);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect((await page(r, '/boom')).headers.getSetCookie()).toEqual([sid]);
+  });
+
+  it('sends the pages through the middleware of an app that serves the UI', async () => {
+    const r = await start(app(guarded));
+    // A tool such as curl accepts everything and is not a browser that loads a script.
+    for (const res of [await page(r, '/todos'), await get(r, '/todos')]) {
+      const policy = res.headers.get('content-security-policy');
+      const nonce = /^default-src 'self'; style-src-elem 'self' 'nonce-([\w-]+)'$/.exec(
+        policy!,
+      )?.[1];
+      const html = await res.text();
+      expect(html).toContain('<script type="module" src="/src/main.ts">');
+      expect(html).toContain('/@vite/client');
+      expect(html).toContain(`<meta property="csp-nonce" nonce="${nonce}">`);
+    }
+    expect((await page(r, '/secret')).status).toBe(403);
+    // Vite's own files are not part of the built app.
+    for (const path of ['/src/main.ts', '/@vite/client'])
+      expect((await get(r, path)).headers.has('content-security-policy')).toBe(false);
+  });
+
+  it('sends a rendered page through the middleware, too', async () => {
+    const r = await start(
+      app((at) => {
+        guarded(at);
+        writeFileSync(
+          join(at, ENTRY),
+          "export const render = async ({ template }) => ({ html: template + 'rendered', status: 201 });\n",
+        );
+      }),
+    );
+    const res = await page(r, '/');
+    expect([res.status, res.headers.has('content-security-policy')]).toEqual([201, true]);
+    expect(await res.text()).toContain('rendered');
+    expect(await text(r, '/')).not.toContain('rendered');
+    expect((await page(r, '/secret')).status).toBe(403);
+  });
+
+  it('leaves the pages alone when another server sends them in production', async () => {
+    const r = await start(
+      app((at) => {
+        guarded(at);
+        edit(at, 'server/src/main.ts', "static: { root: 'ui/dist', spa: true },", '');
+      }),
+    );
+    const res = await page(r, '/secret');
+    expect([res.status, res.headers.has('content-security-policy')]).toEqual([200, false]);
   });
 
   it('fails the render while the backend is broken', async () => {
