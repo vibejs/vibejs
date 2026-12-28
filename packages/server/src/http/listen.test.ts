@@ -296,6 +296,14 @@ describe('trustProxy', () => {
     expect(await seen('loopback', {})).toBe('127.0.0.1 http://HOST');
   });
 
+  it.each([
+    ['203.0.113.7:51234', '203.0.113.7'],
+    ['[2001:db8::7]:51234', '2001:db8::7'],
+    ['2001:db8::7', '2001:db8::7'],
+  ])('takes %s without the port that some proxies add', async (address, ip) => {
+    expect(await seen('loopback', { 'x-forwarded-for': address })).toBe(`${ip} http://HOST`);
+  });
+
   it('takes the first address with true', async () => {
     expect(await seen(true, forged)).toBe('6.6.6.6 https://app.test');
   });
