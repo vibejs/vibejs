@@ -47,11 +47,14 @@ function baseName(filename: string): string {
   return base === '.' || base === '..' ? '' : base;
 }
 
-/** True when `type` is listed, or matches a `type/*` pattern. */
+/** A media type in which a browser runs no scripts: not HTML, XML or SVG. */
+const INERT = /^(?!text\/(?:html|xsl)$|.*[/+]xml$)[\w.+-]+\/[\w.+-]+$/;
+
+/** True when `type` is listed, or matches a `type/*` pattern and is inert. */
 function allowed(type: string, patterns: readonly string[]): boolean {
   return patterns.some((pattern) => {
     const expected = pattern.trim().toLowerCase();
-    if (expected.endsWith('/*')) return type.startsWith(expected.slice(0, -1));
+    if (expected.endsWith('/*')) return type.startsWith(expected.slice(0, -1)) && INERT.test(type);
     return type === expected;
   });
 }

@@ -79,12 +79,13 @@ A `files()` route accepts at most `maxFiles` file parts. One more is rejected wi
 
 > The file {filename} has type {type}, which this route does not allow.
 
-Each file part must match a type in `files()`. A type ending in `/*` matches that type's subtypes. Anything else is rejected with 415 and this code.
+Each file part must match a type in `files()`. A type ending in `/*` matches that type's subtypes, except HTML, XML and SVG, because a browser runs the scripts in them. Anything else is rejected with 415 and this code.
 
 ### Fix
 
 - Send a file of an allowed type.
 - Add the type to `types`, such as `image/png` or `image/*`.
+- To accept an SVG, list `image/svg+xml` itself, and never serve the file from the origin of the application as it is.
 
 ## VIBE9509: Broken response body
 

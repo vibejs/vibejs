@@ -95,6 +95,8 @@ The client chooses `filename` and `type`:
 - `filename` is only the last part of the name the client sent, after any `/` or `\`, and without control characters. `../../etc/x` arrives as `x`. It is `''` when the client sent no name, `.` or `..`. Two files can have the same name, so store a file under a name that you generate.
 - `type` is the media type the client sent. The server compares it with `types`, but does not check that the bytes match it. Check the bytes yourself before you trust the type.
 
+A type that ends in `/*` leaves out HTML, XML and SVG: a browser runs the scripts in such a file when the application serves it. List `image/svg+xml` itself to accept it.
+
 An upload past `maxBytes` is 413 [VIBE9506](/errors/VIBE9506). More than `maxFiles` files is 400 [VIBE9507](/errors/VIBE9507). A file of another type is 415 [VIBE9508](/errors/VIBE9508). Each is an `application/problem+json` body. Invalid `files()` options throw [VIBE9005](/errors/VIBE9005). A call whose body is not `FormData` throws [VIBE9092](/errors/VIBE9092) before the request is sent.
 
 ## Access
