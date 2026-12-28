@@ -33,6 +33,7 @@ This folder records the decisions that shape vibe.js: what was decided, why, and
 | [0042](0042-settings-of-a-new-app.md)           | New checks that are settings reach an older app as a warning       | Accepted |
 | [0043](0043-limits-and-reasons.md)              | Input needs a limit, and a weaker setting needs a reason           | Accepted |
 | [0044](0044-a-new-page-for-each-path.md)        | A new page for each path                                           | Accepted |
+| [0045](0045-forms-and-fields.md)                | Forms wait for their handler, and fields show their state          | Accepted |
 
 ## Proposing a decision
 

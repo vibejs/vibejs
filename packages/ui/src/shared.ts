@@ -28,11 +28,11 @@ export const camelize = (value: string): string =>
 /** `foo` → `Foo`. */
 export const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
-/** `'1.5'` → `1.5`; a string that does not start with a number stays as it is. */
-export function looseToNumber(value: string): unknown {
-  const n = Number.parseFloat(value);
-  return Number.isNaN(n) ? value : n;
-}
-
 /** The string the DOM would make of `value`. */
 export const toText = (value: unknown): string => String(value);
+
+/** The number that `text` starts with, or undefined: an empty field is no number, and not `''`. */
+export function toNumber(text: string): number | undefined {
+  const n = Number.parseFloat(text);
+  return Number.isNaN(n) ? undefined : n;
+}

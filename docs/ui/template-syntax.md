@@ -192,7 +192,7 @@ When the list changes, items with the same key keep their elements and state, an
 import { ref } from '@usevibejs/ui';
 
 const name = ref('');
-const age = ref(0);
+const age = ref<number>();
 const agree = ref(false);
 const tags = ref<string[]>([]);
 const plan = ref('free');
@@ -214,12 +214,38 @@ const color = ref('red');
 </template>
 ```
 
-- Text inputs and `<textarea>` update on `input`. `.lazy` updates on `change` instead, `.trim` trims the value and `.number` converts it to a number (an `<input type="number">` always does). While an input method composes text, the model is updated when the composition ends.
+- Text inputs and `<textarea>` update on `input`. `.lazy` updates on `change` instead, `.trim` trims the value and `.number` converts it to a number (an `<input type="number">` always does). A field that is empty or holds no number gives `undefined`, and the type of the ref must allow it, so check the value before you send it. While an input method composes text, the model is updated when the composition ends.
 - A checkbox binds a boolean, or adds and removes its `value` in an array or a `Set`; `true-value` and `false-value` replace `true` and `false`.
 - A radio button sets the model to its `value`.
 - `<select>` binds the selected option's value; `<select multiple>` binds an array of values. The selection follows the model when the options change later.
 
 [Components](./components.md#v-model) can take `v-model` too.
+
+## Fields that show state
+
+`:checked`, or `:value` on a `<select>`, shows the state, and a `@change` handler changes it. When the handler is done, the field shows the state again. So a checkbox does not stay checked when the request failed:
+
+```vibe
+<script setup lang="ts">
+const { done, save } = defineProps<{ done: boolean; save: (done: boolean) => Promise<void> }>();
+</script>
+
+<template>
+  <label><input type="checkbox" :checked="done" @change="save(!done)" /> Done</label>
+</template>
+```
+
+The field keeps the choice of the user while the promise of the handler and the `useAsync()` that it starts again run. A text field keeps its text, because the user would lose their work.
+
+## Files next to the component
+
+A relative address in a template is a file next to the component. The compiler imports it, so the build gives the file its final address and stops when the file does not exist:
+
+```html
+<img src="./logo.svg" alt="vibe.js" />
+```
+
+This holds for `src` and `srcset` of `<img>` and `<source>`, `src` of `<video>`, `<audio>` and `<track>`, `poster` of `<video>`, and `href` of the SVG elements `<use>` and `<image>`. Other addresses stay as they are: `/logo.svg` is a file in `ui/public`. Import a file for a binding or a component yourself: `import logo from './logo.svg'` and `:src="logo"`.
 
 ## Template refs
 

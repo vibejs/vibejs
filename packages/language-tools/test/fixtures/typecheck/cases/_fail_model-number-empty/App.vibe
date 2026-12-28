@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import { ref } from '@usevibejs/ui'
+const amount = ref(0)
+</script>
+
+<template>
+  <input type="number" v-model="amount">
+</template>

@@ -93,7 +93,8 @@ export function callWithAsyncErrorHandling<A extends unknown[], R>(
 
 /**
  * Calls a listener, or each one of merged listeners (an array), with `this` as `self`. An error in
- * one does not stop the others.
+ * one does not stop the others. Returns a promise that waits for all of them when one returns a
+ * promise.
  * shortcut: `stopImmediatePropagation()` in one does not skip the merged ones after it; patch the
  * event as Vue does when an app needs it.
  */
@@ -103,9 +104,10 @@ export function callHandlers(
   info: ErrorInfo,
   args: unknown[],
   self?: unknown,
-): void {
-  for (const fn of [handler].flat(Infinity)) {
-    if (!isFunction(fn)) continue;
-    callWithAsyncErrorHandling(() => Reflect.apply(fn, self, args), instance, info);
-  }
+): Promise<unknown> | undefined {
+  const results = [handler]
+    .flat(Infinity)
+    .filter(isFunction)
+    .map((fn) => callWithAsyncErrorHandling(() => Reflect.apply(fn, self, args), instance, info));
+  return results.some((r) => r instanceof Promise) ? Promise.allSettled(results) : undefined;
 }

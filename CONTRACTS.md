@@ -138,7 +138,7 @@ The public surface also includes:
 
 `@usevibejs/ui/tooling` is defined by the language tools. Executing its JS throws VIBE5900. It declares:
 - the macros: defineProps, defineEmits, defineSlots, defineModel, defineExpose, defineOptions;
-- the helpers: `tags`, `el`, `customElement`, `component`, `dynamicComponent`, `unrefs`, `writable`, `ctx`, `vFor`, `slotParams`, `slot`, `templateRef`, `defineComponent`, with the signatures declared in `packages/ui/src/tooling.ts`.
+- the helpers: `tags`, `el`, `customElement`, `component`, `dynamicComponent`, `unrefs`, `writable`, `ctx`, `vFor`, `slotParams`, `slot`, `toNumber`, `templateRef`, `defineComponent`, with the signatures declared in `packages/ui/src/tooling.ts`.
 
 These helper names are a lockstep ABI.
 
@@ -251,7 +251,7 @@ interface CheckDiagnostic { source: 'tsc' | 'oxlint' | 'oxfmt' | 'vitest' | 'cov
 - **`__DEV__`:** a real global, set in setup and toggled with `vi.stubGlobal`.
 - **TypeScript:** one stable version, pinned in the catalog, runs `tsc -b`, the `*.test-d.ts` files, the content mapper tests, the examples, the docs snippets and the vscode package. Every 7.1 or later version runs content mappers. A new version arrives through the Dependabot npm PR and merges behind the same required CI as any other update ([ADR 0012](docs/decisions/0012-stable-typescript.md)).
 - **CI matrix:** `check` (ubuntu), `build`, `test` (ubuntu × Node 24/26, windows × Node 24), `integration` (ubuntu), `e2e` (ubuntu full; macOS/Windows `--no-browser` smoke), `pr-meta` (Conventional Commits title), `secrets` (gitleaks over the full history).
-- **Size budget:** the `packages/ui` counter fixture (no router, client or schema) is at most 10.75 kB gzip (11,008 B, gzip level 9; raised from 10.5 kB for the check of `javascript:` URLs, [ADR 0035](docs/decisions/0035-trusted-html.md)). The tutorial app and `examples/todo` have a gate in `scripts/e2e.ts`: 23.6 kB and 24.6 kB (raised by 300 B for the errors of `inject()`, [ADR 0040](docs/decisions/0040-inject-throws.md)).
+- **Size budget:** the `packages/ui` counter fixture (no router, client or schema) is at most 11 kB gzip (11,264 B, gzip level 9; raised from 10.75 kB for forms that wait and fields that show their state, [ADR 0045](docs/decisions/0045-forms-and-fields.md)). The tutorial app and `examples/todo` have a gate in `scripts/e2e.ts`: 23.6 kB and 24.6 kB (raised by 300 B for the errors of `inject()`, [ADR 0040](docs/decisions/0040-inject-throws.md)).
 - **English only:** `lint-repo` rejects Turkish-specific letters in comments and string literals under `packages/*/src`, `messages/`, `docs/` and templates; test fixtures are allowlisted.
 - **Public text:** `lint-repo` rejects machine-local paths, email addresses (except no-reply and example domains) and phrases that describe vibe.js through another framework, in every file git would commit; `docs/guides/coming-from-*.md` and attribution files are exempt from the last rule.
 - **Releases:** one changesets `fixed` group; v0.1.0 ships with a single "Initial release" changeset; per-PR changesets start after v0.1.0. `errors.lock` is generated once at the v0.1.0 release and is append-only afterwards.

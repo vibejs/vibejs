@@ -92,6 +92,44 @@ defineOptions({ name: 'Box', inheritAttrs: false })
     expect(map).toMatchObject({ version: 3, sources: ['src/Card.vibe'] });
   });
 
+  it('imports the files that relative addresses of the template name', () => {
+    const { code } = compile(
+      `<template>
+        <img src="./a.png" srcset="./a.png 1x, ../b.png 2x, /c.png 3x" alt=""><img src="./a.png" alt="" v-bind="{}">
+        <video poster=" ./v.jpg "><source src="./v.mp4#t=5"></video>
+        <svg><use href="../icons.svg#home" /><image xlink:href="./a.png" /></svg>
+      </template>`,
+      options,
+    );
+    expect(code.match(/^import _asset.*$/gm)!.toSorted()).toStrictEqual([
+      'import _asset0 from "./a.png"',
+      'import _asset1 from "../b.png"',
+      'import _asset2 from "./v.jpg"',
+      'import _asset3 from "./v.mp4"',
+      'import _asset4 from "../icons.svg"',
+    ]);
+    expect(code.match(/"(?:src|srcset|poster|(?:xlink:)?href)"[:,].*$/gm)).toStrictEqual([
+      '"src", _asset0)',
+      '"srcset", (_asset0 + " 1x, " + _asset1 + " 2x, /c.png 3x"))',
+      '"src": (_asset0), "alt": ("") }, ({})])))',
+      '"poster", " " + _asset2 + " ")',
+      '"src", _asset3 + "#t=5")',
+      '"href", _asset4 + "#home")',
+      '"xlink:href", _asset0)',
+    ]);
+  });
+
+  it('keeps other addresses as they are', () => {
+    const { code } = compile(
+      `<template>
+        <img src="/a.png" alt="./a.png"><img src="https://a.test/a.png"><img src=""><img src>
+        <a href="./b">b</a><iframe src="./c.html" /><p v-pre><img src="./a.png"></p>
+      </template>`,
+      options,
+    );
+    expect(code).not.toContain('_asset');
+  });
+
   it('imports nothing for an empty template', () => {
     expect(compile('<template></template>', options).code).toMatch(/^const _t|^function _render/);
   });

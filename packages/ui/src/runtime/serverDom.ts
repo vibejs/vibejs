@@ -1,6 +1,7 @@
 // `setProp()` of a server render. Only `server.ts` imports it, so it is not in the browser bundle.
 import { isFunction, isObject, toText } from '../shared.ts';
-import { modelSync, setAttr, written } from './dom.ts';
+import { modelSync, setAttr } from './dom.ts';
+import { written } from './fields.ts';
 
 /** The attributes that are not the lowercase name of their property. */
 const ATTRIBUTES = new Map([

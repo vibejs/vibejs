@@ -54,6 +54,7 @@ interface State {
   scoped: string | null;
   templates: RootIR['templates'];
   abi: Set<string>;
+  assets: RootIR['assets'];
   next: Ref;
 }
 
@@ -86,6 +87,16 @@ const KEY_EVENTS = new Set(['keydown', 'keyup', 'keypress']);
 const TEMPLATE_DIRECTIVES = new Set('if else else-if for slot pre show html text'.split(' '));
 /** Elements whose direct text the HTML parser moves or drops. */
 const NO_TEXT = new Set('table thead tbody tfoot tr colgroup select'.split(' '));
+/** The attributes that name a file, by tag. */
+const ASSETS: Partial<Record<string, RegExp>> = {
+  img: /^src(?:set)?$/,
+  source: /^src(?:set)?$/,
+  video: /^(?:src|poster)$/,
+  audio: /^src$/,
+  track: /^src$/,
+  image: /^(?:xlink:)?href$/,
+  use: /^(?:xlink:)?href$/,
+};
 const BUILTINS = {
   Teleport: 'VIBE2901',
   KeepAlive: 'VIBE2902',
@@ -117,6 +128,27 @@ const bindArg = (el: ElementNode, name: string) =>
   );
 const isBlank = (n: TemplateChildNode) => n.type === NodeTypes.TEXT && !n.content.trim();
 const literal = (value: string | true): ExprIR => join(JSON.stringify(value === true ? '' : value));
+
+/**
+ * The value of an attribute that names files next to the component, as in `src="./logo.svg"`: each
+ * file is imported, so the build finds it. Null for other values.
+ */
+function assetValue(s: State, el: ElementNode, name: string, value: string | true): ExprIR | null {
+  if (value === true || !ASSETS[el.tag]?.test(name)) return null;
+  const files =
+    name === 'srcset' ? /(?<=^\s*|,\s*)\.\.?\/[^\s,]+/g : /(?<=^\s*)\.\.?\/[^#]*[^#\s]/g;
+  const pieces: string[] = [];
+  let end = 0;
+  for (const { 0: file, index } of value.matchAll(files)) {
+    if (index > end) pieces.push(JSON.stringify(value.slice(end, index)));
+    if (!s.assets.has(file)) s.assets.set(file, `_asset${s.assets.size}`);
+    pieces.push(s.assets.get(file)!);
+    end = index + file.length;
+  }
+  if (end === 0) return null;
+  if (end < value.length) pieces.push(JSON.stringify(value.slice(end)));
+  return join(pieces.join(' + '));
+}
 
 /** Concatenates generated text and expressions. */
 function join(...pieces: (string | ExprIR)[]): ExprIR {
@@ -206,6 +238,7 @@ export function transform(
     scoped: d.styles.some((style) => style.scoped) ? `data-vb-${o.id}` : null,
     templates: [],
     abi: new Set(),
+    assets: new Map(),
     next: 0,
   };
   const env: Env = { locals: [], inFor: false };
@@ -216,7 +249,7 @@ export function transform(
   diagnostics.sort((x, y) => x.start.offset - y.start.offset);
   if (diagnostics.length > 0) return { ir: null, diagnostics };
   collectAbi(block, s.abi);
-  return { ir: { templates: s.templates, block, abi: s.abi }, diagnostics };
+  return { ir: { templates: s.templates, block, abi: s.abi, assets: s.assets }, diagnostics };
 }
 
 /** Groups children into items: text runs, `v-if` chains and elements. Comments are dropped. */
@@ -554,6 +587,7 @@ function elementProps(
   for (const p of el.props) {
     if (!isDirective(p)) {
       const value = p.value?.content ?? true;
+      const asset = assetValue(s, el, p.name, value);
       if (p.name === 'ref') stringRef(s, p, ref(), env, body);
       else if (p.name === 'is') err(s, vibeError('VIBE2009', { tag: el.tag }), span(p.loc));
       else if (isModelValue(p.name) || statics.has(p.name)) continue;
@@ -563,8 +597,11 @@ function elementProps(
         }
         const args = [{ ref: ref() }, { value: p.name }, { value: value === true ? '' : value }];
         body.push({ op: 'once', call: { fn: 'setProp', args } });
-      } else if (fold) add(p.name, literal(value));
-      else h.attrs.push([p.name, value]);
+      } else if (fold) add(p.name, asset ?? literal(value));
+      else if (asset) {
+        const args = [{ ref: ref() }, { value: p.name }, { expr: asset }];
+        body.push({ op: 'once', call: { fn: 'setAttr', args } });
+      } else h.attrs.push([p.name, value]);
       continue;
     }
     const loc = p.loc.start.offset;

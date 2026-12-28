@@ -2,7 +2,7 @@
 import { ref } from '@usevibejs/ui'
 import Field from './Field.vibe'
 const text = ref('')
-const amount = ref(0)
+const amount = ref<number | undefined>(0)
 const done = ref(false)
 const picked = ref<string[]>([])
 const tags = ref(new Set<string>())
@@ -34,4 +34,5 @@ const level = ref(0)
   <Field v-model="text" @update:model-value="text = $event" />
   <Field v-model="text" v-model:count="amount" v-model:title.trim="note" />
   <Field v-model="text" v-model:first-name.trim="note" />
+  <Field v-model="text" v-model:size.number="amount" />
 </template>

@@ -68,6 +68,8 @@ The template compiles to code that creates DOM nodes directly and updates only t
 - Slot fallback content renders only when the parent passes no content for the slot, not when the passed content renders nothing. See [Fallback content](../ui/components.md#fallback-content).
 - A boolean prop that the parent does not pass is `undefined`, not `false`, and `flag=""` passes the empty string, not `true`. `flag` without a value passes `true`. See [Props](../ui/components.md#props).
 - `true-value` and `false-value` are not attributes of the checkbox in the DOM; only `v-model` reads them. See [Form input](../ui/template-syntax.md#v-model-on-elements).
+- `v-model.number` gives `undefined` for a field that is empty or holds no number, not its text. The type of the ref must allow it. See [Form input](../ui/template-syntax.md#v-model-on-elements).
+- A form ignores a submit while the promise of its `submit` handler runs, and a checkbox, radio button or `<select>` shows its bound state again after its `@change` handler. See [Fields that show state](../ui/template-syntax.md#fields-that-show-state) and [Forms](../ui/forms.md).
 - Server HTML holds more: every value of an array in `:style`, and the selected options of a `Set`. See [Server rendering](../ui/ssr.md#hydrate).
 - A template ref on a component holds only what the component passes to `defineExpose()`, never its instance. See [Exposing values](../ui/components.md#exposing-values).
 - A `v-for` row updates when its item is another value, when reactive state it reads changes, or after `triggerRef()`. A plain object that was changed in place does not update its row when a copy of the list is assigned. See [shallowRef](../ui/reactivity.md#shallowref).

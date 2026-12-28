@@ -3,6 +3,7 @@ import { vibeError } from '../errors.gen.ts';
 import { activeEffectScope, onScopeDispose } from '../reactivity/effectScope.ts';
 import { shallowRef, type ShallowRef } from '../reactivity/ref.ts';
 import { warn } from '../warn.ts';
+import { reads } from './fields.ts';
 import { currentInstance } from './instance.ts';
 import { onWatcherCleanup, watchEffect } from './watch.ts';
 
@@ -139,7 +140,7 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>): {
     starting = running = waiters;
     joins = changed;
     // The executor runs now, so `fn` is tracked and a synchronous throw becomes a rejection.
-    new Promise<T>((resolve) => resolve(fn(signal))).then(
+    const run = new Promise<T>((resolve) => resolve(fn(signal))).then(
       (value) =>
         settle(() => {
           if (isApiResult(value)) {
@@ -157,6 +158,8 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>): {
           warn(vibeError('VIBE7303', args, { cause: reason }), instance);
         }),
     );
+    reads.add(run);
+    void run.finally(() => reads.delete(run));
     starting = undefined;
   });
   onScopeDispose(() => release(pending));

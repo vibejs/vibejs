@@ -4,7 +4,7 @@
 //
 // The model kind is chosen at compile time from the element and its static `type`.
 import { toRaw } from '../reactivity/dep.ts';
-import { isObject, looseToNumber, toText } from '../shared.ts';
+import { isObject, toNumber, toText } from '../shared.ts';
 import { getValue, modelSync, setAttr, setText, shown } from './dom.ts';
 import { on } from './events.ts';
 import { isHydrating, isMarkingRanges } from './hydrateState.ts';
@@ -78,7 +78,7 @@ export function applyVShow(el: HTMLElement, get: () => unknown): void {
 /**
  * `v-model` on a text-like `<input>` or a `<textarea>`: assigns the value on `input` (`change`
  * with `lazy`), cast by `trim` and `number` (also for `type="number"`), and not while an IME
- * composition is open. Writes the model to the element only when the element does not already
+ * composition is open. Text that is no number, also an empty field, gives `undefined`. Writes the model to the element only when the element does not already
  * show it.
  */
 export function applyTextModel(
@@ -91,14 +91,14 @@ export function applyTextModel(
   const number = mods.number || el.type === 'number';
   const cast = (value: string): unknown => {
     const text = trim ? value.trim() : value;
-    return number ? looseToNumber(text) : text;
+    return number ? toNumber(text) : text;
   };
   on(el, lazy ? 'change' : 'input', () => {
     if (!composing.has(el)) set(cast(el.value));
   });
   if (trim || number) {
     on(el, 'change', () => {
-      el.value = toText(cast(el.value));
+      el.value = toText(cast(el.value) ?? '');
     });
   }
   if (!lazy) {
@@ -118,9 +118,10 @@ export function applyTextModel(
     }
     // Unresolved text of a composition stays.
     if (composing.has(el)) return;
-    const shownValue = number && !/^0\d/.test(el.value) ? looseToNumber(el.value) : el.value;
+    // Text that gives the model stays as typed: `1.` for 1, `-` for no number yet.
+    if (number && !/^0\d/.test(el.value) && toNumber(el.value) === value) return;
     const next = value == null ? '' : value;
-    if (shownValue === next) return;
+    if (el.value === next) return;
     const root = el.getRootNode();
     const focused =
       (root instanceof Document || root instanceof ShadowRoot) && root.activeElement === el;
@@ -254,15 +255,16 @@ export function applySelectModel(
       .filter((option) => option.selected)
       .map((option) => {
         const value = getValue(option);
-        return mods.number ? looseToNumber(toText(value)) : value;
+        return mods.number ? toNumber(toText(value)) : value;
       });
     pending = true;
     assigned = el.multiple ? (model instanceof Set ? new Set(selected) : selected) : selected[0];
     set(assigned);
   });
+  // With `number`, an option with the value '' gives `undefined`.
+  const current = () => (mods.number && model === undefined ? '' : toRaw(model));
   const sync = () => {
-    const value = toRaw(model);
-    if (!pending || value !== assigned) setSelected(el, value);
+    if (!pending || toRaw(model) !== assigned) setSelected(el, current());
     pending = false;
   };
   renderEffect(() => {
@@ -272,7 +274,7 @@ export function applySelectModel(
     queuePostFlushCb(sync);
   });
   if (isMarkingRanges()) return;
-  new MutationObserver(() => setSelected(el, toRaw(model))).observe(el, {
+  new MutationObserver(() => setSelected(el, current())).observe(el, {
     childList: true,
     subtree: true,
     characterData: true,

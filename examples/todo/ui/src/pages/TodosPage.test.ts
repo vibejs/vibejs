@@ -63,9 +63,13 @@ it('shows the error code of a failed toggle', async () => {
       ? problem(404, 'TODO_NOT_FOUND')
       : Response.json([{ id: 'a', title: 'Write', done: false }]),
   );
-  await wrapper.get('li input').trigger('change');
+  const field = wrapper.get<HTMLInputElement>('li input');
+  field.element.checked = true;
+  await field.trigger('change');
   await flushPromises();
   expect(wrapper.get('.error').text()).toBe('TODO_NOT_FOUND');
+  // The todo did not change, and the checkbox shows it.
+  expect(field.element.checked).toBe(false);
 });
 
 it('shows the error code of a failed remove', async () => {

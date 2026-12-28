@@ -49,6 +49,9 @@ export function compile(source: string, options: CompileOptions): CompileResult 
     const names = abi.map((name) => `${name} as _${name}`).join(', ');
     script.s.prepend(`import { ${names} } from '@usevibejs/ui/internal'\n`);
   }
+  for (const [file, name] of ir.assets) {
+    script.s.prepend(`import ${name} from ${JSON.stringify(file)}\n`);
+  }
   const head = script.s.toString();
   const scriptMap = script.s.generateDecodedMap({
     hires: 'boundary',

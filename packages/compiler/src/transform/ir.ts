@@ -11,6 +11,8 @@ export interface RootIR {
   templates: { html: string; ns?: 'svg' | 'math' }[];
   block: BlockIR;
   abi: Set<string>;
+  /** The files that relative addresses of the template name: file -> the name of its import. */
+  assets: Map<string, string>;
 }
 
 /** More than one return renders as a `Block[]`. */

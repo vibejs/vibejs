@@ -4,7 +4,12 @@
 // `on` call site wraps once), and a null handler is a type error rather than passed through.
 import { isVibeError } from '@usevibejs/errors';
 import { afterEach, describe, expect, it, test, vi } from 'vitest';
+import { effectScope } from '../reactivity/effectScope.ts';
+import { ref } from '../reactivity/ref.ts';
+import { useAsync } from './async.ts';
+import { setProp } from './dom.ts';
 import { on, withKeys, withModifiers } from './events.ts';
+import { renderEffect } from './renderEffect.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -60,6 +65,204 @@ describe('on', () => {
     triggerEvent(el, 'click');
     await new Promise((r) => setTimeout(r));
     expect(reported()).toEqual([[err, 'native event handler']]);
+  });
+});
+
+/** A promise that the test settles. */
+function deferred<T = unknown>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((yes, no) => ([resolve, reject] = [yes, no]));
+  return { promise, resolve, reject };
+}
+
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+const submitted = (handler: () => unknown) => {
+  const form = document.createElement('form');
+  const fn = vi.fn<(e: Event) => unknown>(handler);
+  on(form, 'submit', withModifiers(fn, ['prevent']));
+  return { form, fn };
+};
+
+const field = (type: string, state: Record<string, unknown>, parent?: Element) => {
+  const el = document.createElement('input');
+  el.type = type;
+  el.name = 'a';
+  for (const [key, value] of Object.entries(state)) setProp(el, key, value);
+  (parent ?? document.createElement('div')).append(el);
+  return el;
+};
+
+/** What the user does: the browser changes the field, then fires the event. */
+const change = async (el: HTMLInputElement | HTMLSelectElement, key: string, value: unknown) => {
+  Reflect.set(el, key, value);
+  triggerEvent(el, 'change');
+  await settled();
+};
+
+/** A select with the options `a` and `b`. */
+const choice = (multiple = false) => {
+  const el = document.createElement('select');
+  el.multiple = multiple;
+  for (const value of ['a', 'b']) el.add(new Option(value, value));
+  on(el, 'change', () => {});
+  return el;
+};
+
+describe('a submit handler that returns a promise', () => {
+  it('ignores the next submit until the promise settles', async () => {
+    const runs: ReturnType<typeof deferred>[] = [];
+    const { form, fn } = submitted(() => {
+      runs.push(deferred());
+      return runs.at(-1)!.promise;
+    });
+    const logged = spyErrors();
+    triggerEvent(form, 'submit');
+    // The page does not load again.
+    expect(triggerEvent(form, 'submit').defaultPrevented).toBe(true);
+    expect(fn).toBeCalledTimes(1);
+    runs[0].resolve(undefined);
+    await runs[0].promise;
+    triggerEvent(form, 'submit');
+    expect(fn).toBeCalledTimes(2);
+    runs[1].reject(new Error('offline'));
+    await vi.waitFor(() =>
+      expect(logged()).toEqual([[new Error('offline'), 'native event handler']]),
+    );
+    triggerEvent(form, 'submit');
+    expect(fn).toBeCalledTimes(3);
+  });
+
+  it('runs each submit of a handler without a promise, and other events', () => {
+    const { form, fn } = submitted(() => {});
+    triggerEvent(form, 'submit');
+    triggerEvent(form, 'submit');
+    expect(fn).toBeCalledTimes(2);
+    const click = vi.fn<() => Promise<void>>(() => new Promise(() => {}));
+    on(form, 'click', click);
+    triggerEvent(form, 'click');
+    triggerEvent(form, 'click');
+    expect(click).toBeCalledTimes(2);
+  });
+
+  it('VIBE5405: warns when the promise is still pending after ten seconds', () => {
+    const { form, fn } = submitted(() => new Promise(() => {}));
+    const submitAt = (timeStamp: number) => {
+      const event = new Event('submit');
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      form.dispatchEvent(event);
+    };
+    submitAt(1000);
+    submitAt(10_000);
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    submitAt(13_000);
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(warned.mock.calls[0][0]).toContain('VIBE5405');
+    expect(warned.mock.calls[0][0]).toContain('after 12 seconds');
+    vi.stubGlobal('__DEV__', false);
+    submitAt(14_000);
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(fn).toBeCalledTimes(1);
+  });
+});
+
+describe('a field whose state did not change', () => {
+  it('a checkbox shows its state after the handler', async () => {
+    const done = ref(false);
+    const el = document.createElement('input');
+    el.type = 'checkbox';
+    renderEffect(() => setProp(el, 'checked', done.value));
+    let result: Promise<void> | undefined;
+    let next = false;
+    on(el, 'change', () => {
+      done.value = next;
+      return result;
+    });
+    await change(el, 'checked', true);
+    expect(el.checked).toBe(false);
+    next = true;
+    await change(el, 'checked', true);
+    expect(el.checked).toBe(true);
+
+    // With a promise, it shows the choice of the user until the promise settles.
+    const run = deferred<void>();
+    result = run.promise;
+    await change(el, 'checked', false);
+    expect(el.checked).toBe(false);
+    run.resolve();
+    await settled();
+    expect(el.checked).toBe(true);
+  });
+
+  it('waits for the useAsync() that the change runs again', async () => {
+    let answer = deferred<boolean>();
+    const scope = effectScope();
+    const read = scope.run(() => useAsync(() => answer.promise))!;
+    const el = document.createElement('input');
+    el.type = 'checkbox';
+    renderEffect(() => setProp(el, 'checked', read.data.value));
+    on(el, 'change', () => void read.refresh());
+    answer.resolve(false);
+    await settled();
+    answer = deferred<boolean>();
+    await change(el, 'checked', true);
+    expect(el.checked).toBe(true);
+    answer.resolve(false);
+    await settled();
+    expect(el.checked).toBe(false);
+    scope.stop();
+  });
+
+  it('a radio group shows its state', async () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const [one, two] = [true, false].map((checked) => field('radio', { checked }, form));
+    const other = field('radio', { checked: false });
+    document.body.append(other);
+    on(two, 'change', () => {});
+    await change(two, 'checked', true);
+    expect([one.checked, two.checked, other.checked]).toEqual([true, false, false]);
+    for (const name of ['', 'b']) {
+      const alone = field('radio', { checked: false }, document.body);
+      alone.name = name;
+      on(alone, 'change', () => {});
+      await change(alone, 'checked', true);
+      expect(alone.checked).toBe(false);
+    }
+  });
+
+  it('a select shows its state', async () => {
+    const el = choice();
+    setProp(el, 'value', 'b');
+    await change(el, 'value', 'a');
+    expect(el.value).toBe('b');
+    const free = choice();
+    await change(free, 'value', 'b');
+    expect(free.value).toBe('b');
+    const many = choice(true);
+    setProp(many, 'value', 'b');
+    await change(many, 'value', 'a');
+    expect(many.value).toBe('a');
+  });
+
+  it('keeps the text of the user, a field without a bound state and other targets', async () => {
+    const text = field('text', { value: 'a' });
+    const box = field('checkbox', { value: 'a' });
+    const free = field('checkbox', {});
+    for (const el of [text, box, free]) on(el, 'change', () => {});
+    await change(text, 'value', 'b');
+    await change(box, 'checked', true);
+    await change(free, 'checked', true);
+    expect([text.value, box.checked, free.checked]).toEqual(['b', true, true]);
+    const seen = vi.fn<() => void>();
+    const area = document.createElement('textarea');
+    const target = new EventTarget();
+    for (const el of [area, target]) on(el, 'change', seen);
+    area.dispatchEvent(new Event('change'));
+    target.dispatchEvent(new Event('change'));
+    await settled();
+    expect(seen).toBeCalledTimes(2);
   });
 });
 
