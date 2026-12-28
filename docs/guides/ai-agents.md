@@ -108,7 +108,7 @@ contracts.lock.json:1:1  error  VIBE8506  The API contract is not the one in `co
 vibejs contract accept
 ```
 
-`vibejs contract accept` writes the file, so the change of the contract shows in the pull request. Run it only when every line is intended. Without the file the check fails too ([VIBE8507](/errors/VIBE8507)). The same contract gives the same bytes on every platform.
+`vibejs contract accept` writes the file, so the change of the contract shows in the pull request. Run it only when every line is intended. A route that needed a login and is open to everyone now has to be named, or nothing is written: `vibejs contract accept --public "GET /api/projects/:id"`. Without the file the check fails too ([VIBE8507](/errors/VIBE8507)). The same contract gives the same bytes on every platform.
 
 Some rules have no JSON Schema, such as `v.trim()`, `v.check()` and a `refine()` of zod. The file has their names under `x-rules`, so the check reports a rule that comes or goes, but not a change in its function. A schema of a library without JSON Schema is a warning on each check ([VIBE8508](/errors/VIBE8508)). The file describes only the routes that the app serves, those of installed libraries included, so an update of a library can change it.
 

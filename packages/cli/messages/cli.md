@@ -270,6 +270,7 @@ Accepting the change writes the file, so the change of the contract is a part of
 ### Fix
 
 - When the change is intended, run `vibejs contract accept` and commit `contracts.lock.json` with it.
+- A route that needed a login and is `access: 'public'` now has to be named: `vibejs contract accept --public "GET /api/projects/:id"`. Without its name nothing is accepted.
 - When it is not, change the contract back.
 
 ## VIBE8507: No accepted API contract
