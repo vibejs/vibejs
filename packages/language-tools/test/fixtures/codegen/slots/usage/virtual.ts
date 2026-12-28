@@ -23,24 +23,24 @@ const __vibe_setup = { List, rows, ok, current };
     {
       const [{ item, index = 0 }] = __vibe.slotParams(__vibe_c0.slots.item);
       __vibe.el(__vibe.tags.p)({ });
-        (item.id + index);
+        __vibe.text(item.id + index);
     }
     {
       __vibe.slotParams(__vibe_c0.slots['foot-note']);
     }
     {
       const [all] = __vibe.slotParams(__vibe_c0.slots.default);
-      (all);
+      __vibe.text(all);
     }
   var __vibe_c1 = __vibe.component(List)({ rows: rows });
     {
       const [{ item }] = __vibe.slotParams(__vibe_c1.slots.default);
-      (item);
+      __vibe.text(item);
     }
   var __vibe_c2 = __vibe.component(List)({ rows: rows });
     {
       __vibe.slotParams(__vibe_c2.slots.default);
-      (ok);
+      __vibe.text(ok);
     }
   var __vibe_c3 = __vibe.component(List)({ rows: rows });
     {
@@ -49,11 +49,11 @@ const __vibe_setup = { List, rows, ok, current };
   var __vibe_c4 = __vibe.dynamicComponent(current)({ });
     {
       const [{ item }] = __vibe.slotParams(__vibe_c4.slots.item);
-      (item);
+      __vibe.text(item);
     }
   __vibe.customElement({ });
     __vibe.el(__vibe.tags.p)({ });
-      (ok);
+      __vibe.text(ok);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

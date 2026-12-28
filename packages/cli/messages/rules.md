@@ -634,6 +634,43 @@ const emit = defineEmits<{ remove: [] }>();
 </template>
 ```
 
+## VIBE8722: Code that the page shows as text
+
+> {problem}. {fix}.
+
+A template replaces only what is between `{{` and `}}` in a text, and the value of a bound attribute such as `:title`. Everything else is text: `title="{{ name }}"`, `<p>{name}</p>` and a line that starts with `//` appear on the page as they are written.
+
+`vibejs check` also reports a value without a text of its own, such as an object, a function, a promise or a date in `{{ }}`: these are type errors, because the types know the value.
+
+It reports an invisible character that changes the direction of the text too. With one, an editor shows other code than the program runs.
+
+### Fix
+
+- Write two braces around a value in a text, and bind an attribute: `:title="name"`.
+- Write a comment of a template as `<!-- … -->`.
+- Put code that the page is meant to show in a `<code>`, a `<pre>` or an element with `v-pre`.
+
+## VIBE8723: Handler, key or attribute that never works
+
+> {problem}. {fix}.
+
+The code is valid, but the browser or the framework does nothing with it, so the app looks finished and one part of it does not react. `vibejs check` reports:
+
+- a handler that only names a function or computes a value, as `@click="() => save"`
+- `preventDefault()`, `stopPropagation()` and `currentTarget` after an `await`
+- a template ref that is read before its element is on the page
+- a `:key` that is new each time, and the same `id` in each row of a `v-for`
+- a boolean attribute with the value "false", and `min` above `max`
+- a field with `:value` or `:checked` whose changes nothing reads
+- a `<select>` whose first value no option has
+- a button without `type` that has its own handler and submits the form too
+- an element with a hyphen in its name that nothing defines
+
+### Fix
+
+- Follow the message: it names what the browser does and what to write.
+- When the code is right as it is, write the reason in an exception: `<!-- vibe-allow VIBE8723: reason -->`.
+
 ## VIBE8790: Exception without a rule or a reason
 
 > A `vibe-allow` exception needs a rule code and a reason.

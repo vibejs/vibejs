@@ -9,19 +9,19 @@ const __vibe_setup = { scores, items };
   const { scores, items } = __vibe.unrefs(__vibe_setup);
   for (const [score, name, index] of __vibe.vFor(scores)) {
     __vibe.el(__vibe.tags.li)({ });
-      (name);
-      (score);
-      (index);
+      __vibe.text(name);
+      __vibe.text(score);
+      __vibe.text(index);
   }
   for (const [, key] of __vibe.vFor(scores)) {
     __vibe.el(__vibe.tags.li)({ });
-      (key);
+      __vibe.text(key);
   }
   if (items) {
     for (const [items, i] of __vibe.vFor(items)) {
       __vibe.el(__vibe.tags.li)({ });
-        (items);
-        (i);
+        __vibe.text(items);
+        __vibe.text(i);
     }
   }
 }

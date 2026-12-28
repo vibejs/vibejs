@@ -2,7 +2,7 @@ import type { Identifier, Node, PropertyAccessExpression } from 'typescript/ast'
 import type { RuleContext } from './engine.ts';
 
 interface Template {
-  /** Whether `node` is `(value);`, which is how the virtual code of a template shows a value. */
+  /** Whether `node` is `__vibe.text(value);` or `(value);`, which is how the virtual code of a template shows a value. */
   isShown: (node: Node) => boolean;
   /** Whether `node` is in the virtual code of a template: a block after the script. */
   isInTemplate: (node: Node) => boolean;
@@ -18,7 +18,9 @@ interface Template {
 export const template = ({ ts }: Pick<RuleContext, 'ts'>): Template => ({
   isShown: (node) =>
     ts.isExpressionStatement(node) &&
-    ts.isParenthesizedExpression(node.expression) &&
+    (ts.isParenthesizedExpression(node.expression) ||
+      (ts.isCallExpression(node.expression) &&
+        node.expression.expression.getText() === '__vibe.text')) &&
     node.getSourceFile().spanMap !== undefined,
 
   isInTemplate: (node) =>

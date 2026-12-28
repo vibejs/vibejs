@@ -7,7 +7,7 @@ const __vibe_setup = { tone };
 {
   const { tone } = __vibe.unrefs(__vibe_setup);
   __vibe.customElement({ tone: tone, flag: true, onDismiss: ($event) => { $event.preventDefault() } });
-    (tone);
+    __vibe.text(tone);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

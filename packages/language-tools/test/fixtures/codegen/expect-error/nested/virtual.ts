@@ -10,7 +10,7 @@ const __vibe_setup = { count };
     __vibe.el(__vibe.tags.ul)({ title: count });
       for (const [n] of __vibe.vFor(count)) {
         __vibe.el(__vibe.tags.li)({ key: n });
-          (n.length);
+          __vibe.text(n.length);
       }
 }
 type __VibeSlots = {};

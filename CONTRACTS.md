@@ -138,7 +138,7 @@ The public surface also includes:
 
 `@usevibejs/ui/tooling` is defined by the language tools. Executing its JS throws VIBE5900. It declares:
 - the macros: defineProps, defineEmits, defineSlots, defineModel, defineExpose, defineOptions;
-- the helpers: `tags`, `el`, `customElement`, `component`, `dynamicComponent`, `unrefs`, `writable`, `ctx`, `vFor`, `slotParams`, `slot`, `toNumber`, `templateRef`, `defineComponent`, with the signatures declared in `packages/ui/src/tooling.ts`.
+- the helpers: `tags`, `el`, `customElement`, `component`, `dynamicComponent`, `unrefs`, `writable`, `ctx`, `vFor`, `slotParams`, `slot`, `toNumber`, `text`, `piece`, `templateRef`, `defineComponent`, with the signatures declared in `packages/ui/src/tooling.ts`.
 
 These helper names are a lockstep ABI.
 

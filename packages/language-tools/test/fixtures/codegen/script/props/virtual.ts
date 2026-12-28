@@ -10,9 +10,9 @@ const __vibe_setup = { props };
   const __vibe_ctx = __vibe.ctx<__VibeProps & __VibeModels, __VibeEmits, __VibeSlots>();
   const { title, items } = __vibe_ctx;
   __vibe.el(__vibe.tags.h1)({ });
-    (title);
-    (props.items.length);
-    (items);
+    __vibe.text(title);
+    __vibe.text(props.items.length);
+    __vibe.text(items);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

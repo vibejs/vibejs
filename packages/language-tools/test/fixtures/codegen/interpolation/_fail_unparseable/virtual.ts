@@ -6,7 +6,7 @@ type __VibeEmits = {};
 const __vibe_setup = {  };
 {
   __vibe.el(__vibe.tags.p)({ });
-    (user.);
+    __vibe.text(user.);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

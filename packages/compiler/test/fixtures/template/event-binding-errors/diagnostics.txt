@@ -26,7 +26,8 @@ error[VIBE2304]: `.foo` is not an event modifier.
 5 |   <p @click.foo="count++"></p>
   |             ^^^
 fix: Fix the spelling of `.foo`.
-fix: Check the key inside the handler.
+fix: Write the name of a key, not its code: `@keydown.enter`, not `@keydown.13`.
+fix: Check any other key inside the handler, with `event.key` or `event.code`.
 docs: https://vibejs.org/v0/errors/VIBE2304
 
 error[VIBE2305]: `.stop` cannot modify a component event.

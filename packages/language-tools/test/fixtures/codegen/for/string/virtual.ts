@@ -4,7 +4,7 @@ const __vibe_setup = {  };
 {
   for (const [c] of __vibe.vFor('abc')) {
     __vibe.el(__vibe.tags.li)({ });
-      (c);
+      __vibe.text(c);
   }
 }
 type __VibeSlots = {};

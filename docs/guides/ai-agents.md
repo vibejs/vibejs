@@ -79,6 +79,8 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | [VIBE8719](/errors/VIBE8719) | Code that the screen does not follow: a plain `let`, the clock in a `computed()`, a read after `await`.                        |
 | [VIBE8720](/errors/VIBE8720) | An interval, listener, timer or connection that nothing stops, and an old answer that replaces a new one.                      |
 | [VIBE8721](/errors/VIBE8721) | A prop that the component never reads, and an event that it never emits.                                                       |
+| [VIBE8722](/errors/VIBE8722) | Code that the page shows as text, as in `title="{{ name }}"`.                                                                  |
+| [VIBE8723](/errors/VIBE8723) | A handler, a key or an attribute that never works.                                                                             |
 
 The warning [VIBE8713](/errors/VIBE8713) names the lint rules, compiler options and Vitest options that a new app has and this one does not.
 

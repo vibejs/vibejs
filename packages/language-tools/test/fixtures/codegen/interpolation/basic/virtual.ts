@@ -9,10 +9,10 @@ const __vibe_setup = { user };
   const { user } = __vibe.unrefs(__vibe_setup);
   const __vibe_unknown = {};
   __vibe.el(__vibe.tags.p)({ });
-    (user.name);
-    (`${user.name}!`);
-    (__vibe_unknown.missing);
-  ((x => x)(user));
+    __vibe.text(user.name);
+    __vibe.text(`${__vibe.piece(user.name)}!`);
+    __vibe.text(__vibe_unknown.missing);
+  __vibe.text((x => x)(user));
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

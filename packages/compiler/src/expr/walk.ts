@@ -66,7 +66,7 @@ export const FUNCTIONS: ReadonlySet<string> = new Set([
 ]);
 const LABELS = new Set(['LabeledStatement', 'BreakStatement', 'ContinueStatement']);
 
-const isNode = (value: unknown): value is Node =>
+export const isNode = (value: unknown): value is Node =>
   typeof value === 'object' && value !== null && 'type' in value;
 
 export const isIdentifier = (node: Node): node is Identifier => node.type === 'Identifier';

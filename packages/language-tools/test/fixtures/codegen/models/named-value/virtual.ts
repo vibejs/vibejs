@@ -9,8 +9,8 @@ const __vibe_setup = { value, size };
   const { value, size } = __vibe.unrefs(__vibe_setup);
   const __vibe_w = __vibe.writable<typeof __vibe_setup, never>(__vibe_setup);
   __vibe.el(__vibe.tags.p)({ });
-    (value);
-    (size);
+    __vibe.text(value);
+    __vibe.text(size);
   __vibe.el(__vibe.tags.input)({ value: value });
   __vibe_w.value = String();
 }

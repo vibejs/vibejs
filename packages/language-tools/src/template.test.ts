@@ -67,7 +67,11 @@ it('breaks a chain at text and interpolations', () => {
   const orphan = ['if (b) {', '__vibe.el(__vibe.tags.p)({ });', '}'];
   const first = ['if (a) {', '__vibe.el(__vibe.tags.p)({ });', '}'];
   expect(emit('<p v-if="a" />x<p v-else-if="b" />')).toEqual([...first, ...orphan]);
-  expect(emit('<p v-if="a" />{{ a }}<p v-else-if="b" />')).toEqual([...first, '(a);', ...orphan]);
+  expect(emit('<p v-if="a" />{{ a }}<p v-else-if="b" />')).toEqual([
+    ...first,
+    '__vibe.text(a);',
+    ...orphan,
+  ]);
 });
 
 it('keeps the condition of an untyped branch, so the chain still narrows', () => {
@@ -111,19 +115,19 @@ it('takes the constant markup of a static srcdoc', () => {
 it('walks a v-if or v-for fragment, not a slot wrapper', () => {
   expect(
     emit('<template v-for="x in xs" :key="x">{{ x }}</template><template #a>{{ a }}</template>'),
-  ).toEqual(['for (const [x] of __vibe.vFor(xs)) {', '(x);', '(x);', '}']);
+  ).toEqual(['for (const [x] of __vibe.vFor(xs)) {', '(x);', '__vibe.text(x);', '}']);
 });
 
 it('checks a value whose key is taken as a statement, and camelizes .camel', () => {
   expect(
     emit('<svg :id="a" :view-box.camel="v" @click="f" @click.once="g($event)" v-text="a" />'),
   ).toEqual([
-    '__vibe.el(__vibe.tags.svg)({ id: a, viewBox: v, onClick: f, textContent: a });',
+    '__vibe.el(__vibe.tags.svg)({ id: a, viewBox: v, onClick: f, textContent: __vibe.text(a) });',
     '({ onClick: ($event) => { g($event) } } satisfies Partial<typeof __vibe.tags.svg>);',
   ]);
   expect(emit('<p v-text="a" v-text.x="b" />')).toEqual([
-    '__vibe.el(__vibe.tags.p)({ textContent: a });',
-    '(b);',
+    '__vibe.el(__vibe.tags.p)({ textContent: __vibe.text(a) });',
+    '(__vibe.text(b));',
   ]);
 });
 
@@ -175,7 +179,7 @@ it('emits components with handles, and types v-slot content with its params as l
     '{',
     'const [{ x }] = __vibe.slotParams(__vibe_c0.slots.default);',
     '__vibe.el(__vibe.tags.p)({ });',
-    '(x);',
+    '__vibe.text(x);',
     '}',
     'var __vibe_c1 = __vibe.component(L)({ });',
   ]);
@@ -196,7 +200,7 @@ it('emits slot templates of a component in v-if chains, then the implicit defaul
     'if (a) {',
     '{',
     'const [p] = __vibe.slotParams(__vibe_c0.slots.x);',
-    '(p);',
+    '__vibe.text(p);',
     '}',
     '}',
     'else {',

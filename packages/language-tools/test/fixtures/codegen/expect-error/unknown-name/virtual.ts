@@ -4,7 +4,7 @@ const __vibe_setup = {  };
 {
   const __vibe_unknown = {};
   __vibe.el(__vibe.tags.p)({ title: __vibe_unknown.name, onClick: () => { __vibe_unknown.name = 1 } });
-    ({ name: __vibe_unknown.name });
+    __vibe.text({ name: __vibe_unknown.name });
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

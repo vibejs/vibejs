@@ -11,7 +11,7 @@ const __vibe_setup = { label, count };
 {
   const { label, count } = __vibe.unrefs(__vibe_setup);
   __vibe.el(__vibe.tags.p)({ title: label });
-    (count);
+    __vibe.text(count);
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

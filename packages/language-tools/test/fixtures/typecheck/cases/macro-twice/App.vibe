@@ -4,5 +4,5 @@ defineEmits<{ b: [] }>()
 </script>
 
 <template>
-  <p>{{ $emit }}</p>
+  <p>{{ typeof $emit }}</p>
 </template>

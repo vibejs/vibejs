@@ -21,5 +21,5 @@
 #20 Atom NONE o[216,216) "" → v[632,647) "__vibe_unknown."
 #21 Verbatim EXPR o[216,223) "missing" → v[647,654) "missing"
 #22 Verbatim EXPR o[223,227) " = 1" → v[654,658) " = 1"
-#23 Verbatim BOUND o[232,237) "count" → v[670,675) "count"
-#24 Atom ANCHOR o[0,0) "" → v[774,882) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"
+#23 Verbatim BOUND o[232,237) "count" → v[681,686) "count"
+#24 Atom ANCHOR o[0,0) "" → v[785,893) "export default __vibe.defineComponent<__VibeProps, __VibeEmits, __VibeSlots, __VibeExposed, __VibeModels>();"

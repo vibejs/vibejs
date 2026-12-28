@@ -3,7 +3,7 @@ type __VibeEmits = {};
 const __vibe_setup = {  };
 {
   __vibe.el(__vibe.tags.p)({ });
-    (Math.max(1, 2));
+    __vibe.text(Math.max(1, 2));
 }
 type __VibeSlots = {};
 type __VibeExposed = {};

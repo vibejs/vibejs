@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { ref, type Ref } from '@usevibejs/ui'
+type Id = string & { readonly brand: 'id' }
+const { id, extra, anything } = defineProps<{ id: Id; extra?: string | null; anything: any }>()
+const count = ref(1)
+const done = ref(false)
+const unknown: unknown = 1
+const nested: { count: Ref<number> } = { count }
+const url = new URL('https://a.test')
+const kind = ref<'a' | 'b'>('a')
+const level = ref<0 | 1 | 2>(0)
+const header = ref<string | (() => string)>('Name')
+const names = ref(['a'])
+const go = (to: `/projects/${string}`) => to
+const tag = (parts: TemplateStringsArray, ...values: object[]) => parts.length + values.length
+</script>
+
+<template>
+  <p>{{ id }} {{ extra }} {{ anything }} {{ unknown }} {{ nested.count }} {{ url }} {{ kind }}</p>
+  <p>{{ header }} {{ level }} {{ done }} {{ 1n }} {{ null }} {{ done ? 'Done' : '' }} {{ names.join(', ') }}</p>
+  <p v-text="kind" :title="`${id} ${kind} ${extra ?? ''}`"></p>
+  <button @click="go(`/projects/${id}`)">{{ `${`${count}`} of ${names.length}` }}</button>
+  <p>{{ tag`a ${names}` }}</p>
+</template>

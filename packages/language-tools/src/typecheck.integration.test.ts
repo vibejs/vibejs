@@ -93,6 +93,8 @@ describe('corpus', () => {
         "cases/expect-error/App.vibe(10,36): error TS2551: Property 'toFixed' does not exist on type 'string'. Did you mean 'fixed'?",
         "cases/expect-error/App.vibe(13,14): error TS2339: Property 'toUpperCase' does not exist on type 'number'.",
         "cases/expect-error/App.vibe(16,14): error TS2339: Property 'name' does not exist on type '{}'.",
+        "cases/expect-error/App.vibe(16,23): error TS2345: Argument of type '{ name: any; }' is not assignable to parameter of type '{ name: any; } & HasNoText<"An object prints as JSON. Show one of its properties">'.
+        Property '[fix]' is missing in type '{ name: any; }' but required in type 'HasNoText<"An object prints as JSON. Show one of its properties">'.",
         "cases/expect-error/App.vibe(16,25): error TS2339: Property 'name' does not exist on type '{}'.",
       ]
     `);
