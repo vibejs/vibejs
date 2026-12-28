@@ -7,16 +7,21 @@ import { expect, it } from 'vitest';
 const TSC = createRequire(import.meta.url)
   .resolve('typescript/package.json')
   .replace(/package\.json$/, 'bin/tsc');
-const FIXTURE = fileURLToPath(new URL('../../test/fixtures/typed-routes', import.meta.url));
+const FIXTURES = fileURLToPath(new URL('../../test/fixtures', import.meta.url));
 
 // The fixture is a user project that registers its router. It resolves the package to dist, and
 // to src through the `vibejs-source` condition: the router internals must not depend on `Register`.
-it.each(['tsconfig.json', 'tsconfig.source.json'])(
-  'type-checks the registered routes, the lazy page and 300 routes (%s)',
+it.each([
+  'typed-routes/tsconfig.json',
+  'typed-routes/tsconfig.source.json',
+  'route-meta/tsconfig.json',
+  'route-meta/tsconfig.source.json',
+])(
+  'type-checks the registered routes, the lazy page, 300 routes and a declared `meta` (%s)',
   (config) => {
     const { status, stdout, stderr } = spawnSync(
       process.execPath,
-      [TSC, '-p', `${FIXTURE}/${config}`, '--extendedDiagnostics', '--pretty', 'false'],
+      [TSC, '-p', `${FIXTURES}/${config}`, '--extendedDiagnostics', '--pretty', 'false'],
       { encoding: 'utf8' },
     );
     expect(stderr).toBe('');
@@ -26,7 +31,7 @@ it.each(['tsconfig.json', 'tsconfig.source.json'])(
     // Reported, not gated.
     for (const line of stdout.split('\n')) {
       if (/^(Check time|Instantiations):/.test(line)) {
-        process.stdout.write(`typed-routes ${config} ${line}\n`);
+        process.stdout.write(`${config} ${line}\n`);
       }
     }
   },

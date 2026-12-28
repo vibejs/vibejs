@@ -3,6 +3,7 @@ import { warn } from '../warn.ts';
 import { buildPath, comparePaths, matchPath, parsePath, type PathParser } from './path.ts';
 import type {
   AnyGuard,
+  AnyLocation,
   AnyParams,
   AnyParamsRaw,
   RouteMeta,
@@ -43,6 +44,7 @@ const RECORD_KEYS = [
   'name',
   'component',
   'props',
+  'reuse',
   'children',
   'redirect',
   'meta',
@@ -65,6 +67,25 @@ export function checkGuard(guard: AnyGuard): void {
   if (guard.length >= 3) {
     throw vibeError('VIBE7107', { guard: guard.name || 'anonymous', count: guard.length });
   }
+}
+
+/**
+ * Whether the page of `record` stays on screen between two locations: both have the same params in
+ * the path of the record, or its route says `reuse`, and the pages around it stay too.
+ */
+export function isSamePage(
+  record: RouteRecordNormalized,
+  to: Pick<AnyLocation, 'matched' | 'params'>,
+  from: Pick<AnyLocation, 'matched' | 'params'>,
+): boolean {
+  if (!to.matched.includes(record) || !from.matched.includes(record)) return false;
+  const names = record.path.split('/').map((segment) => /^:(\w+)/.exec(segment)?.[1] ?? '');
+  const paramsOf = ({ params }: Pick<AnyLocation, 'params'>) =>
+    JSON.stringify(names.map((name) => params[name]));
+  if (!record.reuse && paramsOf(to) !== paramsOf(from)) return false;
+  let { parent } = record;
+  while (parent && !parent.component) ({ parent } = parent);
+  return !parent || isSamePage(parent, to, from);
 }
 
 function located(record: RouteRecordNormalized | undefined, params: AnyParams): MatchedRoute {
@@ -99,6 +120,7 @@ export function createMatcher(routes: readonly RouteRecordRaw[]): Matcher {
       beforeEnter,
       component: raw.component,
       props: raw.props,
+      reuse: raw.reuse === true,
       children,
       parent,
     };

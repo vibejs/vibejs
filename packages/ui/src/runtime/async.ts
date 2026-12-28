@@ -1,3 +1,4 @@
+import { isVibeError } from '@usevibejs/errors';
 import { vibeError } from '../errors.gen.ts';
 import { activeEffectScope, onScopeDispose } from '../reactivity/effectScope.ts';
 import { shallowRef, type ShallowRef } from '../reactivity/ref.ts';
@@ -40,6 +41,22 @@ const isApiResult = (value: unknown): value is Success<unknown> | Failure<unknow
   'response' in value &&
   (value.ok ? 'data' : 'error') in value;
 
+/** What the browsers and Node say in the `TypeError` of a `fetch()` that got no answer. */
+const NO_ANSWER =
+  /^(?:Failed to fetch|fetch failed|Load failed|NetworkError|network error|terminated|The (?:Internet|network) connection)/i;
+
+/** Whether `reason` comes from a mistake in the code and not from a request or a `throw` of the app. */
+const isBug = (reason: unknown): reason is Error =>
+  isVibeError(reason) ||
+  (reason instanceof Error &&
+    /^(?:Type|Reference|Range)Error$/.test(reason.name) &&
+    !NO_ANSWER.test(reason.message));
+
+/** The first line of the stack that is in the code of the app. */
+const placeOf = ({ stack = '' }: Error): string =>
+  stack.split('\n').find((line) => /:\d+:\d+\)?$/.test(line) && !line.includes('/node_modules/')) ??
+  '';
+
 /**
  * Loads data with `fn` and keeps it current: `fn` runs again, after the previous run is aborted,
  * when a reactive value that it read before its first `await` changes, and the current run is
@@ -47,7 +64,7 @@ const isApiResult = (value: unknown): value is Success<unknown> | Failure<unknow
  * A result of the typed client is opened: `data` holds the data of a success and `error` the HTTP
  * or network failure, which clears `data`. `error` also holds what `fn` throws. `fn` also runs again
  * after a successful call of the same client whose route names, in `invalidates`, a route that `fn`
- * called with its signal. `refresh()` runs `fn` again and resolves, never rejects, once that run is
+ * called with its signal. A `TypeError` and the like is a bug and also warns. `refresh()` runs `fn` again and resolves, never rejects, once that run is
  * over; called from `fn` before its first `await`, it joins the run that is starting.
  *
  * @example
@@ -131,7 +148,14 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>): {
             if (__DEV__ && !called) warn(vibeError('VIBE7302'), instance);
           } else data.value = value;
         }),
-      (reason: unknown) => settle(() => (error.value = reason)),
+      (reason: unknown) =>
+        settle(() => {
+          error.value = reason;
+          if (!__DEV__ || !isBug(reason)) return;
+          const [text] = String(reason).split('\n');
+          const args = { error: text, place: placeOf(reason).trim() };
+          warn(vibeError('VIBE7303', args, { cause: reason }), instance);
+        }),
     );
     starting = undefined;
   });

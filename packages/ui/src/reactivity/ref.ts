@@ -221,7 +221,7 @@ class GetterRef {
 export function ref<T>(
   value: T,
 ): [T] extends [Ref] ? IfAny<T, Ref<T>, T> : Ref<UnwrapRef<T>, UnwrapRef<T> | T>;
-export function ref<T = any>(): Ref<T | undefined>;
+export function ref<T = unknown>(): Ref<T | undefined>;
 export function ref(value?: unknown): any {
   return isRef(value) ? value : new RefImpl(value);
 }
@@ -229,7 +229,7 @@ export function ref(value?: unknown): any {
 export function shallowRef<T>(
   value: T,
 ): Ref extends T ? (T extends Ref ? IfAny<T, ShallowRef<T>, T> : ShallowRef<T>) : ShallowRef<T>;
-export function shallowRef<T = any>(): ShallowRef<T | undefined>;
+export function shallowRef<T = unknown>(): ShallowRef<T | undefined>;
 export function shallowRef(value?: unknown): any {
   return isRef(value) ? value : new RefImpl(value, true);
 }

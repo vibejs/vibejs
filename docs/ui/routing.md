@@ -36,7 +36,7 @@ export const routes = defineRoutes([
 
 In the app, `HomePage` and the other components are default imports of `.vibe` files.
 
-A record takes `path`, `name`, `component`, `props`, `children`, `redirect`, `meta` and `beforeEnter`. Any other key fails at startup with [VIBE7103](/errors/VIBE7103), so a misspelled option is never ignored. Names are unique ([VIBE7102](/errors/VIBE7102)).
+A record takes `path`, `name`, `component`, `props`, `reuse`, `children`, `redirect`, `meta` and `beforeEnter`. Any other key fails at startup with [VIBE7103](/errors/VIBE7103), so a misspelled option is never ignored. Names are unique ([VIBE7102](/errors/VIBE7102)).
 
 ## Creating the router
 
@@ -139,7 +139,19 @@ const id = computed(() => Number(route.params.id));
 
 `useRoute('user')` types `params` by the `user` route. It throws [VIBE7113](/errors/VIBE7113) when that route is not part of the current route, so call it only in the page of that route and its children. A route has `path`, `fullPath`, `name`, `params`, `query`, `hash`, `matched`, `meta` and `redirectedFrom`.
 
-When the same page stays on screen for another param, such as from `/users/1` to `/users/2`, the component instance is kept: read the params reactively instead of copying them once in setup. For a page that has to start fresh, such as one with a form, write `<RouterView :key="route.path" />`.
+Each path gets a new page: from `/users/1` to `/users/2` the component is created again, so no text of a form and no loaded data of user 1 is left on the page of user 2. A change of the query or the hash keeps the page, and a layout stays while only the page inside it changes.
+
+A page that has to stay when its params change, such as a file browser with an open tree or a player, says so in its route. It then reads the params reactively:
+
+```ts
+import { defineRoutes } from '@usevibejs/ui/router';
+import type { Component } from '@usevibejs/ui';
+declare const FilesPage: Component;
+// ---cut---
+export const routes = defineRoutes([
+  { path: '/files/:path*', name: 'files', component: FilesPage, reuse: true },
+]);
+```
 
 ### Params as props
 
@@ -223,11 +235,25 @@ const { next } = router.currentRoute.value.query;
 await router.push(typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/');
 ```
 
+`meta` holds data of your own for a route. Declare its keys once, next to `Register`:
+
+```ts
+import type {} from '@usevibejs/ui/router';
+// ---cut---
+declare module '@usevibejs/ui/router' {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+  }
+}
+```
+
+TypeScript then reports a key that is not declared, both in `defineRoutes()` and in a guard. Without this a misspelled `requireAuth` would open the page to everybody. A key without `?`, such as `access: 'public' | 'user'`, has to be in the `meta` of every route, so that a new page cannot forget it.
+
 The guards of one navigation run in this order, each after the previous one finished:
 
-1. `onBeforeRouteLeave` of the pages that are leaving, innermost first.
+1. `onBeforeRouteLeave` of the pages that are leaving, innermost first. A page also leaves when another param replaces it.
 2. `router.beforeEach`.
-3. `onBeforeRouteUpdate` of the pages that stay.
+3. `onBeforeRouteUpdate` of the pages that stay: layouts, a page whose query changes, and a route with `reuse`.
 4. `beforeEnter` of the entering records.
 5. The lazy components of the entering records load.
 6. `router.beforeResolve`.

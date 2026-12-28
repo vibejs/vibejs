@@ -166,7 +166,7 @@ const { data, error } = useAsync((signal) => props.health({ signal }));
 
 `error.code` is one of the codes that the route declares in its contract, or a client code such as `NETWORK_ERROR`, so a `switch` over it is checked by TypeScript.
 
-An exception in `fn` is in `error` too. A function that does not return an API result can only fail this way: then the type of `error` is `unknown`, and `data` keeps the value of the last run that succeeded.
+An exception in `fn` is in `error` too. When it is a bug, such as a `TypeError`, a development build also warns [VIBE7303](/errors/VIBE7303) with the place, and that warning fails a test. A function that does not return an API result can only fail this way: then the type of `error` is `unknown`, and `data` keeps the value of the last run that succeeded.
 
 `vibejs check` reports a component that never reads the `error` of its `useAsync()` as [VIBE8702](/errors/VIBE8702).
 

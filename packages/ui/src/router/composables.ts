@@ -80,12 +80,12 @@ function addGuard(kind: 'leave' | 'update', api: string, guard: NavigationGuard)
   onUnmounted(remove);
 }
 
-/** Runs `guard` while the route record of this page is leaving; it may cancel or redirect. */
+/** Runs `guard` before this page leaves the screen, also for another param; it may cancel or redirect. */
 export function onBeforeRouteLeave(guard: NavigationGuard): void {
   addGuard('leave', 'onBeforeRouteLeave()', guard);
 }
 
-/** Runs `guard` when the route changes but this page stays, such as on a param change. */
+/** Runs `guard` when the route changes but this page stays: another query, or a route with `reuse`. */
 export function onBeforeRouteUpdate(guard: NavigationGuard): void {
   addGuard('update', 'onBeforeRouteUpdate()', guard);
 }
