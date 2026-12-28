@@ -5,8 +5,8 @@ import type { IntrinsicElementAttributes, ReservedProps } from '../dom-types.ts'
 import { vibeError } from '../errors.gen.ts';
 import type { ComponentDef } from '../internal.ts';
 import { computed } from '../reactivity/computed.ts';
-import { enter, insert } from '../runtime/block.ts';
-import { createDynamicComponent } from '../runtime/component.ts';
+import { createSwitch, enter, insert } from '../runtime/block.ts';
+import { pickComponent } from '../runtime/component.ts';
 import { setAttr, setClass, template } from '../runtime/dom.ts';
 import { on } from '../runtime/events.ts';
 import { inject, provide } from '../runtime/inject.ts';
@@ -14,6 +14,7 @@ import type { RawProps } from '../runtime/props.ts';
 import { renderEffect } from '../runtime/renderEffect.ts';
 import { createSlot } from '../runtime/slots.ts';
 import { depthKey, injectRouter, recordKey, useLink } from './composables.ts';
+import { isSamePage } from './matcher.ts';
 import type { AnyLocation, RouteRecordNormalized, RouterLinkProps } from './types.ts';
 
 /** The props of the record's component: the params for `true`, else the object or the function's result. */
@@ -26,10 +27,19 @@ function routeProps(
   return typeof props === 'function' ? props(route) : props || {};
 }
 
+/** What a RouterView shows until `isSamePage()` says that another page starts. */
+interface Page {
+  record: RouteRecordNormalized;
+  route: AnyLocation;
+  /** The name of the component, which marks the place of the page while hydrating. */
+  name: string | undefined;
+}
+
 /**
- * Renders the component of the matched record at its depth, as `<component :is :="props">` would:
- * the same component keeps its instance and gets new props. Records without a component are
- * skipped, and a nested RouterView renders the next record.
+ * Renders the component of the matched record at its depth, as `<component :is :="props">` would.
+ * Another record or other params in its path make a new instance; a query, a hash, a child route or
+ * a route with `reuse` keep it and give it new props. Records without a component are skipped, and
+ * a nested RouterView renders the next record.
  */
 export const RouterView = {
   name: 'RouterView',
@@ -43,22 +53,33 @@ export const RouterView = {
       while (matched[i] && !matched[i].component) i++;
       return i;
     });
-    const record = computed(() => router.currentRoute.value.matched[index.value]);
+    const record = computed<RouteRecordNormalized | undefined>(
+      () => router.currentRoute.value.matched[index.value],
+    );
     provide(
       depthKey,
       computed(() => index.value + 1),
     );
     provide(recordKey, record);
+    const page = computed<Page | undefined>((shown) => {
+      const route = router.currentRoute.value;
+      // A lazy component is loaded before its route is committed.
+      const next = record.value;
+      if (!next) return undefined;
+      if (shown?.record === next && isSamePage(next, route, shown.route)) return shown;
+      return { record: next, route, name: (next.component as ComponentDef).name };
+    });
     const props: RawProps = {
       $: [() => routeProps(record.value, router.currentRoute.value)],
     } as RawProps;
-    return { record, props };
+    return { page, props };
   },
   render($setup) {
-    // A lazy component is loaded before its route is committed.
-    const component = () =>
-      ($setup.record as RouteRecordNormalized | undefined)?.component as ComponentDef | undefined;
-    return createDynamicComponent(() => component() ?? null, $setup.props as RawProps);
+    return createSwitch(
+      () => $setup.page as Page | undefined,
+      (page) =>
+        pickComponent(page?.record.component as ComponentDef | undefined, $setup.props as RawProps),
+    );
   },
 } satisfies ComponentDef as ComponentDef as Component<(props: {}) => Handle>;
 

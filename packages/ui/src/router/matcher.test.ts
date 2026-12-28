@@ -352,6 +352,7 @@ describe('createMatcher', () => {
       redirect,
       beforeEnter: [guard],
       component: undefined,
+      reuse: false,
       children: [],
       parent: undefined,
     });

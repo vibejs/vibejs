@@ -5,6 +5,7 @@ import { ref } from '../reactivity/ref.ts';
 import { expectWarning } from '../testing/expect-warning.ts';
 import { flushPromises, mountComposable } from '../testing/mount.ts';
 import { useAsync } from './async.ts';
+import { inject } from './inject.ts';
 import { nextTick } from './scheduler.ts';
 
 /** A `fn` for `useAsync()` whose runs are settled by the test, with the signal of each run. */
@@ -182,6 +183,43 @@ describe('useAsync', () => {
     expect(result.error.value).toBe(failure);
     expect(result.loading.value).toBe(false);
   });
+
+  it.each([
+    ['a sync TypeError', () => String(Reflect.get({}, 'page').trim())],
+    ['an async RangeError', async () => 'a'.repeat(-1)],
+    ['a vibe.js error', async () => inject('missing')],
+  ])('warns with VIBE7303 for a bug in fn and shows it in error: %s', async (_, bug) => {
+    expectWarning('VIBE7303');
+    const warnings: string[] = [];
+    const { result } = mountComposable(() => useAsync(async () => bug()), {
+      plugins: [(app) => (app.config.warnHandler = (msg) => warnings.push(msg))],
+    });
+    await flushPromises();
+    expect(result.error.value).toBeInstanceOf(Error);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain(String(result.error.value).split('\n')[0]);
+    expect(warnings[0]).toMatch(/\.ts:\d+:\d+/);
+  });
+
+  it('warns without a place for a bug that has no stack, and not in production', async () => {
+    expectWarning('VIBE7303');
+    const bug = Object.assign(new TypeError('x is not a function'), { stack: undefined });
+    mountComposable(() => useAsync(() => Promise.reject(bug)));
+    await flushPromises();
+    vi.stubGlobal('__DEV__', false);
+    const { result } = mountComposable(() => useAsync(() => Promise.reject(bug)));
+    await flushPromises();
+    expect(result.error.value).toBe(bug);
+  });
+
+  it.each([new TypeError('Failed to fetch'), new Error('HTTP 500'), 'text'])(
+    'does not warn for a failure: %s',
+    async (failure) => {
+      const { result } = mountComposable(() => useAsync(() => Promise.reject(failure)));
+      await flushPromises();
+      expect(result.error.value).toBe(failure);
+    },
+  );
 
   it('refresh() reruns fn and resolves once that run settles, even when it fails', async () => {
     const { runs, fn } = deferredRuns<string>();

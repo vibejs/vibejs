@@ -282,7 +282,7 @@ describe('onBeforeRouteLeave and onBeforeRouteUpdate', () => {
     expect(warns).toHaveLength(2);
   });
 
-  it('run on update and leave, can block, follow a reused instance and stop on unmount', async () => {
+  it('run on update and leave, can block and stop on unmount', async () => {
     const leave = vi.fn<NavigationGuard>();
     const update = vi.fn<NavigationGuard>();
     const Guarded = page('guarded', {
@@ -293,7 +293,7 @@ describe('onBeforeRouteLeave and onBeforeRouteUpdate', () => {
     });
     const { router } = setup([
       { path: '/', component: page('home') },
-      { path: '/x/:id', component: Guarded },
+      { path: '/x/:id', component: Guarded, reuse: true },
       { path: '/y', component: Guarded },
     ]);
     const wrapper = mount(RouterView, { plugins: [router] });
@@ -304,7 +304,6 @@ describe('onBeforeRouteLeave and onBeforeRouteUpdate', () => {
     expect(update).toHaveBeenCalledOnce();
     expect(leave).not.toHaveBeenCalled();
 
-    // The instance is reused for /y; its guards follow the record it shows.
     await router.push('/y');
     await flushPromises();
     expect(leave).toHaveBeenCalledOnce();
@@ -319,6 +318,37 @@ describe('onBeforeRouteLeave and onBeforeRouteUpdate', () => {
     await flushPromises();
     await router.push('/');
     expect(leave).toHaveBeenCalledTimes(2);
+  });
+
+  it('ask the page before another param replaces it', async () => {
+    const leave = vi.fn<NavigationGuard>().mockReturnValueOnce(false);
+    const update = vi.fn<NavigationGuard>();
+    const enter = vi.fn<NavigationGuard>();
+    const Guarded = page('guarded', {
+      setup: () => {
+        onBeforeRouteLeave(leave);
+        onBeforeRouteUpdate(update);
+      },
+    });
+    const { router } = setup([
+      { path: '/', component: page('home') },
+      {
+        path: '/teams/:team',
+        children: [{ path: ':id', component: Guarded, beforeEnter: enter }],
+      },
+    ]);
+    mount(RouterView, { plugins: [router] });
+    await router.push('/teams/a/1');
+    await flushPromises();
+    enter.mockClear();
+    expect(await router.push('/teams/a/2')).toMatchObject({ type: 'aborted' });
+    expect(enter).not.toHaveBeenCalled();
+    expect(await router.push('/teams/a/2')).toBeUndefined();
+    expect(enter).toHaveBeenCalledOnce();
+    await flushPromises();
+    // A layout without a component is no page.
+    expect(await router.push('/teams/a/2?q')).toBeUndefined();
+    expect([leave.mock.calls.length, update.mock.calls.length]).toEqual([2, 1]);
   });
 });
 

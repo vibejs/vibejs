@@ -67,6 +67,7 @@ const MESSAGES = {
   VIBE7210: ["expectWarning('{code}') was called outside of a test.","Call `expectWarning()` in the test, or in `beforeEach()`.","Mount the component that causes the warning in the test instead of in `beforeAll()`."],
   VIBE7301: ["useAsync() was called with no owner scope, so nothing could abort its runs or stop it.","Call `useAsync()` in a component's `setup`, or in a composable that `setup` calls.","Outside of a component, call it inside `effectScope().run()` and stop the scope when the data is no longer needed."],
   VIBE7302: ["useAsync() got the result of an API call that did not get its signal, so a change never loads this data again.","Pass the signal to the call, in the options after the input.","In a test, create the real client with a fake `fetch` instead of a fake client."],
+  VIBE7303: ["The function of `useAsync()` threw {error} {place}. The page shows this bug as a failed request.","Correct the code at the place in the message. For a value that may be missing, such as a query value, handle the case without it.","Catch an exception that you expect inside of the function, and return a value or throw an `Error` with your own text."],
 } as const;
 
 export const vibeError: VibeErrorFactory<typeof MESSAGES> = createErrors(() => (__DEV__ ? [MESSAGES, formatError] : undefined));

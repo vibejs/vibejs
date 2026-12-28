@@ -1,0 +1,4 @@
+{
+  "extends": "../typed-routes/tsconfig.json",
+  "include": ["*.ts"]
+}
