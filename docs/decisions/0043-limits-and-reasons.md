@@ -11,7 +11,7 @@ A check for them can be wrong in two ways. It can miss a place, and it can repor
 
 ## Decision
 
-- **A limit is required, not recommended.** A text, a list or a number that a client sends has a limit in the contract, or `vibejs check` fails (VIBE8716). The step `app` reads this from the JSON Schema of the served routes, so it works the same for every schema library and for schemas that code puts together.
+- **A limit is required, not recommended.** A text, a list or a number that a client sends has a limit in the contract, or `vibejs check` fails (VIBE8716). The step `app` reads this from the JSON Schema of the served routes, so it works the same for every schema library and for schemas that code puts together. It reports only a contract that it finds in the code of the app, because nobody can change the contract of a library or write an exception in it.
 - **A rule that is not known to JSON Schema counts as a limit.** `v.check()` and `refine()` can hold any test, so the check trusts them. Rules that only change a value, such as `v.trim()`, do not count.
 - **Text of a user is followed from where it comes in.** VIBE8714 and VIBE8715 start at the request, the address of the page and `v-model`, and follow the value through variables and through functions of the project. They stop at a call that they do not know. A test of the value before its use, such as `ALLOWED.includes(host)`, ends the search too, whatever the test is.
 - **A weaker setting is allowed with its reason.** VIBE8717 does not say that `httpOnly: false` is wrong. It asks for one line that says why, `// vibe-allow VIBE8717: reason`, which a reviewer can read.

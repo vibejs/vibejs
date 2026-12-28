@@ -368,15 +368,13 @@ describe('a body without a limit', () => {
     ]);
   });
 
-  it('is reported at the app when the code of the contract is not found', async () => {
+  it('leaves a contract alone that is not in the code of the app, such as one of a library', async () => {
     const [[file, text]] = Object.entries(openText(''));
     const hidden = text.replace(
       'const notes = v.defineContract',
       'const make = v.defineContract; const notes = make',
     );
-    expect(await findings({ [file]: hidden })).toEqual([
-      expect.stringMatching(/^VIBE8716 server\/src\/app\.module\.ts:1:1 /),
-    ]);
+    expect(await findings({ [file]: hidden })).toEqual([]);
   });
 
   it('takes an exception, and leaves the other codes to the rules', async () => {

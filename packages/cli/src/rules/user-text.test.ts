@@ -29,6 +29,10 @@ const server: Record<string, string> = {
       db.prepare(\`SELECT * FROM \${TABLE} WHERE id IN (\${ids.map(() => '?').join(', ')}) ORDER BY \${order} LIMIT \${limit}\`);
       db.prepare(\`SELECT * FROM \${quote(name)} WHERE \${limit > 1 ? 'a = 1' : 'b = 2'} AND c IN (\${Array(3).fill('?').join()})\`);
       db.prepare('SELECT ' + ['a', 'b'].join(', ') + ' FROM user');
+      const TABLES = { user: 'app_users', team: 'teams' };
+      db.prepare(\`SELECT * FROM \${TABLES[limit > 1 ? 'user' : 'team']} JOIN \${TABLES.team}\`);
+      const MIXED = { user: 'app_users', own: name };
+      db.prepare(\`SELECT * FROM \${/*!VIBE8715*/MIXED[limit > 1 ? 'user' : 'own']}\`);
       let more = 'SELECT * FROM user WHERE 1 = 1';
       more += \` AND name = '\${/*!VIBE8715*/name}'\`;
       more += /*!VIBE8715*/name;

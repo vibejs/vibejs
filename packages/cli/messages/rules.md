@@ -427,7 +427,7 @@ export const findUser = (db: Database, name: string) =>
 
 People type what you expect. Scripts do not: they send a comment of a million characters, a price of -5, or the text `ten` where the address holds a number. The types say `string` and `number` for these too, so only a limit in the code can refuse them.
 
-`vibejs check` reports, in the contract of the app, each text and list of a body without a largest length, each number without a smallest and a largest value, and each part that takes or answers anything. In the code it reports a `fetch()` of the server without an end, a number from the address that nothing checks, and a pattern that a short text can block. Limits that the schema cannot describe, such as `v.check()`, count as limits.
+`vibejs check` reports, in the contract of the app, each text and list of a body without a largest length, each number without a smallest and a largest value, and each part that takes or answers anything. In the code it reports a `fetch()` of the server without an end, a number from the address that nothing checks, and a pattern that a short text can block. Limits that the schema cannot describe, such as `v.check()`, count as limits. A contract that is not in the code of the app, such as one of a library, is left alone.
 
 ### Fix
 

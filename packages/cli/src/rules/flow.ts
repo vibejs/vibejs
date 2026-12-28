@@ -563,7 +563,15 @@ function createFlow({
       return hasKnownValue(e);
     }
     if (hasKnownValue(e)) return true;
-    if (!ts.isIdentifier(e)) return false;
+    // `TABLES[kind]` of `const TABLES = { todos: 'todos', users: 'app_users' }`
+    if (ts.isElementAccessExpression(e) || ts.isPropertyAccessExpression(e)) {
+      const d = declarationOf(e.expression);
+      const table = d && valueOf(d);
+      const rows = table && ts.isObjectLiteralExpression(table) ? table.properties : [];
+      return (
+        rows.length > 0 && rows.every((p) => ts.isPropertyAssignment(p) && isFixed(p.initializer))
+      );
+    }
     const d = declarationOf(e);
     const value = d && valueOf(d);
     return value !== undefined && isFixed(value);

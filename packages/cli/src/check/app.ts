@@ -160,15 +160,16 @@ export async function checkApp(
   const changes = checkLock(root, contract);
   let exceptions = 0;
   for (const file of new Set(limits.map((l) => l.file))) {
+    // The contract of a library: the app can change neither it nor write an exception there.
+    if (file === undefined) continue;
     const mine = limits.filter((l) => l.file === file);
-    const text = sources.get(file ?? '')?.text ?? '';
+    const text = sources.get(file)!.text;
     const result = applyExceptions(text, mine, (code) => code === NO_LIMIT, NO_LIMIT);
     exceptions += result.exceptions;
-    const path = file === undefined ? APP_MODULE : rel(root, file);
     changes.push(
       ...result.findings
         .filter(({ error }) => error.code === NO_LIMIT)
-        .map((finding) => diagnose(path, text, finding)),
+        .map((finding) => diagnose(rel(root, file), text, finding)),
     );
   }
   const files = globSync('server/**/*.{ts,mts,js,mjs}', {
