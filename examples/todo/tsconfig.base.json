@@ -6,6 +6,7 @@
     "moduleDetection": "force",
     "types": [],
     "strict": true,
+    "noFallthroughCasesInSwitch": true,
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
@@ -15,5 +16,6 @@
     "outDir": "${configDir}/.tsbuild",
     "tsBuildInfoFile": "${configDir}/.tsbuild/tsconfig.tsbuildinfo"
   },
+  "files": ["json.d.ts"],
   "include": ["${configDir}/src"]
 }

@@ -77,6 +77,8 @@ The `rules` step of `vibejs check` reports code that is valid TypeScript but fai
 | [VIBE8717](/errors/VIBE8717) | A setting that is weaker than the default, without a reason.               |
 | [VIBE8718](/errors/VIBE8718) | An error that is handled in a way that nobody learns of it.                |
 
+The warning [VIBE8713](/errors/VIBE8713) names the lint rules, compiler options and Vitest options that a new app has and this one does not.
+
 The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 
 ```ts

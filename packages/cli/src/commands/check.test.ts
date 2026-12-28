@@ -14,8 +14,9 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog.gen.ts';
 import type { Ctx, ExecResult } from '../ctx.ts';
-import { compilerSrc, installCompiler } from '../../test/app.ts';
+import { compilerSrc, installCompiler, LINT_CONFIG } from '../../test/app.ts';
 import { checkApp } from '../check/app.ts';
+import { PROJECTS } from '../check/reporter.ts';
 import { exitCode, type CheckDiagnostic, type CheckResult } from '../output.ts';
 import { runRules } from '../rules/engine.ts';
 import { check, enrich } from './check.ts';
@@ -49,7 +50,9 @@ function install(pkg: string, version: string, bin?: string): void {
 beforeAll(() => import(pathToFileURL(compilerSrc).href), 60_000);
 
 beforeEach(() => {
-  vi.mocked(runRules).mockReset().mockResolvedValue({ diagnostics: [], exceptions: 0 });
+  vi.mocked(runRules)
+    .mockReset()
+    .mockResolvedValue({ diagnostics: [], exceptions: 0, tsconfigs: [] });
   vi.mocked(checkApp).mockReset().mockResolvedValue(undefined);
   root = mkdtempSync(join(tmpdir(), 'vibejs-check-'));
   // broken/ holds the sources the recorded output points into (TS1241 reads its line). Its .vibe
@@ -110,6 +113,9 @@ const CLEAN: Record<Tool, Reply> = {
   vitest: vitestWrites(EMPTY_REPORT, '{}', 0),
 };
 
+/** What `oxlint --print-config` prints. */
+let lintConfig = LINT_CONFIG;
+
 /** Runs `vibejs check` against the temp root; `calls` lists each tool run with its arguments. */
 async function run(
   values: Record<string, string | boolean> = {},
@@ -129,6 +135,7 @@ async function run(
     async exec(file, [bin, ...args], { cwd }) {
       expect(file).toBe(process.execPath);
       const name = basename(bin, '.mjs');
+      if (args[0] === '--print-config') return result(lintConfig);
       const dir = name === 'oxlint' ? 'lint' : 'format';
       expect([root, join(root, '.vibejs/check/scripts', dir)]).toContain(cwd);
       if (cwd !== root) {
@@ -218,6 +225,14 @@ describe('enrich', () => {
         'the handler must be `(ctx: Ctx<typeof contract.route>)` and return the route response type; do not cast or use `any`',
       ],
     });
+  });
+
+  it('says how unknown JSON gets a type', () => {
+    const d = { ...ts1241, code: 'TS2571', message: "Object is of type 'unknown'." };
+    expect(enrich(d, [], '  const a = JSON.parse(text).a;').fixes![0]).toContain('v.parse(');
+    expect(enrich(d, [], '  const a = (await request.json()).a;').fixes).toHaveLength(2);
+    expect(enrich(d, [], '  const a = error.message;')).toBe(d);
+    expect(enrich(d, [])).toBe(d);
   });
 
   it.each([['  @Other(x)'], [undefined]])('leaves TS1241 on the line %j unchanged', (line) => {
@@ -380,6 +395,42 @@ describe('required tools', () => {
 });
 
 const uninstall = (pkg: string) => rmSync(join(root, 'node_modules', pkg), { recursive: true });
+
+describe('settings that a new app has and this one does not', () => {
+  afterEach(() => {
+    lintConfig = LINT_CONFIG;
+  });
+
+  it('are one warning for each tool, and the check passes', async () => {
+    lintConfig = '{}';
+    vi.mocked(runRules).mockResolvedValue({
+      diagnostics: [],
+      exceptions: 0,
+      tsconfigs: [{ file: 'tsconfig.json', options: {} }],
+    });
+    const { r } = await run(
+      {},
+      {
+        ...CLEAN,
+        vitest: (args, cwd) => {
+          write(PROJECTS, '[{ "requireAssertions": false, "restoreMocks": false }]');
+          return CLEAN.vitest(args, cwd);
+        },
+      },
+    );
+    expect(r.ok).toBe(true);
+    expect(r.diagnostics.map((d) => [d.code, d.severity, d.file])).toEqual([
+      ['VIBE8713', 'warning', '.oxlintrc.json'],
+      ['VIBE8713', 'warning', 'tsconfig.json'],
+      ['VIBE8713', 'warning', 'vitest.config.ts'],
+    ]);
+    expect(r.steps).toMatchObject({
+      rules: { status: 'passed', warnings: 1 },
+      lint: { status: 'passed', warnings: 1 },
+      tests: { status: 'passed', warnings: 1 },
+    });
+  });
+});
 
 describe('.vibe files', () => {
   it.each([
@@ -845,7 +896,7 @@ describe('the app step', () => {
 
 describe('the rules step', () => {
   it('fails the check with its errors and counts the exceptions', async () => {
-    vi.mocked(runRules).mockResolvedValue({ diagnostics: [finding], exceptions: 2 });
+    vi.mocked(runRules).mockResolvedValue({ diagnostics: [finding], exceptions: 2, tsconfigs: [] });
     const { r } = await run({}, CLEAN);
     expect(exitCode(r)).toBe(1);
     expect(r.diagnostics).toContainEqual(finding);

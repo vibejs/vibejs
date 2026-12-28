@@ -61,6 +61,15 @@ it('keeps the 100% coverage opt-in commented and lists the covered files', () =>
   );
 });
 
+it('gives JSON from outside no type, in each project', () => {
+  expect(json('tsconfig.base.json').files).toEqual(['json.d.ts']);
+  for (const project of ['contracts', 'server', 'ui']) {
+    // Its own `files` would replace those of the base.
+    expect(json(`${project}/tsconfig.json`)).not.toHaveProperty('files');
+  }
+  expect(template('json.d.ts')).toContain('json(): Promise<unknown>;');
+});
+
 it('forbids server imports in ui code, and process.env in server code', () => {
   const lint = json('.oxlintrc.json');
   const ui = lint.overrides.find((o: { files: string[] }) => o.files.includes('ui/**'));
