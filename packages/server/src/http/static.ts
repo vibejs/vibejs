@@ -34,7 +34,10 @@ export interface RenderOptions {
 export interface StaticOptions {
   /** The directory of files, such as `ui/dist`. A relative path resolves from the process directory. */
   readonly root: string;
-  /** Serve `index.html` when the path misses a file. */
+  /**
+   * Serve `index.html` when the path misses a file. A path with an extension other than `.html` falls
+   * back only for a request that accepts HTML, so a missing script or image is a 404.
+   */
   readonly spa?: boolean;
   /** Render page requests with the UI's server entry instead of serving `index.html`. */
   readonly render?: RenderOptions;
@@ -155,9 +158,15 @@ async function openRender(root: string, options: RenderOptions): Promise<StaticR
  * extension or ends in `.html`. Assets such as `/assets/app.js` stay files.
  */
 export function isPageRequest(req: Request, pathname: string): boolean {
-  if (!(req.headers.get('accept') ?? '').includes('text/html')) return false;
+  return acceptsHtml(req) && !namesFile(pathname);
+}
+
+const acceptsHtml = (req: Request) => req.headers.get('accept')?.includes('text/html') === true;
+
+/** True when the last segment has an extension other than `.html`. */
+function namesFile(pathname: string): boolean {
   const last = pathname.slice(pathname.lastIndexOf('/') + 1);
-  return !last.includes('.') || last.toLowerCase().endsWith('.html');
+  return last.includes('.') && !last.toLowerCase().endsWith('.html');
 }
 
 /**
@@ -266,17 +275,22 @@ async function locate(root: string, candidate: string, depth: number): Promise<s
 
 /**
  * The response for a GET or HEAD of `pathname`, or `undefined` when the file is missing and there is no
- * SPA fallback. Throws VIBE9408 when the path leaves the root, including through a symbolic link.
+ * SPA fallback. A script or an image never falls back: a page in its place, with status 200, would hide
+ * that the file is missing. Throws VIBE9408 when the path leaves the root, including through a symbolic link.
  */
 export async function serveStatic(
   root: StaticRoot,
+  req: Request,
   pathname: string,
 ): Promise<Response | undefined> {
   const rel = relativePath(pathname);
   if (rel === undefined) return undefined;
   const file = await locate(root.root, join(root.root, rel), 0);
   const fallback =
-    file === undefined && root.spa && rel !== 'index.html'
+    file === undefined &&
+    root.spa &&
+    rel !== 'index.html' &&
+    (acceptsHtml(req) || !namesFile(pathname))
       ? await locate(root.root, join(root.root, 'index.html'), 0)
       : undefined;
   const target = file ?? fallback;

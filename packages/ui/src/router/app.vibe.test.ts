@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // A small app of compiled `.vibe` files with the router, a guard, a lazy page and useAsync.
 import { compile } from '@usevibejs/compiler';
+import { createApp, inject } from '@usevibejs/ui';
 import { createMemoryHistory, createRouter, defineRoutes } from '@usevibejs/ui/router';
 import { expectWarning, flushPromises, mount } from '@usevibejs/ui/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,6 +53,19 @@ describe('compiled app', () => {
     // The first visit loads the lazy page through Vite.
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/users/1'));
     expect(calls.map((call) => call.id)).toEqual([1]);
+  });
+
+  it('runs the guards of the first page after the rest of the app setup', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes });
+    const seen: unknown[] = [];
+    router.beforeEach(() => {
+      seen.push(inject(API));
+    });
+    const app = createApp(App).use(router).provide(API, api);
+    app.mount(document.createElement('div'));
+    await router.isReady();
+    expect(seen).toEqual([api]);
+    app.unmount();
   });
 
   it('loads the lazy page once, reruns useAsync on a param change and shows the data', async () => {

@@ -84,6 +84,28 @@ class LocalModule {}
 const text = async (res: Response) => v.parse(v.string(), await res.json());
 
 describe('overrideProvider', () => {
+  it('takes a single import as the root, so a global guard sees what it sees in the app', async () => {
+    class Sessions {
+      readonly user: string = 'ada';
+    }
+    class SessionGuard {
+      private readonly sessions = inject(Sessions);
+      canActivate() {
+        return this.sessions.user === 'ada';
+      }
+    }
+    class AppModule {}
+    Module({ providers: [Sessions] })(AppModule);
+    const options = { guards: [SessionGuard], logger: quiet() };
+    for (const app of [
+      await VibeFactory.create(AppModule, options),
+      await Test.createTestingModule({ imports: [AppModule], ...options }).compile(),
+    ]) {
+      expect(app.get(Sessions).user).toBe('ada');
+      await app.close();
+    }
+  });
+
   it('replaces a token with useValue, useClass and an async useFactory', async () => {
     class Clock {
       now(): string {

@@ -67,7 +67,7 @@ createApp(App).use(router).mount('#app');
 ```
 
 - `createWebHistory(base?)` uses the browser's URL and history. Pass `base` when the app is served under a path, such as `'/app'`.
-- `createMemoryHistory(base?)` keeps the history in memory: for tests and for environments without a window ([VIBE7117](/errors/VIBE7117)).
+- `createMemoryHistory(base?, initial?)` keeps the history in memory, starting at `initial`: for tests, such as `createMemoryHistory('', '/users/1')`, and for environments without a window ([VIBE7117](/errors/VIBE7117)).
 
 The `Register` declaration types every router API with your routes: `useRoute()`, `useRouter()`, `router.push()`, guards and the `to` of `RouterLink`. Declare it once per app, next to `createRouter()`.
 
@@ -93,7 +93,7 @@ import { RouterLink, RouterView } from '@usevibejs/ui/router';
 
 - `to` is a path or a location object: `{ name, params, query, hash }` or `{ path, query, hash }`. A name that does not exist, a missing param or a param of the wrong type is a type error in the template.
 - `replace` replaces the current history entry instead of adding one.
-- The link gets the class `router-link-active` while its route is part of the current route, and `router-link-exact-active` and `aria-current="page"` while it is the current route. `activeClass`, `exactActiveClass` and `ariaCurrentValue` change them.
+- The link gets the class `router-link-active` while its route is part of the current route, and `router-link-exact-active` and `aria-current="page"` while it is the current route. `activeClass`, `exactActiveClass` and `ariaCurrentValue` change them. The query and the hash do not count: links to `/tasks` and `/tasks?show=open` are both current on either address. For a filter in the query, use `<a>` or a `RouterLink` with your own class and `:aria-current-value`.
 - Clicks with a modifier key, with the middle button, or on a link with `target="_blank"` are left to the browser.
 - `to` is always a location inside the app, also for `router.push()` and redirects. Use a plain `<a href>` for other sites ([VIBE7114](/errors/VIBE7114)).
 - `RouterView` takes no slot content ([VIBE7115](/errors/VIBE7115)).
@@ -139,7 +139,7 @@ const id = computed(() => Number(route.params.id));
 
 `useRoute('user')` types `params` by the `user` route. It throws [VIBE7113](/errors/VIBE7113) when that route is not part of the current route, so call it only in the page of that route and its children. A route has `path`, `fullPath`, `name`, `params`, `query`, `hash`, `matched`, `meta` and `redirectedFrom`.
 
-When the same page stays on screen for another param, such as from `/users/1` to `/users/2`, the component instance is kept: read the params reactively instead of copying them once in setup.
+When the same page stays on screen for another param, such as from `/users/1` to `/users/2`, the component instance is kept: read the params reactively instead of copying them once in setup. For a page that has to start fresh, such as one with a form, write `<RouterView :key="route.path" />`.
 
 ### Params as props
 
@@ -209,7 +209,18 @@ declare function isSignedIn(): boolean;
 router.beforeEach((to) => {
   if (to.meta.requiresAuth && !isSignedIn())
     return { path: '/login', query: { next: to.fullPath } };
+  return true;
 });
+```
+
+After the login, go to `next` only when it is a path of the app. Anybody can write a link to `/login?next=//evil.example`, and `push()` throws [VIBE7114](/errors/VIBE7114) for an address outside the app:
+
+```ts
+import type { Router } from '@usevibejs/ui/router';
+declare const router: Router;
+// ---cut---
+const { next } = router.currentRoute.value.query;
+await router.push(typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/');
 ```
 
 The guards of one navigation run in this order, each after the previous one finished:
