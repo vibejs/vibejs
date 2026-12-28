@@ -130,6 +130,12 @@ async function create(shutdownTimeout?: number) {
   return { app, lines };
 }
 
+/** Copies the answer, as the docs show it for a middleware that adds a header. */
+const copies: Middleware = async (_req, next) => {
+  const res = await next();
+  return new Response(res.body, res);
+};
+
 /** What the handler sees of a request from 127.0.0.1 with these headers. */
 async function seen(trustProxy: AppOptions['trustProxy'], headers: Record<string, string>) {
   const app = await VibeFactory.create(AppModule, { logger: captureLog().logger, trustProxy });
@@ -175,7 +181,7 @@ describe('listen', () => {
   });
 
   it('passes on a fetched response, which fetch has decoded unless it does not know the encoding', async () => {
-    // A middleware that answers with a fetched response, inside one that copies it.
+    // A middleware that answers with a fetched response, inside two that copy it.
     const proxy: Middleware = (req, next) =>
       req.url.endsWith('/direct')
         ? fetch(new URL('api/encoded/gzip', upstream))
@@ -184,7 +190,7 @@ describe('listen', () => {
           : next();
     const app = await VibeFactory.create(AppModule, {
       logger: captureLog().logger,
-      middleware: [cors({ origin: '*' }), proxy],
+      middleware: [cors({ origin: '*' }), copies, proxy],
     });
     const { url } = await app.listen(0, '127.0.0.1');
     upstream = url;

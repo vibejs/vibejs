@@ -403,8 +403,11 @@ export async function createApp(
       const next = middleware.at(i);
       return next
         ? next(current, (sent = current) =>
-            // An error is a response here, so that outer middleware such as cors() can add to it.
-            run(i + 1, sent === current ? sent : replace(current, sent)).catch(failed),
+            run(i + 1, sent === current ? sent : replace(current, sent))
+              // Outer middleware may copy the answer of a proxy, so its headers have to fit first.
+              .then((res) => (res.url ? copyResponse(res) : res))
+              // An error is a response here, so that outer middleware such as cors() can add to it.
+              .catch(failed),
           )
         : dispatch(current, requestId, headers, cap);
     };
