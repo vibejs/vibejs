@@ -199,22 +199,29 @@ The compiler or the type check reports these places:
 
 `vibejs check` has a step `rules`, which reports code that fails without a message. Each finding is an error, so an app that passed the check with 0.1 can fail now:
 
-| Code                         | Reports                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.                           |
-| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.                             |
-| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.                            |
-| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once.                      |
-| [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with. |
-| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                |
-| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                |
-| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                       |
-| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                |
-| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
-| [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
-| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
+| Code                         | Reports                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.                              |
+| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.                                |
+| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.                               |
+| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once.                         |
+| [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with.    |
+| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                   |
+| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                   |
+| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                          |
+| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                   |
+| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.          |
+| [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                               |
+| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                        |
+| [VIBE8714](/errors/VIBE8714) | Data of one request that the server keeps for the next one.                |
+| [VIBE8715](/errors/VIBE8715) | Text of a user that becomes SQL, HTML, a command, an address or a pattern. |
+| [VIBE8716](/errors/VIBE8716) | Input without a limit, and a `fetch()` on the server without an end.       |
+| [VIBE8717](/errors/VIBE8717) | A setting that is weaker than the default, without a reason.               |
+| [VIBE8718](/errors/VIBE8718) | An error that is handled in a way that nobody learns of it.                |
 
 Fix the code, or keep it with a comment that gives the reason, such as `// vibe-allow VIBE8701: a failure changes nothing` ([Rules](./ai-agents.md#rules)). The step needs a stable TypeScript 7.1 or later.
+
+VIBE8716 finds the most places in an app from 0.1: every text, list and number that a client sends needs a limit ([Limits](../server/contracts.md#limits)). Write the limits before you run `vibejs contract accept` for the first time. A client that sends more than the limit gets `400` from then on, so choose limits that the data you already have fits into.
 
 ## Changes that the check does not report
 

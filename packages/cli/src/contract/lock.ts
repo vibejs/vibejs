@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Route } from '@usevibejs/contract';
 import type { VibeError } from '@usevibejs/errors';
 import type { LoadedApp } from '../dev/app-module.ts';
 import { vibeError } from '../errors.gen.ts';
@@ -11,14 +12,20 @@ import { compareContracts } from './diff.ts';
 export const LOCK = 'contracts.lock.json';
 const MAX_LINES = 30;
 
-/** The contract of a loaded app. */
-export function contractOf({ server, AppModule, appOptions }: LoadedApp): Contract {
-  if ('servedRoutes' in server) {
-    return describeContract(server.servedRoutes(AppModule, appOptions), appOptions.basePath);
-  }
+/** The routes of a loaded app, by `GET /api/users`. */
+export function routesOf({
+  server,
+  AppModule,
+  appOptions,
+}: LoadedApp): Readonly<Record<string, Route>> {
+  if ('servedRoutes' in server) return server.servedRoutes(AppModule, appOptions);
   const problem = 'cannot be compared, because `@usevibejs/server` is older than `@usevibejs/cli`';
   throw vibeError('VIBE8507', { problem });
 }
+
+/** The contract of a loaded app. */
+export const contractOf = (app: LoadedApp): Contract =>
+  describeContract(routesOf(app), app.appOptions.basePath);
 
 /** The accepted contract: `undefined` without the file, `null` when it cannot be read. */
 export function readLock(root: string): Contract | null | undefined {

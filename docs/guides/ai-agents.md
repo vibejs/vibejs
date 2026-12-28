@@ -57,20 +57,25 @@ The `lint` and `format` steps also cover the script of each `.vibe` file. The te
 
 The `rules` step of `vibejs check` reports code that is valid TypeScript but fails without a message, using the types of the script and the templates. Each finding is an error:
 
-| Code                         | Reports                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.                           |
-| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.                             |
-| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.                            |
-| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once.                      |
-| [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with. |
-| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                |
-| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                |
-| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                       |
-| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                |
-| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.       |
-| [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                            |
-| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                     |
+| Code                         | Reports                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| [VIBE8701](/errors/VIBE8701) | The result of an API call that nothing reads.                              |
+| [VIBE8702](/errors/VIBE8702) | A `useAsync()` whose `error` nothing reads.                                |
+| [VIBE8703](/errors/VIBE8703) | A link to a page that the app does not have.                               |
+| [VIBE8704](/errors/VIBE8704) | A ref, prop or route value that setup copies once.                         |
+| [VIBE8705](/errors/VIBE8705) | An error code that a route declares and its handler never answers with.    |
+| [VIBE8706](/errors/VIBE8706) | A plugin, guard, middleware or module that nothing uses.                   |
+| [VIBE8707](/errors/VIBE8707) | A form submit that loads the page again.                                   |
+| [VIBE8708](/errors/VIBE8708) | A ref object in a condition instead of its value.                          |
+| [VIBE8709](/errors/VIBE8709) | An API result whose failure nobody sees.                                   |
+| [VIBE8710](/errors/VIBE8710) | State at module level that all visitors of a server render share.          |
+| [VIBE8711](/errors/VIBE8711) | A change inside a value that nothing tracks.                               |
+| [VIBE8712](/errors/VIBE8712) | Another field of a record where its id is expected.                        |
+| [VIBE8714](/errors/VIBE8714) | Data of one request that the server keeps for the next one.                |
+| [VIBE8715](/errors/VIBE8715) | Text of a user that becomes SQL, HTML, a command, an address or a pattern. |
+| [VIBE8716](/errors/VIBE8716) | Input without a limit, and a `fetch()` on the server without an end.       |
+| [VIBE8717](/errors/VIBE8717) | A setting that is weaker than the default, without a reason.               |
+| [VIBE8718](/errors/VIBE8718) | An error that is handled in a way that nobody learns of it.                |
 
 The rules skip `*.test.ts` and `*.spec.ts` files. To keep code that a rule reports, put a comment with the reason on the line before it, or an HTML comment before the element or interpolation in a template:
 
@@ -88,6 +93,10 @@ A comment without a reason ([VIBE8790](/errors/VIBE8790)) and one that turns not
 The `app` step loads `server/src/app.module.ts` and checks the modules, controllers and providers as the server does when it starts. A route without a handler ([VIBE9303](/errors/VIBE9303)), a provider that no module registers ([VIBE9102](/errors/VIBE9102)) or a wrong export ([VIBE9203](/errors/VIBE9203)) fails the check at the line that causes it, before any test or request runs into it. The step also reports a controller or module that is not part of the app ([VIBE8505](/errors/VIBE8505)). It reports the first graph error only, so run the check again after a fix.
 
 The step constructs no provider, but it runs the top-level code of the server files. Code that reads an environment variable there, such as a `forRoot()` that rejects an empty key, fails the check on a machine without that variable ([VIBE8501](/errors/VIBE8501)). Pass such settings [as a function](./extending.md#configurable-modules). Without `server/src/app.module.ts` the step is `skipped`.
+
+### Limits of the contract
+
+The `app` step reports each part of a body, a query or a path that takes a text of any length, a list with any number of entries, any number, or fields that the schema does not name ([VIBE8716](/errors/VIBE8716)). A response with `v.any()` or `v.looseObject()` is reported too, because it sends whatever the handler returns. The finding points at the field in the contract. The comment `// vibe-allow VIBE8716: reason` goes on the line before that field.
 
 ### Contract changes
 

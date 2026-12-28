@@ -93,7 +93,11 @@ function convert(schema: Schema, io: Io): Json {
         typeMode: io,
         errorMode: 'ignore',
         overrideSchema: ({ errors, jsonSchema, valibotSchema }) =>
-          errors && withRules({ ...jsonSchema }, valibotSchema.type),
+          errors
+            ? withRules({ ...jsonSchema }, valibotSchema.type)
+            : valibotSchema.type === 'loose_object'
+              ? { ...jsonSchema, additionalProperties: {} }
+              : undefined,
         overrideAction: ({ errors, jsonSchema, valibotAction }) =>
           errors && withRules({ ...jsonSchema }, valibotAction.type),
       });

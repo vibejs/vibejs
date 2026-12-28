@@ -18,6 +18,8 @@ const ATTACH = {
   'exception filter': (x: string) =>
     `\`@UseFilters(${x})\` on a controller or a handler, or \`filters\` in \`appOptions\``,
   module: (x: string) => `\`imports: [${x}]\` in the \`@Module()\` that needs it`,
+  'lifecycle hook': () =>
+    'give it a name that the server calls, which is `onModuleInit()`, `onApplicationBootstrap()`, `onModuleDestroy()` or `onApplicationShutdown()`',
   decorator: (x: string) => `\`@${x}\` above the controller or the handler`,
 };
 type Kind = keyof typeof ATTACH;
@@ -28,6 +30,9 @@ const ENHANCERS: [method: string, type: string, kind: Kind][] = [
   ['intercept', 'Interceptor', 'interceptor'],
   ['catch', 'ExceptionFilter', 'exception filter'],
 ];
+/** A method that looks like a hook of the server, and its real hooks. */
+const HOOK = /^on(?:Module|Application)(?:[A-Z]|$)/;
+const HOOKS = /^on(?:Module(?:Init|Destroy)|Application(?:Bootstrap|Shutdown))$/;
 /** Calls that return what already exists. `useHead()` finds a head without `app.use()`. */
 const GETTER = /^(?:use[A-Z]|inject|get|find|resolve|createHead$)/;
 /** Code that hands something on or keeps it, in a function that also returns it. */
@@ -270,6 +275,12 @@ export const unattached: Rule = ({ ts, checker, root, own, sources, report }) =>
         : (ENHANCERS.find(([, type]) => types?.includes(type))?.[2] ??
           kindOf(checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(node.name)!)));
       if (kind && !isAbstract && node.name.text !== 'AppModule') check(node.name, node, kind);
+    } else if (ts.isMethodDeclaration(node)) {
+      const name = node.name.getText();
+      if (!HOOK.test(name) || HOOKS.test(name)) return;
+      const { text } = node.getSourceFile();
+      const isServer = text.includes('@usevibejs/server');
+      if (isServer && !text.includes(`.${name}(`)) fail(node.name, `${name}()`, 'lifecycle hook');
     }
   };
 };

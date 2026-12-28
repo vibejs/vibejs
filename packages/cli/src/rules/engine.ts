@@ -14,9 +14,14 @@ import { declaredErrors } from './declared-errors.ts';
 import { formSubmit } from './form-submit.ts';
 import { frozenValue } from './frozen-value.ts';
 import { inPlace } from './in-place.ts';
+import { lostError } from './lost-error.ts';
+import { noLimit } from './no-limit.ts';
 import { refCondition } from './ref-condition.ts';
+import { requestState } from './request-state.ts';
 import { sharedState } from './shared-state.ts';
 import { unattached } from './unattached.ts';
+import { userText } from './user-text.ts';
+import { weakSetting } from './weak-setting.ts';
 import { wrongId } from './wrong-id.ts';
 
 export interface RuleContext {
@@ -44,9 +49,14 @@ const RULES: Rule[] = [
   frozenValue,
   inPlace,
   wrongId,
+  lostError,
+  noLimit,
   refCondition,
+  requestState,
   sharedState,
   unattached,
+  userText,
+  weakSetting,
 ];
 
 /** Rules check the app: a test that ignores something fails by itself. */
@@ -59,6 +69,11 @@ const ALLOW =
 const NEXT_LINE = /^\r?\n.*/;
 const NEXT_TAG = /^\s*<[^\s>]+(?:"[^"]*"|'[^']*'|[^"'>])*>/;
 
+/** The code that the `app` step reports in contracts, and the rules everywhere. */
+export const NO_LIMIT = 'VIBE8716';
+/** A file that can hold a part of a contract. */
+const HAS_SCHEMA = /\bfrom\s*['"](?:@usevibejs\/contract|valibot|zod|arktype)\b/;
+
 /** The code of the `app` step's own finding, whose exceptions that step reads. */
 export const UNREACHED = 'VIBE8505';
 
@@ -70,12 +85,14 @@ export interface Finding {
 
 /**
  * The findings that no exception covers, with an error for each unusable exception. An exception
- * for a code that is not `mine` belongs to another step.
+ * for a code that is not `mine` belongs to another step, and one for the code that `both` steps
+ * report is not unused here only because it covers nothing.
  */
 export function applyExceptions(
   text: string,
   findings: Finding[],
   mine: (code: string | undefined) => boolean,
+  both?: string,
 ): { findings: Finding[]; exceptions: number } {
   let exceptions = 0;
   for (const { 0: line, 1: code, 2: reason, index } of text.matchAll(ALLOW)) {
@@ -91,7 +108,7 @@ export function applyExceptions(
       end + Math.max(...[NEXT_LINE, NEXT_TAG].map((next) => next.exec(rest)?.[0].length ?? 0));
     const left = findings.filter((f) => f.error.code !== code || f.start < end || f.start > until);
     if (left.length === findings.length) {
-      findings.push({ start, end, error: vibeError('VIBE8791', { code }) });
+      if (code !== both) findings.push({ start, end, error: vibeError('VIBE8791', { code }) });
     } else {
       findings = left;
       exceptions++;
@@ -201,7 +218,12 @@ export async function runRules(
         findings = [];
         visit(file);
         const text = file.originalText;
-        const result = applyExceptions(text, findings, (code) => code !== UNREACHED);
+        const result = applyExceptions(
+          text,
+          findings,
+          (code) => code !== UNREACHED,
+          HAS_SCHEMA.test(text) ? NO_LIMIT : undefined,
+        );
         exceptions += result.exceptions;
         const path = rel(root, name);
         diagnostics.push(...result.findings.map((finding) => diagnose(path, text, finding)));

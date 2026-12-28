@@ -31,7 +31,7 @@ export const ${One} = v.object({ id: ${One}Id, name: v.string() });
 export type ${One} = v.InferOutput<typeof ${One}>;
 
 export const Create${One} = v.object({
-  name: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)),
 });
 export type Create${One} = v.InferOutput<typeof Create${One}>;
 

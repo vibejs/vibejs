@@ -339,6 +339,57 @@ export const appOptions: AppOptions = { basePath: '/api' };
 `,
 });
 
+/** An app whose contract has a text without a limit. */
+const openText = (exception: string) =>
+  app(`import { z } from 'zod';
+const notes = v.defineContract('/notes', {
+  add: v.post('/', { access: 'public', invalidates: [], body: z.object({
+    // vibe-allow VIBE8716: for a rule about the code
+    title: z.string().max(9),
+${exception}
+    text: z.string(),
+  }) }),
+});
+@Controller(notes) class Notes { @Handle(notes.add) add() {} }
+@Module({ controllers: [Notes] }) export class AppModule {}
+`);
+
+describe('a body without a limit', () => {
+  beforeEach(() => {
+    rmSync(root, { recursive: true });
+    root = copyApp(['vite', '@usevibejs/server', '@usevibejs/contract', 'zod']);
+  });
+
+  it('is reported at the field', async () => {
+    expect(await findings(openText(''))).toEqual([
+      expect.stringMatching(
+        /^VIBE8716 server\/src\/app\.module\.ts:11:5 `body\.text` of POST \/api\/notes takes a text of any length\./,
+      ),
+    ]);
+  });
+
+  it('is reported at the app when the code of the contract is not found', async () => {
+    const [[file, text]] = Object.entries(openText(''));
+    const hidden = text.replace(
+      'const notes = v.defineContract',
+      'const make = v.defineContract; const notes = make',
+    );
+    expect(await findings({ [file]: hidden })).toEqual([
+      expect.stringMatching(/^VIBE8716 server\/src\/app\.module\.ts:1:1 /),
+    ]);
+  });
+
+  it('takes an exception, and leaves the other codes to the rules', async () => {
+    write(openText('    // vibe-allow VIBE8716: an import of old notes'));
+    const result = (await checkApp(root))!;
+    expect(result.diagnostics.filter((d) => d.file !== LOCK)).toEqual([]);
+    expect(result.exceptions).toBe(1);
+    expect(await findings(openText('    // vibe-allow VIBE8716'))).toEqual([
+      expect.stringContaining('VIBE8716'),
+    ]);
+  });
+});
+
 describe('the accepted contract', () => {
   it('is an error without the file, or when it cannot be read', async () => {
     write(api(''));

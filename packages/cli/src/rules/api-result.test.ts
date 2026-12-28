@@ -173,7 +173,7 @@ const failure: Record<string, string> = {
   'a then callback': `() => { /*!VIBE8709*/api.todos.list().then((r) => { if (r.ok) list.push(...r.data); }); }`,
   'a then callback with an expression': `() => { void /*!VIBE8709*/api.todos.list().then((r) => r.ok && list.push(...r.data)).catch(() => {}); }`,
   'a then callback with a pattern': `() => { /*!VIBE8709*/api.todos.list().then(({ ok, data }) => { if (ok) list.push(...data); }); }`,
-  'a callback whose return value is ignored': `() => { ids.forEach(async (id) => (await /*!VIBE8709*/remove(id)).ok && refresh()); }`,
+  'a callback whose return value is ignored': `() => { /*!VIBE8718*/ids.forEach(async (id) => (await /*!VIBE8709*/remove(id)).ok && refresh()); }`,
   'a loop': `async () => { for (const id of ids) { const r = await /*!VIBE8709*/remove(id); if (!r.ok) continue; await refresh(); } }`,
   'a loop over results': `async () => { for (const r of await Promise.all(ids.map((id) => /*!VIBE8709*/remove(id)))) if (r.ok) await refresh(); }`,
   'forEach over results': `async () => { const all = await Promise.all(ids.map((id) => /*!VIBE8709*/remove(id))); all.forEach((r) => { if (r.ok) list.push('x'); }); }`,

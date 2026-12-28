@@ -15,7 +15,7 @@ import * as v from 'valibot';
 // ---cut---
 export class AppConfig extends defineConfig({
   DATABASE_URL: v.pipe(v.string(), v.url()),
-  PORT: v.optional(v.pipe(v.string(), v.transform(Number)), '3000'),
+  PORT: v.optional(v.pipe(v.string(), v.digits(), v.transform(Number)), '3000'),
 }) {}
 
 class Db {
