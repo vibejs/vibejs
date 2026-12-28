@@ -24,6 +24,10 @@ class StaffGuard extends Guard {
 class AdminGuard extends Guard {
   static readonly access = 'admin';
 }
+/** Reads who calls, and lets everyone pass. */
+class OptionalGuard extends Guard {
+  static readonly access: readonly string[] = [];
+}
 
 /** An app with the guards on the controller and on the handler of `mine`. */
 function app(onClass: readonly GuardClass[] = [], onMethod: readonly GuardClass[] = []) {
@@ -117,7 +121,8 @@ describe('the access of a route', () => {
     expect(() => build([], [Guard, StaffGuard])).toThrow(open);
     expect(() => build([StaffGuard], [])).toThrow(open);
     // These decide nothing about the caller.
-    expect(build([Guard], [Guard])).toHaveLength(1);
+    expect(build([Guard], [OptionalGuard])).toHaveLength(1);
+    expect(build([OptionalGuard], [Guard])).toHaveLength(1);
   });
 
   it('throws VIBE9308 for a route without it, for code that was not type-checked', () => {

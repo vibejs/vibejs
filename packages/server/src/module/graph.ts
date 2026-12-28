@@ -128,6 +128,9 @@ function requiresForRoot(cls: Class, options: ModuleOptions): boolean {
 
 type Contract = Readonly<Record<string, Route>>;
 
+/** The names that a guard grants. An optional guard has an empty list and grants nothing. */
+const grants = (guard: Class): unknown[] => [Reflect.get(guard, 'access') ?? []].flat();
+
 /** Binds every route of a controller's contract to its handler (VIBE9303-9306, 9310 and 9313). */
 function bind(
   controller: ProviderRecord,
@@ -164,14 +167,14 @@ function bind(
     const method = meta.methods.get(key);
     // A guard of the class is right as long as one of its routes is not public.
     const own = [...(method?.guards ?? []), ...(routes.every(isPublic) ? guards : [])];
-    const guard = isPublic(route) && own.find((cls) => Reflect.get(cls, 'access') !== undefined);
+    const guard = isPublic(route) && own.find((cls) => grants(cls).length);
     if (guard) {
       throw vibeError('VIBE9313', {
         controller: name,
         method: String(key),
         route: routeName(route),
         guard: tokenName(guard),
-        access: [Reflect.get(guard, 'access')].flat().join(', '),
+        access: grants(guard).join(', '),
       });
     }
     return {
