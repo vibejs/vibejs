@@ -370,6 +370,21 @@ declare function remove(id: string): Promise<void>;
 export const onRemove = (todo: Todo) => remove(todo.id);
 ```
 
+## VIBE8713: Setting of a new app that is missing
+
+> `{file}` does not have {names}. A new app has it, and without it `vibejs check` misses the mistakes that it finds.
+
+`vibejs check` runs `tsc`, `oxlint` and Vitest with the settings of your app. `create-vibejs` writes these settings once, so an app that is older than a check does not have it. This warning names what is missing. It does not fail the check.
+
+- The lint rules find an empty `catch`, a parameter that nobody uses, a `map()` without `return`, `||` that loses a `0`, a loop that ends in its first round and a test in a comment, among others.
+- `noFallthroughCasesInSwitch` finds a `case` without `break`.
+- `requireAssertions` fails a test in which no `expect()` ran. `restoreMocks` ends a spy with its test.
+
+### Fix
+
+- In `{file}`, {fix}.
+- To decide against one, write it with `"off"` or `false`. The warning ends.
+
 ## VIBE8714: Data of one request kept for the next
 
 > `{target}` keeps data of this request. {where} answers all requests, so the next one can get the data of another user.

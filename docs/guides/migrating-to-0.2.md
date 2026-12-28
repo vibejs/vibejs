@@ -107,7 +107,24 @@ See [Stale reads](../server/contracts.md#stale-reads) for the rules.
 - oxlint and oxfmt now read the scripts in `.vibe` files. `vibejs check --fix` formats them. The templates in these files are still not formatted. Lint rules with types know the type of a prop, so `` `Project ${project}` `` with an object is an error.
 - A `.vibe` file that the compiler refuses fails the `types` step, also when no test loads it.
 
-New apps also have a stricter lint config, which reports `any`, `@ts-ignore`, a promise that nobody awaits and `process.env` outside `defineConfig()`. To use it in your app, copy the `options`, `rules` and `overrides` of `.oxlintrc.json` from a new app, add `"node"` to its `plugins`, and install `oxlint-tsgolint`.
+## Settings of a new app
+
+A new app has more lint rules, two more compiler options and two options for Vitest. Your app keeps its own files, so `vibejs check` names what they do not have in up to three [VIBE8713](/errors/VIBE8713) warnings, with the code to add. The warnings do not fail the check. Take the settings one at a time:
+
+1. `.oxlintrc.json`: install `oxlint-tsgolint` and add `"options": { "typeAware": true }`. Then add the rules that the warning names, and their plugins. They report an `any`, a promise that nobody awaits, an empty `catch`, a parameter that nobody uses, `||` that loses a `0` and more. Copy the `overrides` from a new app: they report `process.env` outside `defineConfig()`.
+2. `tsconfig.base.json`: add `"noFallthroughCasesInSwitch": true` to `compilerOptions`.
+3. `vitest.config.ts`: add `expect: { requireAssertions: true }` and `restoreMocks: true` to `test`, and `extends: true` to each entry of `projects`. A test in which no `expect()` runs then fails, and a spy ends with its test.
+
+To decide against a setting, write it with `"off"` or `false`.
+
+One more setting has no warning: in a new app `JSON.parse()` and `.json()` give `unknown` in place of `any`, so a value from the storage or from another server needs a schema first. Copy `json.d.ts` from a new app and add `"files": ["json.d.ts"]` to `tsconfig.base.json`:
+
+```ts
+import * as v from 'valibot';
+
+const Settings = v.object({ sort: v.picklist(['name', 'date']) });
+export const settings = v.parse(Settings, JSON.parse(localStorage.getItem('settings') ?? '{}'));
+```
 
 ## v-html takes only trusted HTML
 

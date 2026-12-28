@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { Ctx, ExecResult } from './ctx.ts';
+import { LINT_CONFIG } from '../test/app.ts';
 import { COMMANDS, main, MISTAKES } from './main.ts';
 import type { HelpResult, JsonEnvelope } from './output.ts';
 
@@ -20,7 +21,7 @@ write('docs/index.txt', '[vibe.js docs index]|guide:{quokka.md}\n');
 write('skills/vibejs-quokka/SKILL.md', 'A quokka skill.\n');
 // The rules need the real TypeScript; the stub project has none.
 vi.mock('./rules/engine.ts', () => ({
-  runRules: async () => ({ diagnostics: [], exceptions: 0 }),
+  runRules: async () => ({ diagnostics: [], exceptions: 0, tsconfigs: [] }),
 }));
 // A project with stub tools for `vibejs check`; `exec` below answers like a clean run.
 write('app/package.json', JSON.stringify({ devDependencies: { '@usevibejs/cli': '0.0.0' } }));
@@ -43,13 +44,18 @@ const REPORT = JSON.stringify({
 /** What the stub tsc prints; a test sets a type error. */
 let tscOutput = '';
 
-async function exec(_: string, [bin]: string[], { cwd }: { cwd: string }): Promise<ExecResult> {
+async function exec(
+  _: string,
+  [bin, flag]: string[],
+  { cwd }: { cwd: string },
+): Promise<ExecResult> {
   const name = bin.split(/[/\\]/).at(-1);
   if (name === 'vitest') {
     mkdirSync(join(cwd, '.vibejs/check/coverage'), { recursive: true });
     writeFileSync(join(cwd, '.vibejs/check/vitest.json'), REPORT);
     writeFileSync(join(cwd, '.vibejs/check/coverage/coverage-final.json'), '{}');
   }
+  if (flag === '--print-config') return { code: 0, stdout: LINT_CONFIG, stderr: '' };
   if (name === 'tsc') return { code: tscOutput ? 2 : 0, stdout: tscOutput, stderr: '' };
   return { code: 0, stdout: name === 'oxlint' ? '{"diagnostics": []}' : '', stderr: '' };
 }

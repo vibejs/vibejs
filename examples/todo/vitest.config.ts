@@ -3,8 +3,12 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // A test without an assertion fails, and a spy ends with its test.
+    expect: { requireAssertions: true },
+    restoreMocks: true,
     projects: [
       {
+        extends: true,
         plugins: [vibe()],
         test: {
           name: 'ui',
@@ -16,6 +20,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         test: {
           name: 'server',
           environment: 'node',

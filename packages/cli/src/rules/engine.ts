@@ -6,6 +6,7 @@ import type { VibeError } from '@usevibejs/errors';
 import type { Node, SourceFile } from 'typescript/ast';
 import type { Checker } from 'typescript/sync';
 import { rel } from '../check/parse.ts';
+import type { TsConfig } from '../check/settings.ts';
 import { vibeError } from '../errors.gen.ts';
 import { envelopeError, type CheckDiagnostic } from '../output.ts';
 import { apiResult } from './api-result.ts';
@@ -149,7 +150,7 @@ export function diagnose(
  */
 export async function runRules(
   root: string,
-): Promise<{ diagnostics: CheckDiagnostic[]; exceptions: number }> {
+): Promise<{ diagnostics: CheckDiagnostic[]; exceptions: number; tsconfigs: TsConfig[] }> {
   const { resolve } = createRequire(join(root, 'package.json'));
   const { API }: typeof import('typescript/sync') = await import(
     pathToFileURL(resolve('typescript/sync')).href
@@ -159,14 +160,16 @@ export async function runRules(
   const dir = `${root.replaceAll('\\', '/')}/`;
   const own = (file: string) => file.startsWith(dir) && !file.includes('/node_modules/');
   const diagnostics: CheckDiagnostic[] = [];
+  const tsconfigs: TsConfig[] = [];
   let exceptions = 0;
 
   const api = new API({ cwd: root, runExternalCode: true });
   try {
     const configs = [`${dir}tsconfig.json`];
     for (const config of configs) {
-      const { projectReferences, errors } = api.parseConfigFile(config);
+      const { projectReferences, errors, fileNames, options } = api.parseConfigFile(config);
       if (errors.length) throw new Error(`${rel(root, config)}: ${errors[0].text}`);
+      if (fileNames.length) tsconfigs.push({ file: rel(root, config), options });
       for (const { path } of projectReferences ?? []) {
         const file = path.endsWith('.json') ? path : `${path}/tsconfig.json`;
         if (!configs.includes(file)) configs.push(file);
@@ -232,5 +235,5 @@ export async function runRules(
   } finally {
     api.close();
   }
-  return { diagnostics, exceptions };
+  return { diagnostics, exceptions, tsconfigs };
 }

@@ -9,6 +9,8 @@
   },
   // The mapper emits no declarations, so the test project type-checks ui/src itself.
   "contentMappers": [{ "package": "@usevibejs/language-tools", "extensions": [".vibe"] }],
+  // The tests of this repo read JSON that they made themselves, without `json.d.ts`.
+  "files": [],
   "include": ["test", "ui/src"],
   "references": [{ "path": "contracts" }, { "path": "server" }, { "path": "ui" }]
 }
